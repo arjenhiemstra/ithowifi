@@ -2,6 +2,7 @@
 #include "config/HADiscConfig.h"
 #include "tasks/task_cc1101.h"
 #include "cc1101/spider_protocol.h"
+#include "simulation/SimulatedDevice.h"
 #include <HTTPUpdate.h>
 #include <esp_heap_caps.h>
 
@@ -397,6 +398,11 @@ void getDeviceInfoJSON(JsonObject root)
   root["itho_rf_standalone"] = systemConfig.itho_rf_standalone;
   root["itho_control_interface"] = systemConfig.itho_control_interface;
   root["itho_rf_co2_remote_idx"] = systemConfig.itho_rf_co2_remote_idx;
+  // key only present in simulation mode, so existing clients see no change
+  if (simulatedDevice.active())
+  {
+    root["simulation"] = true;
+  }
   if (systemConfig.fw_check)
   {
     root["add-on_fwupdate_available"] = firmwareInfo.fw_update_available == 1 ? "true" : "false";

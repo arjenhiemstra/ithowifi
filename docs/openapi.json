@@ -466,6 +466,57 @@
         }
       }
     },
+    "/api/v2/simulation": {
+      "get": {
+        "summary": "Get device simulation state (Simulated Device Runtime)",
+        "tags": [
+          "REST API v2"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSend success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Configure device simulation (scenario applies live, enable/profile/seed after reboot)",
+        "tags": [
+          "REST API v2"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSend success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSend fail (validation error)"
+          }
+        }
+      }
+    },
     "/api/v2/command": {
       "post": {
         "summary": "Send fan command",
@@ -1278,6 +1329,59 @@
           "repeats": {
             "type": "integer",
             "description": "legacytx: repeats (1-10); rssiscan: seconds (1-60)"
+          }
+        }
+      },
+      "SimulationRequest": {
+        "type": "object",
+        "description": "Configure the Simulated Device Runtime. Scenario changes apply immediately; enable/profile/seed changes take effect after reboot.",
+        "properties": {
+          "enable": {
+            "type": "boolean",
+            "description": "Enable/disable device simulation (reboot required)"
+          },
+          "profile": {
+            "description": "Device profile, by index (0-3) or name",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "CVE-Silent",
+                  "HRU 350",
+                  "DemandFlow",
+                  "Heatpump"
+                ]
+              }
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "description": "Deterministic telemetry seed (reboot required)"
+          },
+          "scenario": {
+            "description": "Telemetry scenario, by index (0-4) or name (applies live)",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "boost",
+                  "fault",
+                  "humidity_spike",
+                  "co2_rise"
+                ]
+              }
+            ]
           }
         }
       },
