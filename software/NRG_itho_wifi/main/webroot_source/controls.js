@@ -2148,16 +2148,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
     else if (btnId === 'ithogetsettings') {
-      if (settingsRetrieve.active || restoreJob.active) return;
-      if (!settingsRetrieve.fresh && localStorage.getItem("ihto_settings_complete") == "true" && localStorage.getItem("uuid") == uuid) {
-        loadSettingsLocStor();
-        $id('settings_cache_load').classList.remove('hidden');
-      }
-      else if (!settingsRetrieve.fresh) {
-        settingsRetrieveStart();
-      }
-    }
-    else if (btnId === 'ithoforcerefresh') {
+      // the browser cache is shown on page load; this button always reads from the Itho
       if (settingsRetrieve.active || restoreJob.active) return;
       settingsRetrieveStart();
     }
@@ -2176,7 +2167,7 @@ document.addEventListener('DOMContentLoaded', function () {
     else if (btnId === 'downloadsettings') {
       var backup = settingsRetrieve.fresh ? settingsBackupBuild() : null;
       if (!backup) {
-        alert("The backup needs all settings freshly read from the Itho. Use 'Force settings refresh' first.");
+        alert("The backup needs all settings freshly read from the Itho. Click 'Retrieve settings' first.");
         return;
       }
       let dataBlob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
@@ -6594,8 +6585,7 @@ var html_ithosettings = `
     <br><br>
     <button id="ithogetsettings" class="pure-button pure-button-primary">Retrieve settings</button><br><br>
     <div id="settings_cache_load" class="hidden">
-      <span>Settings shown from the browser cache. Values may be outdated, for example after changes through the API. Refresh the settings to read them from the Itho; a backup or restore needs freshly read settings.<br></span>
-      <button id="ithoforcerefresh" class="pure-button pure-button-primary">Force settings refresh</button><br><br>
+      <span>Settings shown from the browser cache. Values may be outdated, for example after changes through the API. Click 'Retrieve settings' to read them from the Itho; a backup or restore needs freshly read settings.<br></span><br>
     </div>
     <div id="settings_retrieve_status" class="hidden"><span id="settings_retrieve_text"></span>
       <button id="ithoretryfailed" class="pure-button hidden">Retry failed settings</button><br><br>

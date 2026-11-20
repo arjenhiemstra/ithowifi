@@ -2147,16 +2147,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
     else if (btnId === 'ithogetsettings') {
-      if (settingsRetrieve.active || restoreJob.active) return;
-      if (!settingsRetrieve.fresh && localStorage.getItem("ihto_settings_complete") == "true" && localStorage.getItem("uuid") == uuid) {
-        loadSettingsLocStor();
-        $id('settings_cache_load').classList.remove('hidden');
-      }
-      else if (!settingsRetrieve.fresh) {
-        settingsRetrieveStart();
-      }
-    }
-    else if (btnId === 'ithoforcerefresh') {
+      // the browser cache is shown on page load; this button always reads from the Itho
       if (settingsRetrieve.active || restoreJob.active) return;
       settingsRetrieveStart();
     }
@@ -2175,7 +2166,7 @@ document.addEventListener('DOMContentLoaded', function () {
     else if (btnId === 'downloadsettings') {
       var backup = settingsRetrieve.fresh ? settingsBackupBuild() : null;
       if (!backup) {
-        alert("The backup needs all settings freshly read from the Itho. Use 'Force settings refresh' first.");
+        alert("The backup needs all settings freshly read from the Itho. Click 'Retrieve settings' first.");
         return;
       }
       let dataBlob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });

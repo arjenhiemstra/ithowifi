@@ -181,7 +181,7 @@ Meer details over de verschillende mogelijkheden en de eventuele beperkingen zij
 
 ### Itho-instellingen: back-up en herstellen
 
-Op de pagina *Itho settings* in de web interface lees je alle instellingen van de Itho uit en kun je ze aanpassen. Maak altijd eerst een back-up voordat je een instelling wijzigt: met de knop *Download backup* sla je een JSON-bestand op (naam `itho-settings-<apparaattype>-<datum>.json`) met het apparaattype, de Itho firmware- en hardwareversie en alle instellingen. Een back-up is ook handig als je een vraag stelt voor support. De knoppen voor back-up en herstel verschijnen alleen na een complete, verse uitlezing van de Itho; instellingen uit de browsercache tellen niet mee (gebruik dan *Force settings refresh*).
+Op de pagina *Itho settings* in de web interface lees je alle instellingen van de Itho uit en kun je ze aanpassen. Maak altijd eerst een back-up voordat je een instelling wijzigt: met de knop *Download backup* sla je een JSON-bestand op (naam `itho-settings-<apparaattype>-<datum>.json`) met het apparaattype, de Itho firmware- en hardwareversie en alle instellingen. Een back-up is ook handig als je een vraag stelt voor support. De knoppen voor back-up en herstel verschijnen alleen na een complete, verse uitlezing van de Itho; instellingen uit de browsercache tellen niet mee (klik dan op *Retrieve settings*).
 
 Zo maak je een back-up en zet je die later terug:
 
