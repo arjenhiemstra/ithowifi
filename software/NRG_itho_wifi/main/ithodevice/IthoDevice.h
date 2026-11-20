@@ -165,6 +165,9 @@ const char *getSpeedLabel();
 int getStatusLabelLength(const uint8_t deviceGroup, const uint8_t deviceID, const uint8_t version);
 const char *getStatusLabel(const uint8_t i, const struct ithoDeviceType *statusPtr);
 void updateSetting(const uint8_t i, const int32_t value, bool webupdate);
+int32_t *sendQuery2410Retry(const uint8_t index);
+int32_t settingValueToRaw(const uint8_t index, const double value);
+void writeSettingVerified(const uint8_t index, const double value);
 const struct ithoDeviceType *getDevicePtr(const uint8_t deviceGroup, const uint8_t deviceID);
 
 uint8_t checksum(const uint8_t *buf, size_t buflen);

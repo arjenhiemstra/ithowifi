@@ -179,6 +179,21 @@ Meer details over de verschillende mogelijkheden en de eventuele beperkingen zij
 
 <https://github.com/arjenhiemstra/ithowifi/wiki/Controlling-the-speed-of-a-fan>
 
+### Itho-instellingen: back-up en herstellen
+
+Op de pagina *Itho settings* in de web interface lees je alle instellingen van de Itho uit en kun je ze aanpassen. Maak altijd eerst een back-up voordat je een instelling wijzigt: met de knop *Download backup* sla je een JSON-bestand op (naam `itho-settings-<apparaattype>-<datum>.json`) met het apparaattype, de Itho firmware- en hardwareversie en alle instellingen. Een back-up is ook handig als je een vraag stelt voor support. De knoppen voor back-up en herstel verschijnen alleen na een complete, verse uitlezing van de Itho; instellingen uit de browsercache tellen niet mee (gebruik dan *Force settings refresh*).
+
+Zo maak je een back-up en zet je die later terug:
+
+1. Klik op *Retrieve settings*. Mislukte uitlezingen worden automatisch opnieuw geprobeerd; de statusregel meldt of alle instellingen gelezen zijn, anders staat er welke niet gelukt zijn (knop *Retry failed settings*).
+2. Klik op *Download backup* en bewaar het bestand.
+3. Terugzetten: kies het back-upbestand bij *Choose file*. Oudere `settings.json`-bestanden van vorige firmwareversies werken ook. Een bestand van een ander Itho-apparaattype wordt geweigerd; bij een andere Itho firmwareversie worden de instellingen op naam gekoppeld en krijg je een waarschuwing.
+4. Vink aan wat je wilt terugzetten. Instellingen die al gelijk zijn aan de back-up staan grijs en zijn niet aangevinkt, afwijkende instellingen zijn vooraf geselecteerd (knoppen *Select all*, *Select changed*, *Select none*).
+5. Klik op *Restore selected* en bevestig. Elke instelling wordt een voor een geschreven en teruggelezen van de Itho; mislukte schrijfacties worden tot 3 keer herhaald.
+6. Controleer de kolom *Result* (bijvoorbeeld bevestigd, ongewijzigd, waarde buiten het toegestane bereik, mislukt) en de samenvattingsregel met het aantal bevestigde, ongewijzigde en mislukte instellingen.
+
+De knop *Update* bij een losse instelling schrijft de waarde ook en leest hem terug; het resultaat staat boven de tabel.
+
 ### Koppeling met Home Domotica software
 
 De add-on kan eenvoudig met domotica software gekoppeld worden. Voor oa. Home Assistant, Homey en HomeBridge kan dit eenvoudig met een plugin of app. Een andere mogelijkheid is integratie met behulp van de REST API en/of MQTT API. De details hiervan staan in het kopje *De API gebruiken* hieronder.

@@ -176,6 +176,54 @@ class TestWsCommands:
         time.sleep(1)
 
 
+class TestWsSettingWrite:
+    """ithosetupdate writes a setting, reads it back and answers with ithosetresult.
+    Only paths that do not change the Itho are exercised here."""
+
+    def _result(self, ws, msg, wait=4):
+        responses = ws_send_recv(ws, msg, wait=wait, max_msgs=30)
+        for r in responses:
+            if "ithosetresult" in r:
+                return r["ithosetresult"]
+        return None
+
+    def test_invalid_index(self, ws):
+        res = self._result(ws, {"ithosetupdate": 250, "value": 1})
+        assert res is not None, "no ithosetresult for an invalid index"
+        assert res["Index"] == 250
+        assert res["result"] == "invalid_index"
+
+    def test_unchanged_value_is_not_written(self, ws):
+        # read the current value of setting 0 and write the same value back
+        responses = ws_send_recv(ws, {"ithosetrefresh": 0}, wait=3, max_msgs=30)
+        cur = None
+        for r in responses:
+            s = r.get("ithosettings")
+            if s and s.get("Index") == 0 and isinstance(s.get("Current"), (int, float)):
+                cur = s
+        if cur is None:
+            pytest.skip("setting 0 not readable on this device")
+        res = self._result(ws, {"ithosetupdate": 0, "value": cur["Current"]})
+        assert res is not None, "no ithosetresult"
+        assert res["result"] == "unchanged"
+        assert res["Current"] == cur["Current"]
+        assert "Minimum" in res and "Maximum" in res
+
+    def test_out_of_range_is_refused(self, ws):
+        responses = ws_send_recv(ws, {"ithosetrefresh": 0}, wait=3, max_msgs=30)
+        cur = None
+        for r in responses:
+            s = r.get("ithosettings")
+            if s and s.get("Index") == 0 and isinstance(s.get("Maximum"), (int, float)):
+                cur = s
+        if cur is None or cur["Minimum"] == cur["Maximum"]:
+            pytest.skip("setting 0 has no usable range on this device")
+        res = self._result(ws, {"ithosetupdate": 0, "value": cur["Maximum"] + 1})
+        assert res is not None, "no ithosetresult"
+        assert res["result"] == "out_of_range"
+        assert res["Current"] == cur["Current"]
+
+
 class TestWsEdgeCases:
     """Test websocket error handling."""
 

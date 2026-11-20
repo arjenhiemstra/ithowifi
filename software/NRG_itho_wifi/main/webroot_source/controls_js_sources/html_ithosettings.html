@@ -6,6 +6,10 @@
   .pure-form-aligned .pure-control-group label {
     width: 15em;
   }
+  .setres-ok { color: green; }
+  .setres-err { color: red; }
+  .setres-busy { color: #777; }
+  tr.restore-same td { color: #999; }
 </style>
 <form class="pure-form pure-form-aligned">
   <fieldset>
@@ -19,23 +23,42 @@
     <br><br>
     <button id="ithogetsettings" class="pure-button pure-button-primary">Retrieve settings</button><br><br>
     <div id="settings_cache_load" class="hidden">
-      <span>Settings loaded from browser cache. Note that changes done through the settings WebAPI might not be reflected correctly here. Force refresh the (individual) setting(s) to update values and cache.<br></span>
+      <span>Settings shown from the browser cache. Values may be outdated, for example after changes through the API. Refresh the settings to read them from the Itho; a backup or restore needs freshly read settings.<br></span>
       <button id="ithoforcerefresh" class="pure-button pure-button-primary">Force settings refresh</button><br><br>
     </div>
+    <div id="settings_retrieve_status" class="hidden"><span id="settings_retrieve_text"></span>
+      <button id="ithoretryfailed" class="pure-button hidden">Retry failed settings</button><br><br>
+    </div>
     <div id="downloadsettingsdiv" class="hidden">
-      <span>Download most recent settings cache as JSON file:<br></span>
-      <button id="downloadsettings" class="pure-button pure-button-primary">Download</button><br><br>
+      <b>Make a backup before you change any setting.</b><br>
+      <span>The backup file holds all settings of this Itho unit as read just now. It can be used below to restore all or selected settings later.<br></span>
+      <button id="downloadsettings" class="pure-button pure-button-primary">Download backup</button><br><br>
+    </div>
+    <div id="restoresettingsdiv" class="hidden">
+      <span>Restore settings from a backup file. After loading the file, select the settings to restore. Every restored setting is read back from the Itho to confirm the new value.<br></span>
+      <input type="file" id="restorefile" accept=".json,application/json"><br>
+      <div id="restoreinfo"></div>
+      <div id="restoreselectdiv" class="hidden">
+        <button id="restoreselectall" class="pure-button">Select all</button>
+        <button id="restoreselectdiff" class="pure-button">Select changed</button>
+        <button id="restoreselectnone" class="pure-button">Select none</button>
+        <button id="restoreselected" class="pure-button pure-button-primary">Restore selected</button><br>
+        <span id="restorestatus"></span>
+        <table id="RestoreTable" class="pure-table pure-table-bordered" style="font-size:.85em"></table>
+      </div>
+      <br>
     </div>
     <span style="color:red">Warning!!<br>This controls low level settings of your Itho unit, possibly damaging the
       unit.<br>Use with care and use only if you know what you are doing!</span><br><br>
+    <span id="settings_update_result"></span>
     <table id="SettingsTable" class="pure-table pure-table-bordered" style="font-size:.85em"></table><br><br>
   </fieldset>
 </form>
 <script>
   getSettings('ithosetup');
+  settingsRetrieveReset();
   if (localStorage.getItem("ihto_settings_complete") == "true" && localStorage.getItem("uuid") == uuid) {
     loadSettingsLocStor();
     $id('settings_cache_load').classList.remove('hidden');
-    $id('downloadsettingsdiv').classList.remove('hidden');
   }
 </script>

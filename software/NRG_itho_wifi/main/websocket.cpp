@@ -460,23 +460,8 @@ void handle_ws_message(JsonObject root)
           root["value"].is<float>())
       {
         uint8_t index = root["ithosetupdate"].as<uint8_t>();
-        float fval = root["value"].as<float>();
-        auto &entry = ithoSettingsArray[index];
-        if (entry.type == ithoSettings::is_float)
-        {
-          if (entry.length == 1)
-            updateSetting(index, (int8_t)(fval * entry.divider), true);
-          else if (entry.length == 2)
-            updateSetting(index, (int16_t)(fval * entry.divider), true);
-          else if (entry.length == 4)
-            updateSetting(index, (int32_t)(fval * entry.divider), true);
-          else
-            updateSetting(index, (int32_t)fval, true);
-        }
-        else
-        {
-          updateSetting(index, (int32_t)fval, true);
-        }
+        if (index < currentIthoSettingsLength())
+          updateSetting(index, settingValueToRaw(index, root["value"].as<double>()), true);
       }
       break;
     }
@@ -674,29 +659,13 @@ void handle_ws_message(JsonObject root)
     i2cQueueAddCmd([idx]()
                    { getSetting(idx, true, false, false); });
   }
+  // settings page Update button and backup restore: write, read back, report "ithosetresult"
   if (root["ithosetupdate"].is<uint8_t>() && root["value"].is<float>())
   {
-    if (ithoSettingsArray)
-    {
-      uint8_t index = root["ithosetupdate"].as<uint8_t>();
-      float fval = root["value"].as<float>();
-      auto &entry = ithoSettingsArray[index];
-      if (entry.type == ithoSettings::is_float)
-      {
-        if (entry.length == 1)
-          updateSetting(index, (int8_t)(fval * entry.divider), false);
-        else if (entry.length == 2)
-          updateSetting(index, (int16_t)(fval * entry.divider), false);
-        else if (entry.length == 4)
-          updateSetting(index, (int32_t)(fval * entry.divider), false);
-        else
-          updateSetting(index, (int32_t)fval, false);
-      }
-      else
-      {
-        updateSetting(index, (int32_t)fval, false);
-      }
-    }
+    uint8_t index = root["ithosetupdate"].as<uint8_t>();
+    double value = root["value"].as<double>();
+    i2cQueueAddCmd([index, value]()
+                   { writeSettingVerified(index, value); });
   }
 
   // ---------- Itho remote queries ----------

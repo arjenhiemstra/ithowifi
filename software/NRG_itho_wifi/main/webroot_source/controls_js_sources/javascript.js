@@ -861,23 +861,28 @@ const messageHandlers = {
   },
   ithosettings: function (f) {
     var x = f.ithosettings;
+    var tbl = $id('SettingsTable');
+    if (!tbl) return;
     updateSettingsLocStor(x);
 
     if (x.Index === 0 && x.update === false) {
       clearSettingsLocStor();
       localStorage.setItem("ihto_settings_complete", "false");
-      var tbl = $id('SettingsTable');
       tbl.innerHTML = '';
       addColumnHeader(x, tbl, true);
       tbl.insertAdjacentHTML('beforeend', '<tbody>');
     }
     if (x.update === false) {
-      addRowTableIthoSettings($id('SettingsTable').querySelector('tbody'), x);
+      // a resent request can deliver a row twice
+      if (!$id('option-select_ithoset-' + x.Index)) {
+        addRowTableIthoSettings(tbl.querySelector('tbody'), x);
+      }
     }
     else {
       updateRowTableIthoSettings(x);
     }
-    if (x.Index < localStorage.getItem("itho_setlen") - 1 && x.loop === true && settingIndex == x.Index) {
+    var setlen = localStorage.getItem("itho_setlen");
+    if (x.Index < setlen - 1 && x.loop === true && settingIndex == x.Index) {
       settingIndex++;
       websock_send(JSON.stringify({
         ithogetsetting: true,
@@ -885,14 +890,39 @@ const messageHandlers = {
         update: x.update
       }));
     }
-    if (x.Index === localStorage.getItem("itho_setlen") - 1 && x.update === false && x.loop === true) {
+    if (x.Index === setlen - 1 && x.update === false && x.loop === true) {
       settingIndex = 0;
+      settingsRetrieve.phase = 'values';
       websock_send(JSON.stringify({
         ithogetsetting: true,
         index: 0,
         update: true
       }));
     }
+    settingsRetrieveProgress(x);
+  },
+  ithosetresult: function (f) {
+    var x = f.ithosetresult;
+    if (!$id('SettingsTable')) return;
+    if (typeof x.Current === 'number') {
+      var upd = { Index: x.Index, Current: x.Current, Minimum: x.Minimum, Maximum: x.Maximum };
+      updateSettingsLocStor(upd);
+      updateRowTableIthoSettings(upd);
+    }
+    else {
+      ['Current', 'Minimum', 'Maximum'].forEach(function (k) {
+        var el = $id(k + '-' + x.Index);
+        if (el && el.querySelector('.dot-elastic')) el.innerHTML = '-';
+      });
+    }
+    var txt = settingResultText(x);
+    var ok = (x.result === 'confirmed' || x.result === 'unchanged');
+    var res = $id('settings_update_result');
+    if (res && !restoreJob.active) {
+      res.className = ok ? 'setres-ok' : 'setres-err';
+      res.textContent = 'Setting ' + x.Index + ': ' + txt;
+    }
+    restoreJobResult(x, txt, ok);
   },
   wifiscanresult: function (f) {
     var x = f.wifiscanresult;
@@ -1094,13 +1124,8 @@ function updateSettingsLocStor(receivedData) {
         existingData[key] = receivedData[key];
       }
 
-      // Store the updated data in LocalStorage
+      // Store the updated data in LocalStorage; "complete" is set by settingsRetrieveFinish
       localStorage.setItem(localStorageKey, JSON.stringify(existingData));
-      if (existingData.Index == (setlen - 1)) {
-        localStorage.setItem("ihto_settings_complete", "true");
-        localStorage.setItem("uuid", uuid);
-        $id('downloadsettingsdiv').classList.remove('hidden');
-      }
     }
     else {
       // If no existing data, store the new data as is
@@ -1146,6 +1171,373 @@ function loadSettingsLocStor() {
     }
   }
 
+}
+
+// ---------- Itho settings: complete retrieve, backup file, verified restore ----------
+var settingsRetrieve = { active: false, fresh: false, phase: '', failed: [], pending: [], watchdog: null, resends: 0, retryRound: 0 };
+var restoreJob = { active: false, plan: [], queue: [], current: null, timer: null, attempts: 0, counts: {} };
+var settingsBackupLoaded = null;
+
+function settingsRetrieveReset() {
+  if (settingsRetrieve.watchdog) clearTimeout(settingsRetrieve.watchdog);
+  settingsRetrieve = { active: false, fresh: false, phase: '', failed: [], pending: [], watchdog: null, resends: 0, retryRound: 0 };
+  ['downloadsettingsdiv', 'restoresettingsdiv', 'settings_retrieve_status'].forEach(function (id) {
+    var el = $id(id);
+    if (el) el.classList.add('hidden');
+  });
+  var btn = $id('ithoretryfailed');
+  if (btn) btn.classList.add('hidden');
+}
+
+function settingsRetrieveStatus(text, cls) {
+  var div = $id('settings_retrieve_status');
+  var span = $id('settings_retrieve_text');
+  if (!div || !span) return;
+  div.classList.remove('hidden');
+  span.className = cls || '';
+  span.textContent = text;
+}
+
+function settingsRetrieveStart() {
+  settingsRetrieveReset();
+  var cache = $id('settings_cache_load');
+  if (cache) cache.classList.add('hidden');
+  settingsRetrieve.active = true;
+  settingsRetrieve.phase = 'labels';
+  settingIndex = 0;
+  settingsRetrieveStatus('Reading settings from the Itho...', 'setres-busy');
+  websock_send(JSON.stringify({ ithogetsetting: true, index: 0, update: false }));
+  settingsRetrieveArm();
+}
+
+function settingsRetrieveArm() {
+  if (settingsRetrieve.watchdog) clearTimeout(settingsRetrieve.watchdog);
+  settingsRetrieve.watchdog = setTimeout(settingsRetrieveStalled, 5000);
+}
+
+// no reply for 5 s: ask again for what we are waiting on
+function settingsRetrieveStalled() {
+  settingsRetrieve.watchdog = null;
+  if (!settingsRetrieve.active) return;
+  if (settingsRetrieve.resends >= 5) {
+    settingsRetrieve.active = false;
+    settingsRetrieveStatus('No answer from the add-on while reading the settings. Check the connection and retry.', 'setres-err');
+    var btn = $id('ithoretryfailed');
+    if (btn) btn.classList.remove('hidden');
+    return;
+  }
+  settingsRetrieve.resends++;
+  if (settingsRetrieve.phase === 'retry') {
+    settingsRetrieve.pending.forEach(function (i) { websock_send('{"ithosetrefresh":' + i + '}'); });
+  }
+  else {
+    websock_send(JSON.stringify({ ithogetsetting: true, index: settingIndex, update: settingsRetrieve.phase === 'values' }));
+  }
+  settingsRetrieveArm();
+}
+
+function settingsRetrieveProgress(x) {
+  if (!settingsRetrieve.active) return;
+  var setlen = parseInt(localStorage.getItem("itho_setlen"), 10);
+  if (settingsRetrieve.phase === 'retry') {
+    if (x.update === true) {
+      settingsRetrieve.pending = settingsRetrieve.pending.filter(function (i) { return i !== x.Index; });
+      if (settingsRetrieve.pending.length === 0) {
+        settingsRetrieveFinish();
+        return;
+      }
+    }
+  }
+  else if (settingsRetrieve.phase === 'values' && x.update === true && x.Index === setlen - 1) {
+    settingsRetrieveFinish();
+    return;
+  }
+  settingsRetrieveArm();
+}
+
+function settingValueOk(v) {
+  return typeof v === 'number' && isFinite(v);
+}
+
+function settingsFailedIndexes() {
+  var failed = [];
+  var setlen = parseInt(localStorage.getItem("itho_setlen"), 10);
+  if (!setlen) return [-1];
+  for (var i = 0; i < setlen; i++) {
+    var d = localStorage.getItem('settingsIndex_' + i);
+    if (!d) { failed.push(i); continue; }
+    d = JSON.parse(d);
+    if (!settingValueOk(d.Current) || !settingValueOk(d.Minimum) || !settingValueOk(d.Maximum)) failed.push(i);
+  }
+  return failed;
+}
+
+function settingsRetrieveFinish() {
+  if (settingsRetrieve.watchdog) clearTimeout(settingsRetrieve.watchdog);
+  settingsRetrieve.watchdog = null;
+  settingsRetrieve.failed = settingsFailedIndexes();
+  var setlen = localStorage.getItem("itho_setlen");
+  if (settingsRetrieve.failed.length === 0) {
+    settingsRetrieve.active = false;
+    settingsRetrieve.fresh = true;
+    localStorage.setItem("ihto_settings_complete", "true");
+    localStorage.setItem("uuid", uuid);
+    settingsRetrieveStatus('All ' + setlen + ' settings were read from the Itho.', 'setres-ok');
+    ['downloadsettingsdiv', 'restoresettingsdiv'].forEach(function (id) {
+      var el = $id(id);
+      if (el) el.classList.remove('hidden');
+    });
+    if (settingsBackupLoaded) buildRestoreTable(settingsBackupLoaded);
+    return;
+  }
+  if (settingsRetrieve.retryRound < 3) {
+    settingsRetrieve.retryRound++;
+    settingsRetrieve.phase = 'retry';
+    settingsRetrieve.resends = 0;
+    settingsRetrieve.pending = settingsRetrieve.failed.slice();
+    settingsRetrieveStatus('Retrying ' + settingsRetrieve.failed.length + ' setting(s) that could not be read (attempt ' + settingsRetrieve.retryRound + ' of 3)...', 'setres-busy');
+    settingsRetrieve.failed.forEach(function (i) {
+      ['Current', 'Minimum', 'Maximum'].forEach(function (k) {
+        var el = $id(k + '-' + i);
+        if (el) el.innerHTML = "<div style='margin: auto;' class='dot-elastic'></div>";
+      });
+      websock_send('{"ithosetrefresh":' + i + '}');
+    });
+    settingsRetrieveArm();
+    return;
+  }
+  settingsRetrieve.active = false;
+  settingsRetrieve.fresh = false;
+  settingsRetrieveStatus('Settings ' + settingsRetrieve.failed.join(', ') + ' could not be read from the Itho. A backup needs all settings, retry or check the I2C connection.', 'setres-err');
+  var btn = $id('ithoretryfailed');
+  if (btn) btn.classList.remove('hidden');
+}
+
+function settingsBackupBuild() {
+  var setlen = parseInt(localStorage.getItem("itho_setlen"), 10);
+  var backup = {
+    format: 'nrgitho-settings-backup',
+    format_version: 1,
+    created: new Date().toISOString(),
+    uuid: uuid,
+    itho_devtype: localStorage.getItem("itho_devtype"),
+    itho_fwversion: localStorage.getItem("itho_fwversion"),
+    itho_hwversion: localStorage.getItem("itho_hwversion"),
+    itho_setlen: setlen,
+    settings: []
+  };
+  for (var i = 0; i < setlen; i++) {
+    var d = localStorage.getItem('settingsIndex_' + i);
+    if (!d) return null;
+    d = JSON.parse(d);
+    if (!settingValueOk(d.Current) || !settingValueOk(d.Minimum) || !settingValueOk(d.Maximum)) return null;
+    backup.settings.push({ index: i, description: d.Description, current: d.Current, minimum: d.Minimum, maximum: d.Maximum });
+  }
+  return backup;
+}
+
+// accept the backup format and the older settings.json download (settingsIndex_N keys)
+function settingsBackupParse(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  var out = { itho_devtype: obj.itho_devtype, itho_fwversion: obj.itho_fwversion, itho_hwversion: obj.itho_hwversion, created: obj.created, settings: [] };
+  if (Array.isArray(obj.settings)) {
+    obj.settings.forEach(function (s) {
+      if (typeof s.index === 'number' && settingValueOk(s.current)) out.settings.push({ index: s.index, description: s.description, current: s.current });
+    });
+  }
+  else {
+    Object.keys(obj).forEach(function (k) {
+      if (k.indexOf('settingsIndex_') === 0 && obj[k] && settingValueOk(obj[k].Current)) {
+        out.settings.push({ index: obj[k].Index, description: obj[k].Description, current: obj[k].Current });
+      }
+    });
+  }
+  out.settings.sort(function (a, b) { return a.index - b.index; });
+  return out.settings.length ? out : null;
+}
+
+function settingsBackupLoad(file) {
+  var info = $id('restoreinfo');
+  var sel = $id('restoreselectdiv');
+  settingsBackupLoaded = null;
+  if (sel) sel.classList.add('hidden');
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function (ev) {
+    var parsed = null;
+    try { parsed = settingsBackupParse(JSON.parse(ev.target.result)); } catch (err) { parsed = null; }
+    if (!parsed) {
+      if (info) { info.className = 'setres-err'; info.textContent = 'This is not a settings backup file of the add-on.'; }
+      return;
+    }
+    var devtype = localStorage.getItem("itho_devtype");
+    if (String(parsed.itho_devtype) !== String(devtype)) {
+      if (info) { info.className = 'setres-err'; info.textContent = 'The backup is from a ' + parsed.itho_devtype + ', this Itho is a ' + devtype + '. Restore is not possible.'; }
+      return;
+    }
+    settingsBackupLoaded = parsed;
+    buildRestoreTable(parsed);
+  };
+  reader.readAsText(file);
+}
+
+function settingsCurrentByIndex(i) {
+  var d = localStorage.getItem('settingsIndex_' + i);
+  return d ? JSON.parse(d) : null;
+}
+
+function buildRestoreTable(backup) {
+  var info = $id('restoreinfo');
+  var sel = $id('restoreselectdiv');
+  var tbl = $id('RestoreTable');
+  if (!info || !sel || !tbl) return;
+  var fwNow = localStorage.getItem("itho_fwversion");
+  var byLabel = String(backup.itho_fwversion) !== String(fwNow);
+  var labels = {};
+  var setlen = parseInt(localStorage.getItem("itho_setlen"), 10);
+  for (var i = 0; i < setlen; i++) {
+    var c = settingsCurrentByIndex(i);
+    if (c) labels[c.Description] = i;
+  }
+  restoreJob.plan = [];
+  var skipped = 0;
+  backup.settings.forEach(function (s) {
+    var idx = s.index;
+    var cur = settingsCurrentByIndex(idx);
+    if (byLabel || !cur || (s.description && cur.Description !== s.description)) {
+      idx = (s.description in labels) ? labels[s.description] : -1;
+      cur = idx >= 0 ? settingsCurrentByIndex(idx) : null;
+    }
+    if (idx < 0 || !cur || !settingValueOk(cur.Current)) { skipped++; return; }
+    var same = Math.abs(cur.Current - s.current) < 1e-6;
+    // min == max means the Itho gives no range for this setting
+    var inRange = (cur.Minimum === cur.Maximum) || (s.current >= cur.Minimum && s.current <= cur.Maximum);
+    restoreJob.plan.push({ index: idx, description: cur.Description, backup: s.current, current: cur.Current, minimum: cur.Minimum, maximum: cur.Maximum, same: same, inRange: inRange, status: '' });
+  });
+  var txt = 'Backup' + (backup.created ? ' of ' + new Date(backup.created).toLocaleString() : '') + ': ' + restoreJob.plan.length + ' settings match this Itho';
+  var diff = restoreJob.plan.filter(function (p) { return !p.same; }).length;
+  txt += ', ' + diff + ' differ from the current value.';
+  if (byLabel) txt += ' The Itho firmware version differs from the backup (' + backup.itho_fwversion + ' vs ' + fwNow + '), settings are matched by name.';
+  if (skipped) txt += ' ' + skipped + ' setting(s) of the backup do not exist on this Itho and are skipped.';
+  info.className = byLabel ? 'setres-err' : '';
+  info.textContent = txt;
+
+  var html = '<thead><tr><th></th><th>Index</th><th>Description</th><th>Backup</th><th>Current</th><th>Min</th><th>Max</th><th>Result</th></tr></thead><tbody>';
+  restoreJob.plan.forEach(function (p, n) {
+    var cls = p.same ? ' class="restore-same"' : '';
+    var dis = p.inRange ? '' : ' disabled';
+    var chk = (!p.same && p.inRange) ? ' checked' : '';
+    var st = p.inRange ? '' : 'backup value outside the current range, skipped';
+    html += '<tr id="restorerow-' + n + '"' + cls + '><td><input type="checkbox" id="restorechk-' + n + '"' + chk + dis + '></td><td>' + p.index + '</td><td>' + p.description + '</td><td>' + p.backup + '</td><td id="restorecur-' + n + '">' + p.current + '</td><td>' + p.minimum + '</td><td>' + p.maximum + '</td><td id="restorest-' + n + '">' + st + '</td></tr>';
+  });
+  tbl.innerHTML = html + '</tbody>';
+  var status = $id('restorestatus');
+  if (status) status.textContent = '';
+  sel.classList.remove('hidden');
+}
+
+function restoreSelect(mode) {
+  restoreJob.plan.forEach(function (p, n) {
+    var chk = $id('restorechk-' + n);
+    if (!chk || chk.disabled) return;
+    chk.checked = (mode === 'all') || (mode === 'diff' && !p.same);
+  });
+}
+
+function settingResultText(x) {
+  var map = {
+    confirmed: 'confirmed, the Itho reports the new value',
+    unchanged: 'unchanged, the Itho already had this value',
+    out_of_range: 'value outside the allowed range, not written',
+    refused: 'refused, this value would switch off I2C',
+    read_failed: 'the setting could not be read',
+    write_failed: 'the write was not accepted',
+    readback_failed: 'written, but the read-back failed',
+    mismatch: 'written, but the Itho reports a different value',
+    invalid_index: 'invalid setting index'
+  };
+  return map[x.result] || ('unknown result ' + x.result);
+}
+
+function restoreStart() {
+  if (restoreJob.active) return;
+  if (!settingsRetrieve.fresh) { alert('Read the settings from the Itho first.'); return; }
+  var queue = [];
+  restoreJob.plan.forEach(function (p, n) {
+    var chk = $id('restorechk-' + n);
+    if (chk && chk.checked && !chk.disabled) queue.push(n);
+  });
+  if (queue.length === 0) { alert('No settings selected.'); return; }
+  if (!confirm('Restore ' + queue.length + ' setting(s) on the Itho? Each setting is written and read back.')) return;
+  restoreJob.active = true;
+  restoreJob.queue = queue;
+  restoreJob.total = queue.length;
+  restoreJob.attempts = 0;
+  restoreJob.counts = { confirmed: 0, unchanged: 0, failed: 0, failedIdx: [] };
+  ['restoreselected', 'restoreselectall', 'restoreselectdiff', 'restoreselectnone', 'restorefile'].forEach(function (id) {
+    var el = $id(id);
+    if (el) el.disabled = true;
+  });
+  restoreNext();
+}
+
+function restoreNext() {
+  var status = $id('restorestatus');
+  if (restoreJob.queue.length === 0) {
+    restoreJob.active = false;
+    restoreJob.current = null;
+    ['restoreselected', 'restoreselectall', 'restoreselectdiff', 'restoreselectnone', 'restorefile'].forEach(function (id) {
+      var el = $id(id);
+      if (el) el.disabled = false;
+    });
+    var c = restoreJob.counts;
+    if (status) {
+      status.className = c.failed ? 'setres-err' : 'setres-ok';
+      status.textContent = 'Restore finished: ' + c.confirmed + ' confirmed, ' + c.unchanged + ' unchanged, ' + c.failed + ' failed' + (c.failed ? ' (index ' + c.failedIdx.join(', ') + ')' : '') + '.';
+    }
+    return;
+  }
+  var n = restoreJob.queue[0];
+  var p = restoreJob.plan[n];
+  restoreJob.current = n;
+  restoreJob.attempts++;
+  var st = $id('restorest-' + n);
+  if (st) { st.className = 'setres-busy'; st.textContent = 'writing' + (restoreJob.attempts > 1 ? ' (attempt ' + restoreJob.attempts + ')' : '') + '...'; }
+  if (status) { status.className = 'setres-busy'; status.textContent = 'Restoring setting ' + p.index + ' (' + (restoreJob.total - restoreJob.queue.length + 1) + ' of ' + restoreJob.total + ')...'; }
+  websock_send(JSON.stringify({ ithosetupdate: p.index, value: p.backup }));
+  if (restoreJob.timer) clearTimeout(restoreJob.timer);
+  restoreJob.timer = setTimeout(function () {
+    restoreJob.timer = null;
+    restoreJobResult({ Index: p.index, result: 'timeout' }, 'no answer from the add-on', false);
+  }, 15000);
+}
+
+function restoreJobResult(x, txt, ok) {
+  if (!restoreJob.active || restoreJob.current === null) return;
+  var n = restoreJob.current;
+  var p = restoreJob.plan[n];
+  if (x.Index !== p.index) return;
+  if (restoreJob.timer) clearTimeout(restoreJob.timer);
+  restoreJob.timer = null;
+  var retryable = (x.result === 'timeout' || x.result === 'read_failed' || x.result === 'write_failed' || x.result === 'readback_failed');
+  if (!ok && retryable && restoreJob.attempts < 3) {
+    setTimeout(restoreNext, 500);
+    return;
+  }
+  var st = $id('restorest-' + n);
+  if (st) { st.className = ok ? 'setres-ok' : 'setres-err'; st.textContent = txt; }
+  if (typeof x.Current === 'number') {
+    var cur = $id('restorecur-' + n);
+    if (cur) cur.textContent = x.Current;
+    p.current = x.Current;
+  }
+  if (x.result === 'confirmed') restoreJob.counts.confirmed++;
+  else if (x.result === 'unchanged') restoreJob.counts.unchanged++;
+  else { restoreJob.counts.failed++; restoreJob.counts.failedIdx.push(p.index); }
+  restoreJob.queue.shift();
+  restoreJob.attempts = 0;
+  restoreJob.current = null;
+  setTimeout(restoreNext, 200);
 }
 
 
@@ -1221,6 +1613,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (e.target.tagName === 'INPUT' && e.target.getAttribute('name') === 'optionsWifi') {
       $id('ssid').value = e.target.value;
     }
+    if (e.target.id === 'restorefile') {
+      settingsBackupLoad(e.target.files && e.target.files[0]);
+    }
   });
   //handle submit buttons
   document.addEventListener('click', function (e) {
@@ -1228,6 +1623,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!btn) return;
     var btnId = btn.id;
     if (!btnId) return;
+    // the buttons sit inside forms: never let a click submit the form, also on early returns below
+    e.preventDefault();
 
     if (btnId.startsWith('command-')) {
       const items = btnId.split('-');
@@ -1538,19 +1935,18 @@ document.addEventListener('DOMContentLoaded', function () {
         alert("Please select the correct row.");
       }
 
+      else if (restoreJob.active) {
+        alert("A restore is running, wait until it has finished.");
+      }
       else {
-        if (Number.isInteger(parseFloat($id('name_ithoset-' + i).value))) {
-          websock_send(JSON.stringify({
-            ithosetupdate: i,
-            value: parseInt($id('name_ithoset-' + i).value)
-          }));
+        var newval = parseFloat($id('name_ithoset-' + i).value);
+        if (isNaN(newval)) {
+          alert("Please enter a number.");
+          return;
         }
-        else {
-          websock_send(JSON.stringify({
-            ithosetupdate: i,
-            value: parseFloat($id('name_ithoset-' + i).value)
-          }));
-        }
+        websock_send(JSON.stringify({ ithosetupdate: i, value: newval }));
+        var res = $id('settings_update_result');
+        if (res) { res.className = 'setres-busy'; res.textContent = 'Setting ' + i + ': writing and reading back...'; }
 
         var checkedRadio = $q('input[name=\'options-ithoset\']:checked');
         if (checkedRadio) checkedRadio.checked = false;
@@ -1751,75 +2147,50 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
     else if (btnId === 'ithogetsettings') {
-      if (localStorage.getItem("ihto_settings_complete") == "true" && localStorage.getItem("uuid") == uuid) {
+      if (settingsRetrieve.active || restoreJob.active) return;
+      if (!settingsRetrieve.fresh && localStorage.getItem("ihto_settings_complete") == "true" && localStorage.getItem("uuid") == uuid) {
         loadSettingsLocStor();
         $id('settings_cache_load').classList.remove('hidden');
-        $id('downloadsettingsdiv').classList.remove('hidden');
       }
-      else {
-        settingIndex = 0;
-        websock_send(JSON.stringify({
-          ithogetsetting: true,
-          index: 0,
-          update: false
-        }));
+      else if (!settingsRetrieve.fresh) {
+        settingsRetrieveStart();
       }
     }
     else if (btnId === 'ithoforcerefresh') {
-      $id('settings_cache_load').classList.add('hidden');
-      $id('downloadsettingsdiv').classList.add('hidden');
-      settingIndex = 0;
-      websock_send(JSON.stringify({
-        ithogetsetting: true,
-        index: 0,
-        update: false
-      }));
+      if (settingsRetrieve.active || restoreJob.active) return;
+      settingsRetrieveStart();
     }
-    else if (btnId === 'downloadsettings') {
-      if (localStorage.getItem("ihto_settings_complete") == "true" && localStorage.getItem("uuid") == uuid) {
-        let settings = {};
-        let setlen = localStorage.getItem("itho_setlen");
-        settings['uuid'] = uuid;
-        settings['itho_setlen'] = setlen;
-        settings['itho_devtype'] = localStorage.getItem("itho_devtype");
-        settings['itho_fwversion'] = localStorage.getItem("itho_fwversion");
-        settings['itho_hwversion'] = localStorage.getItem("itho_hwversion");
-        let errordetect = false;
-
-        for (var index = 0; index < setlen; index++) {
-          const localStorageKey = 'settingsIndex_' + index;
-          let existingData = localStorage.getItem(localStorageKey);
-          if (existingData) {
-            let obj = JSON.parse(existingData);
-            delete obj.loop;
-            delete obj.update;
-            settings[localStorageKey] = obj;
-            for (const key in obj) {
-              if (obj[key] == "ret_error") {
-                errordetect = true;
-              }
-            }
-          }
-        }
-        if (errordetect) {
-          alert("error: values with errors detected, settings load not complete!");
-        }
-        else {
-          let dataStr = JSON.stringify(settings);
-          let dataBlob = new Blob([dataStr], { type: 'application/json' });
-          let downloadLink = document.createElement('a');
-          downloadLink.href = window.URL.createObjectURL(dataBlob);
-          downloadLink.download = 'settings.json';
-          document.body.appendChild(downloadLink);
-          downloadLink.click();
-          document.body.removeChild(downloadLink);
-        }
-
+    else if (btnId === 'ithoretryfailed') {
+      if (settingsRetrieve.active || restoreJob.active) return;
+      if (settingsRetrieve.phase === '' || settingsRetrieve.resends >= 5) {
+        settingsRetrieveStart();
       }
       else {
-        alert("error: download of settings file not possible!");
+        $id('ithoretryfailed').classList.add('hidden');
+        settingsRetrieve.active = true;
+        settingsRetrieve.retryRound = 0;
+        settingsRetrieveFinish();
       }
     }
+    else if (btnId === 'downloadsettings') {
+      var backup = settingsRetrieve.fresh ? settingsBackupBuild() : null;
+      if (!backup) {
+        alert("The backup needs all settings freshly read from the Itho. Use 'Force settings refresh' first.");
+        return;
+      }
+      let dataBlob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
+      let downloadLink = document.createElement('a');
+      downloadLink.href = window.URL.createObjectURL(dataBlob);
+      var stamp = backup.created.replace(/[-:]/g, '').substring(0, 13).replace('T', '-');
+      downloadLink.download = 'itho-settings-' + String(backup.itho_devtype).replace(/[^A-Za-z0-9]+/g, '_') + '-' + stamp + '.json';
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+    }
+    else if (btnId === 'restoreselectall') { restoreSelect('all'); }
+    else if (btnId === 'restoreselectdiff') { restoreSelect('diff'); }
+    else if (btnId === 'restoreselectnone') { restoreSelect('none'); }
+    else if (btnId === 'restoreselected') { restoreStart(); }
     else if (btnId === 'updatesubmit') {
       e.preventDefault();
       var form = $id('updateform');
