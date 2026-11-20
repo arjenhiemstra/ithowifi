@@ -72,7 +72,7 @@ class TestRemoteConfigRead:
 
     def test_bidirectional_matches_type(self):
         """Verify bidirectional is derived from remote type."""
-        BIDIR_TYPES = [0x22F5, 0x22F4, 0x1298, 0x12A0, 0x22F2]  # RFTN, RFTAUTON, RFTCO2, RFTRV, RFTSPIDER
+        BIDIR_TYPES = [0x22F5, 0x22F4, 0x1298, 0x12A0, 0x22F2, 0x6710, 0x6711]  # RFTN, RFTAUTON, RFTCO2, RFTRV, RFTSPIDER, Orcon 15RF, Orcon CO2
         remotes = get_remotes()
         for r in remotes:
             if r["id"] != [0, 0, 0]:

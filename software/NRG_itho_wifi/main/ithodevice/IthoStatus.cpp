@@ -474,6 +474,20 @@ void parseRF31D9(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t sr
   src->measurements31D9.clear();
   src->zoneMeasurements31D9 = zoneId;
 
+  if (len == 3)
+  { // Orcon short form: 00 00 <mode>, no speed or fault bits
+    ithoDeviceMeasurements m{};
+    m.name = systemConfig.api_normalize == 0 ? "Fan mode" : "fan-mode";
+    m.type = ithoDeviceMeasurements::is_string;
+    m.value.stringval = orconFanModeName(payload[2]);
+    m.updated = 1;
+    src->measurements31D9.push_back(m);
+    xSemaphoreGive(rfStatusMutex);
+    if (src->tracked)
+      updateMQTTRFStatus = true;
+    return;
+  }
+
   const int labelLen = 4;
   const char *labels[labelLen];
   for (int i = 0; i < labelLen; i++)

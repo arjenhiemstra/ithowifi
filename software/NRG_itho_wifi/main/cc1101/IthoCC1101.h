@@ -338,6 +338,8 @@ public:
   void send31E0(uint8_t remote_index, uint8_t zone = 0, uint8_t demand = 0, uint8_t flags = 0);
   void sendRQ31DA(uint8_t remote_index);
   void sendRQ31D9(uint8_t remote_index);
+  void sendOrconCO2DeviceInfo(uint8_t remote_index);
+  void send31D9Orcon(uint8_t mode, const uint8_t to[3] = nullptr, bool reply = false);
   void send10E0();
   void send2E10(uint8_t remote_index, IthoCommand command);
   void send31D9(uint8_t speedstatus = 0, uint8_t info = 0);

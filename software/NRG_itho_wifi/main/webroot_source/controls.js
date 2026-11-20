@@ -2365,7 +2365,7 @@ var remtypes = [
   ["RF (old protocol, variant 2)", 0x6721, ['low', 'medium', 'high', 'timer1', 'timer2', 'timer3', 'join', 'leave']]
 ];
 // Bi-directional remotes need a join handshake that only exists over RF, not for virtual remotes (#405)
-var remtypesBidirectional = [0x22F5, 0x22F4, 0x12A0, 0x1298, 0x22F2];
+var remtypesBidirectional = [0x22F5, 0x22F4, 0x12A0, 0x1298, 0x22F2, 0x6710, 0x6711];
 // RF-only types, not offered for virtual remotes: the bi-directional ones and the old (pre-RAMSES) protocol
 var remtypesRfOnly = remtypesBidirectional.concat([0x6720, 0x6721]);
 

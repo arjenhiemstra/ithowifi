@@ -875,6 +875,61 @@ static void reply31DA(const uint8_t to[3], bool reply)
   rfManager.radio.setSendTries(3);
 }
 
+// Fan mode towards an Orcon remote: the last mode an Orcon remote set, else derived from the fan info
+static uint8_t lastOrconMode = ORCON_MODE_AUTO;
+static uint8_t cmdToOrconMode(IthoCommand cmd, bool query)
+{
+  if (!query)
+  {
+    switch (cmd)
+    {
+    case IthoAway:
+      lastOrconMode = ORCON_MODE_AWAY;
+      break;
+    case IthoLow:
+      lastOrconMode = ORCON_MODE_LOW;
+      break;
+    case IthoMedium:
+      lastOrconMode = ORCON_MODE_MEDIUM;
+      break;
+    case IthoHigh:
+    case IthoTimer1:
+    case IthoTimer2:
+    case IthoTimer3:
+      lastOrconMode = ORCON_MODE_HIGH;
+      break;
+    case IthoAuto:
+    case IthoAutoNight:
+      lastOrconMode = ORCON_MODE_AUTO;
+      break;
+    default:
+      break;
+    }
+    return lastOrconMode;
+  }
+  const char *fi = getCurrentFanInfo();
+  if (fi == nullptr)
+    return lastOrconMode;
+  if (strcmp(fi, "auto") == 0)
+    return ORCON_MODE_AUTO;
+  if (strcmp(fi, "low") == 0)
+    return ORCON_MODE_LOW;
+  if (strcmp(fi, "medium") == 0)
+    return ORCON_MODE_MEDIUM;
+  if (strcmp(fi, "high") == 0)
+    return ORCON_MODE_HIGH;
+  return lastOrconMode;
+}
+
+static void replyOrcon31D9(uint8_t mode, const uint8_t to[3], bool reply)
+{
+  rfManager.radio.setSendTries(1);
+  disableRF_ISR();
+  rfManager.radio.send31D9Orcon(mode, to, reply);
+  enableRF_ISR();
+  rfManager.radio.setSendTries(3);
+}
+
 void set_send31D9_true()
 {
   send31D9 = true;
@@ -1278,11 +1333,21 @@ void TaskCC1101(void *pvParameters)
       if (sendBatteryStatus && !ithoCheck)
       {
         sendBatteryStatus = false;
-        rfManager.radio.setSendTries(3); // send 3 times for reliability
         disableRF_ISR();
-        rfManager.radio.send1060();
+        if (bindConfirmRemIndex < MAX_NUM_OF_REMOTES && remotes.getRemoteType(bindConfirmRemIndex) == RemoteTypes::ORCONCO2)
+        { // the Orcon CO2 sensor announces itself with 10E0 after the bind, no 1060
+          rfManager.radio.setSendTries(1);
+          rfManager.radio.sendOrconCO2DeviceInfo(bindConfirmRemIndex);
+          D_LOG("RFI: Orcon CO2 device info (10E0) sent");
+        }
+        else
+        {
+          rfManager.radio.setSendTries(3); // send 3 times for reliability
+          rfManager.radio.send1060();
+          D_LOG("RFI: Battery status (1060) sent");
+        }
+        rfManager.radio.setSendTries(3);
         enableRF_ISR();
-        D_LOG("RFI: Battery status (1060) sent");
         bindConfirmRemIndex = 255;
       }
       if ((send31D9 || send31D9debug) && !ithoCheck)
@@ -1524,7 +1589,8 @@ void TaskCC1101(void *pvParameters)
                 // Auto-detect bidirectional from remote type (unless monitor mode)
                 bool bidirectional = (remtype == RemoteTypes::RFTAUTON || remtype == RemoteTypes::RFTN ||
                                       remtype == RemoteTypes::RFTCO2 || remtype == RemoteTypes::RFTRV ||
-                                      remtype == RemoteTypes::RFTSPIDER)
+                                      remtype == RemoteTypes::RFTSPIDER || remtype == RemoteTypes::ORCON15LF01 ||
+                                      remtype == RemoteTypes::ORCONCO2)
                                          ? (remotes.getRemoteFunction(index) != RemoteFunctions::MONITOR)
                                          : false;
                 remotes.updateRemoteBidirectional(index, bidirectional);
@@ -1573,6 +1639,12 @@ void TaskCC1101(void *pvParameters)
             if (remfunc != RemoteFunctions::MONITOR)
             {
               D_LOG("RFI: remfunc:%d, bidirect:%s", remfunc, bidirect ? "yes" : "no");
+              const RemoteTypes rtype = remotes.getRemoteType(index);
+              const bool orcon = rtype == RemoteTypes::ORCON15LF01 || rtype == RemoteTypes::ORCONCO2;
+              if (cmd == IthoAway)
+              {
+                ithoExecCommand("away", REMOTE);
+              }
               if (cmd == IthoLow)
               {
                 ithoExecCommand("low", REMOTE);
@@ -1620,9 +1692,9 @@ void TaskCC1101(void *pvParameters)
               {
                 ithoQueue.clearQueue();
               }
-              if (cmd == Itho31D9)
-              {
-                // send31D9 = true;
+              if (cmd == Itho31D9 && orcon && ((packet->header >> 4) & 0x3) == 0 && rfManager.radio.isOwnID(packet->deviceId1))
+              { // RQ 31D9 from a bound Orcon remote: answer with the short Orcon status it expects
+                replyOrcon31D9(cmdToOrconMode(cmd, true), lastID, true);
               }
               if (cmd == Itho31DA && ((packet->header >> 4) & 0x3) == 0 && rfManager.radio.isOwnID(packet->deviceId1))
               { // RQ 31DA from a bound remote (an RFT CO2 asks right after joining)
@@ -1633,8 +1705,11 @@ void TaskCC1101(void *pvParameters)
                 // send10E0 = true;
               }
               if (bidirect && cmd != IthoJoin && cmd != IthoLeave && cmd != Itho31DA && cmd != Itho31D9 && cmd != IthoDeviceInfo)
-              { // acknowledge a bi-directional remote's command with the fan status addressed to it, at once
-                reply31DA(lastID, false);
+              { // acknowledge a bi-directional remote's command with the fan status, at once
+                if (orcon)
+                  replyOrcon31D9(cmdToOrconMode(cmd, false), nullptr, false); // an Orcon fan broadcasts its new mode
+                else
+                  reply31DA(lastID, false);
               }
             }
           }
