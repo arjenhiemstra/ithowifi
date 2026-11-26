@@ -222,6 +222,7 @@ There are two variants:
   - `POST /api/v2/wpu/outside_temp` and `/api/v2/wpu/manual_control`: WPU-specific
   - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults` and as Home Assistant entities "Fault" and "Current fault")
   - `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
+  - `GET /api/v2/autotemp/rooms` and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration (read-only), see [AutoTemp](#autotemp)
 - **Legacy API (v1)**: a simple read-only API in query style via `/api.html`, for example:
   - `http://<add-on>/api.html?get=ithostatus`
   - `http://<add-on>/api.html?get=currentspeed` (other values: `lastcmd`, `queue`, `remotesinfo`)
@@ -337,6 +338,14 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 **Control:** via the I2C connection. AutoTemp is a zone control system (per room), for example for underfloor heating; control and read-out via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed, but can be used in the future to control Spider thermostats (probably from firmware 3.3.0).
 
 **What the add-on reads out (among others):** mode, condition and error code, and per room (up to 12 rooms) the measured temperature, the setpoint and the delivered power (% and kW), plus the valve positions per manifold/zone.
+
+**Rooms page:** when an AutoTemp is connected, the menu shows an extra item **Rooms** (hidden for all other devices). It shows which room (thermostat A to L) controls which valves on which distributor (master, sub 1, sub 2), with the live temperature, setpoint, power and valve values next to it:
+
+- one card per room, with its valves;
+- one row per distributor with its 12 valves: not fitted, fitted but not linked to a thermostat (marked **X**: the AutoTemp controls this valve itself, for example a bathroom), or the letter of the room it belongs to;
+- warnings when the configuration looks wrong: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them.
+
+The configuration is read from the AutoTemp only when you open the page for the first time since the add-on started, or when you press **Read from Autotemp**; never in the background. The page only reads: nothing is changed on the AutoTemp. The same data is available via `GET /api/v2/autotemp/rooms`, and **Download JSON** saves a copy.
 
 ### WPU (heat pump)
 

@@ -751,6 +751,8 @@ const messageHandlers = {
     }
     else {
       if (st) buildHtmlStatusTable(st, x);
+      // Autotemp "Rooms" page shows the live room and valve values
+      if (typeof atShowStatus === 'function' && $id('atRooms')) atShowStatus(x);
     }
     // Wizard: detect CO2 sensor for CVE-Silent
     if (wizardActive && wizardDevType === 'CVE-Silent') {
@@ -904,6 +906,9 @@ const messageHandlers = {
     // "Heat pump" menu item: only when the firmware reports a heat pump (WPU)
     var wpum = $id('wpumenu');
     if (wpum && 'is_wpu' in x) wpum.classList.toggle('hidden', !x.is_wpu);
+    // "Rooms" menu item: only when the firmware reports an Autotemp
+    var atm = $id('autotempmenu');
+    if (atm && 'is_autotemp' in x) atm.classList.toggle('hidden', !x.is_autotemp);
     if ('sensor_temp' in x) {
       var stEl = $id('sensor_temp');
       if (stEl) stEl.innerHTML = `Temperature: ${round(x.sensor_temp, 1)}&#8451;`;
@@ -1032,6 +1037,9 @@ const messageHandlers = {
   },
   wpufaultsettings: function (f) {
     if (typeof wpuShowFaultSettings === 'function') wpuShowFaultSettings(f.wpufaultsettings);
+  },
+  autotemprooms: function (f) {
+    if (typeof atShowRooms === 'function') atShowRooms(f.autotemprooms);
   },
   wpufaults: function (f) {
     if (typeof wpuShowFaults === 'function') wpuShowFaults(f.wpufaults);
@@ -2231,6 +2239,7 @@ function update_page(page) {
   if (page == 'remotes') { main.insertAdjacentHTML('beforeend', html_remotessetup); }
   if (page == 'rfstatus') { main.insertAdjacentHTML('beforeend', html_rfstatus); }
   if (page == 'wpu') { main.insertAdjacentHTML('beforeend', html_wpu); main.style.maxWidth = '1200px'; }
+  if (page == 'rooms') { main.insertAdjacentHTML('beforeend', html_autotemp); main.style.maxWidth = '1200px'; }
   if (page == 'vremotes') { main.insertAdjacentHTML('beforeend', html_vremotessetup); }
   if (page == 'mqtt') { main.insertAdjacentHTML('beforeend', html_mqttsetup); }
   if (page == 'api') { main.insertAdjacentHTML('beforeend', html_api); }

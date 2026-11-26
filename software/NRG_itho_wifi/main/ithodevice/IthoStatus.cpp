@@ -929,6 +929,12 @@ bool isWpuDevice()
   return currentIthoDeviceGroup() == 0x00 && currentIthoDeviceID() == 0x0D;
 }
 
+// True when the identified device is an Autotemp (0x0F) or Autotemp Basic (0x30)
+bool isAutotempDevice()
+{
+  return currentIthoDeviceGroup() == 0x00 && (currentIthoDeviceID() == 0x0F || currentIthoDeviceID() == 0x30);
+}
+
 // Polling stops after a few queries without a usable reply (firmware without 0x4220),
 // so a unit that does not support it does not get a useless query every status cycle.
 bool wpuFaultsPollEnabled()
