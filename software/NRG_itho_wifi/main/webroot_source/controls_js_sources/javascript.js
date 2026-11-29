@@ -550,6 +550,7 @@ const messageHandlers = {
   },
   systemsettings: function (f) {
     var x = f.systemsettings;
+    if ('itho_updatefreq' in x) localStorage.setItem('itho_updatefreq', x.itho_updatefreq);
     if (wizardActive) {
       // Preserve all wizard-controlled form fields before processElements overwrites them
       var wizardFields = {};
@@ -752,6 +753,7 @@ const messageHandlers = {
     }
     else {
       if (st) buildHtmlStatusTable(st, x);
+      if ($id('wpudash') && typeof wpudashUpdate === 'function') wpudashUpdate(x);
     }
     // Wizard: detect CO2 sensor for CVE-Silent
     if (wizardActive && wizardDevType === 'CVE-Silent') {
@@ -852,6 +854,7 @@ const messageHandlers = {
     processElements(x);
     localStorage.setItem("itho_setlen", x.itho_setlen);
     localStorage.setItem("itho_devtype", x.itho_devtype);
+    if (!wizardActive) showWpuDashIfHeatpump();
     localStorage.setItem("itho_mfr", x.itho_mfr);
     localStorage.setItem("itho_deviceid", x.itho_deviceid);
     localStorage.setItem("itho_fwversion", x.itho_fwversion);
@@ -2187,6 +2190,27 @@ function updateSlider(value) {
   sliderUserInput = Date.now();
   $id('ithotextval').innerHTML = val;
   websock_send(JSON.stringify({ 'itho': val }));
+}
+
+// Status pages refresh at the configured update frequency (the rate the firmware polls the Itho), at least 1 s, default 5 s
+function statusRefreshMs() {
+  var s = parseInt(localStorage.getItem('itho_updatefreq') || '5');
+  if (isNaN(s) || s < 1) s = 5;
+  return s * 1000;
+}
+
+// Heat pumps (WPU, air to water) get the dashboard instead of the fan controls on the landing page.
+// Returns true when the dashboard is (now) shown. Called by the index page script and when the device type arrives.
+function showWpuDashIfHeatpump() {
+  var devtype = localStorage.getItem('itho_devtype') || '';
+  if (devtype.indexOf('Heatpump') < 0) return false;
+  if ($id('wpudash')) return true;
+  if (!$id('sliderdiv')) return false; // not on the landing page
+  var main = $id('main');
+  main.innerHTML = '';
+  main.insertAdjacentHTML('beforeend', html_wpudash);
+  execScripts(main);
+  return true;
 }
 
 //function to load html main content

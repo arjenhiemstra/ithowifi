@@ -22,7 +22,7 @@
 <script>
   function repeat() {
     getSettings('ithostatus');
-    ithostatus_to = setTimeout(repeat, 5000);
+    ithostatus_to = setTimeout(repeat, statusRefreshMs());
   }
   repeat();
 </script>
