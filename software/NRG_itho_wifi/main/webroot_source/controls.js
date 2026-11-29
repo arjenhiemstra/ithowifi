@@ -6543,16 +6543,16 @@ var html_wpudash = `
   </g>
   <!-- air source (air to water heat pump): outdoor unit with fan -->
   <g id="wpd-g-air" style="display:none">
-  <rect class="box" x="40" y="200" width="150" height="110" rx="8"></rect>
-  <text class="lbl" x="115" y="218" text-anchor="middle">outdoor unit</text>
-  <circle class="comp" cx="90" cy="262" r="26"></circle>
-  <g id="wpd-fan" class="rotor" style="transform-origin: 90px 262px"><path d="M 90 236 L 90 288 M 64 262 L 116 262 M 72 244 L 108 280 M 72 280 L 108 244"></path></g>
-  <text class="lbl" x="128" y="250">fan</text>
-  <text class="val" id="wpd-fan-v" x="128" y="268">-</text>
-  <text class="lbl" x="128" y="290">air</text>
-  <text class="val" id="wpd-air-t" x="128" y="306">-</text>
-  <path id="wpd-air-in" class="pipe cool flow" d="M 190 240 L 250 240"></path>
-  <path id="wpd-air-out" class="pipe warm flow rev" d="M 250 280 L 190 280"></path>
+  <rect class="box" x="30" y="130" width="170" height="120" rx="8"></rect>
+  <text class="lbl" x="115" y="148" text-anchor="middle">outdoor unit</text>
+  <circle class="comp" cx="78" cy="198" r="28"></circle>
+  <g id="wpd-fan" class="rotor" style="transform-origin: 78px 198px"><path d="M 78 170 L 78 226 M 50 198 L 106 198 M 58 178 L 98 218 M 58 218 L 98 178"></path></g>
+  <text class="lbl" x="118" y="180">fan</text>
+  <text class="val" id="wpd-fan-v" x="118" y="198">-</text>
+  <text class="lbl" x="118" y="222">air</text>
+  <text class="val" id="wpd-air-t" x="118" y="240">-</text>
+  <path id="wpd-air-in" class="pipe cool flow" d="M 200 170 L 250 170"></path>
+  <path id="wpd-air-out" class="pipe warm flow rev" d="M 250 210 L 200 210"></path>
   </g>
   <!-- heat pump box -->
   <rect class="box" x="250" y="120" width="140" height="180" rx="10"></rect>
@@ -6574,12 +6574,12 @@ var html_wpudash = `
   <text class="val" id="wpd-ch-ret" x="398" y="227">-</text>
   <!-- house -->
   <path class="house" d="M 560 70 L 640 20 L 720 70 L 720 150 L 560 150 Z"></path>
-  <text class="lbl" x="640" y="92" text-anchor="middle">room</text>
+  <text class="lbl" id="wpd-room-l" x="640" y="92" text-anchor="middle">room</text>
   <text class="big" id="wpd-room" x="640" y="114" text-anchor="middle">-</text>
   <text class="lbl" id="wpd-room-set" x="640" y="132" text-anchor="middle">set -</text>
-  <text class="lbl" x="568" y="170">demand</text>
+  <text class="lbl" id="wpd-demand-l" x="568" y="170">demand</text>
   <text class="val" id="wpd-demand" x="568" y="188">-</text>
-  <text class="lbl" x="640" y="170">flow</text>
+  <text class="lbl" id="wpd-ch-flow-l" x="640" y="170">flow</text>
   <text class="val" id="wpd-ch-flow" x="640" y="188">-</text>
 
   <!-- hot water tank -->
@@ -6631,6 +6631,12 @@ var html_wpudash = `
       compSpeed: ['Compressor speed (Hz)'],
       compOn:    ['Compressor'],
       fan:       ['Fan speed (rpm)'],
+      zoneReq:   ['Request OT zone 1'],
+      superheat: ['Super heating (°C)'],
+      exv:       ['EXV expansion valve position (steps)', 'Expansion valve position (steps)', 'Expansion valve (pls)'],
+      mixTemp:   ['HP mix temperature (°C)'],
+      hxWater:   ['Water side heat exchanger temperature (°C)'],
+      hxAir:     ['Air side heat exchanger temperature (°C)'],
       airTemp:   ['Measured air mix temperature (°C)'],
       hpMode:    ['HP mode'],
       compCur:   ['Compressor current (A)'],
@@ -6663,7 +6669,9 @@ var html_wpudash = `
     var TILES = [
       ['evap', 'Evaporation temperature'], ['suction', 'Suction gas temperature'],
       ['cond', 'Condensation temperature'], ['discharge', 'Discharge gas temperature'],
-      ['chPress', 'CH water pressure'], ['thermal', 'Thermal power']
+      ['chPress', 'CH water pressure'], ['thermal', 'Thermal power'],
+      ['hxWater', 'Water side heat exchanger'], ['hxAir', 'Air side heat exchanger'], ['superheat', 'Superheat'],
+      ['exv', 'Expansion valve'], ['mixTemp', 'Mix temperature']
     ];
     var TILES_E = [
       ['eCh', 'Heating'], ['eDhw', 'Hot water'], ['eCool', 'Cooling'], ['eStandby', 'Standby'], ['eComp', 'Compressor'],
@@ -6685,17 +6693,18 @@ var html_wpudash = `
       }
       return s;
     }
+    var matched = {}; // concept -> label that matched in the last update
     function pick(x, name) {
       var keys = WPD[name] || [];
       for (var i = 0; i < keys.length; i++) {
-        if (keys[i] in x) return x[keys[i]];
+        if (keys[i] in x) { matched[name] = keys[i]; return x[keys[i]]; }
         var sl = slug(keys[i]);
-        if (sl in x) return x[sl];
+        if (sl in x) { matched[name] = keys[i]; return x[sl]; }
       }
       return undefined;
     }
     function unitOf(name) {
-      var k = WPD[name] && WPD[name][0] || '';
+      var k = matched[name] || (WPD[name] && WPD[name][0]) || '';
       var u = splitUnit(k)[1];
       return u === 'lt_hr' ? 'l/h' : u;
     }
@@ -6773,7 +6782,7 @@ var html_wpudash = `
       if (gA) gA.style.display = aw ? '' : 'none';
       var hasDhw = pick(x, 'dhwTop') !== undefined || pick(x, 'dhwBot') !== undefined;
       if (gD) gD.style.display = hasDhw ? '' : 'none';
-      var svg = $id('wpd-svg'); if (svg) svg.setAttribute('viewBox', (aw && !hasDhw) ? '0 0 720 240' : '0 0 720 400');
+      var svg = $id('wpd-svg'); if (svg) svg.setAttribute('viewBox', (aw && !hasDhw) ? '0 0 720 310' : '0 0 720 400');
       if (aw) {
         var fan = num(pick(x, 'fan'));
         setOn('wpd-fan', fan !== null ? fan > 0 : compOn);
@@ -6786,13 +6795,15 @@ var html_wpudash = `
 
       // temperatures and values in the drawing
       setText('wpd-outside', fmt(pick(x, 'outside'), '°C') + ' °C');
-      setText('wpd-room', fmt(pick(x, 'room'), '°C') + ' °C');
-      var rs = pick(x, 'roomSet'); setText('wpd-room-set', rs !== undefined ? 'set ' + fmt(rs, '°C') + ' °C' : '');
+      var rt = pick(x, 'room'), rs = pick(x, 'roomSet'), zone = pick(x, 'zoneReq');
+      setText('wpd-room-l', rt !== undefined ? 'room' : (zone !== undefined ? 'zone 1' : ''));
+      setText('wpd-room', rt !== undefined ? fmt(rt, '°C') + ' °C' : (zone !== undefined ? (num(zone) > 0 ? 'heat request' : 'idle') : ''));
+      setText('wpd-room-set', rs !== undefined ? 'set ' + fmt(rs, '°C') + ' °C' : '');
       setText('wpd-ch-sup', fmt(pick(x, 'chSup'), '°C') + ' °C');
       setText('wpd-ch-ret', fmt(pick(x, 'chRet'), '°C') + ' °C');
-      var cf = pick(x, 'chFlow'); setText('wpd-ch-flow', cf !== undefined ? fmt(cf) + ' l/h' : '-');
+      var cf = pick(x, 'chFlow'); setText('wpd-ch-flow', cf !== undefined ? fmt(cf) + ' l/h' : ''); setText('wpd-ch-flow-l', cf !== undefined ? 'flow' : '');
       var dm = pick(x, 'demand'), cd = pick(x, 'coolDemand');
-      setText('wpd-demand', dm !== undefined ? fmt(dm) + ' %' + (cd !== undefined && num(cd) > 0 ? ' / cool ' + fmt(cd) + ' %' : '') : '-');
+      setText('wpd-demand', dm !== undefined ? fmt(dm) + ' %' + (cd !== undefined && num(cd) > 0 ? ' / cool ' + fmt(cd) + ' %' : '') : ''); setText('wpd-demand-l', dm !== undefined ? 'demand' : '');
       setText('wpd-src-in-t', fmt(pick(x, 'srcIn'), '°C') + ' °C');
       setText('wpd-src-out-t', fmt(pick(x, 'srcOut'), '°C') + ' °C');
       var sf = pick(x, 'srcFlow'); setText('wpd-src-flow', sf !== undefined ? fmt(sf) + ' l/h' : '-');
