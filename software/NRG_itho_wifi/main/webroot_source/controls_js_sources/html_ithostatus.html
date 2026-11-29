@@ -13,6 +13,11 @@
   .pure-form-aligned .pure-control-group label {
     width: 15em;
   }
+  @media (max-width: 48em) {
+    #StatusTable { width: 100%; table-layout: fixed; }
+    #StatusTable th:first-child, #StatusTable td:first-child { display: none; }
+    #StatusTable td { overflow-wrap: anywhere; }
+  }
 </style>
 <form class="pure-form pure-form-aligned">
   <fieldset>
