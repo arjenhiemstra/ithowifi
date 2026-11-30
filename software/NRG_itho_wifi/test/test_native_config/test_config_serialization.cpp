@@ -19,8 +19,8 @@
 // ---------------------------------------------------------------------------
 
 struct SystemConfigDefaults {
-    char sys_username[33];
-    char sys_password[33];
+    char sys_username[65];
+    char sys_password[65];
     uint8_t syssec_web;
     uint8_t syssec_api;
     uint8_t syssec_edit;
@@ -30,8 +30,8 @@ struct SystemConfigDefaults {
     uint8_t syssht30;
     uint8_t mqtt_active;
     char mqtt_serverName[65];
-    char mqtt_username[33];
-    char mqtt_password[33];
+    char mqtt_username[65];
+    char mqtt_password[65];
     int mqtt_port;
     int mqtt_version;
     char mqtt_base_topic[128];
@@ -348,6 +348,18 @@ void test_password_real_value_updates(void) {
     TEST_ASSERT_EQUAL_STRING("newpassword", cfg.sys_password);
 }
 
+void test_password_64_chars_kept(void) {
+    SystemConfigDefaults cfg;
+
+    // The web UI allows 64 characters, these used to be cut to 32 (#427)
+    const char *pw = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    JsonDocument doc;
+    doc["sys_password"] = pw;
+    cfg.set(doc.as<JsonObject>());
+
+    TEST_ASSERT_EQUAL_STRING(pw, cfg.sys_password);
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -378,6 +390,7 @@ int main(int argc, char **argv) {
     RUN_TEST(test_set_with_no_keys_returns_false);
     RUN_TEST(test_password_placeholder_ignored);
     RUN_TEST(test_password_real_value_updates);
+    RUN_TEST(test_password_64_chars_kept);
 
     // RF CO2 control mode
     RUN_TEST(test_set_rf_co2_join);
