@@ -6,7 +6,7 @@ Grounded in the auth mechanisms actually implemented — no invented threat mode
 
 - **REST v1** (`main/api/WebAPIv1.cpp:10-33`): optional query-param `username`/`password` check against `systemConfig.sys_password`, gated by `systemConfig.syssec_api`. Plaintext string compare, no hashing, no HTTPS enforced. Legacy — do not extend this pattern for new endpoints.
 - **`SecureWebCommLite`** (`main/managers/SecureWebCommLite.h:13-22`): session-key AES-256-CTR encryption for credentials over plain HTTP/WebSocket. Explicitly documented in its own header as *not* a substitute for HTTPS — it protects against casual traffic inspection and simple replay, not a real threat model. Session key exchanged in plaintext; timeout 3600s.
-- Config stores plaintext secrets in `SystemConfig`/`WifiConfig` (`sys_password[33]`, `mqtt_password[33]`) in LittleFS — this is device-local flash, not transmitted at rest.
+- Config stores plaintext secrets in `SystemConfig`/`WifiConfig` (`sys_password[65]`, `mqtt_password[65]`) in LittleFS — this is device-local flash, not transmitted at rest.
 
 ## Rules for new code
 
