@@ -31,9 +31,8 @@
     <summary>What the columns mean</summary>
     <ul>
       <li><b>Priority</b>: decides which fault is shown when several faults are active at the same time.</li>
-      <li><b>Fault time</b>: how long the fault must be present before the heat pump acts on it (raw value as
-        stored in the heat pump, most likely seconds).</li>
-      <li><b>Retry time</b>: how long the heat pump waits before it tries again (same unit).</li>
+      <li><b>Fault time</b>: how long the fault must be present before the heat pump acts on it, in seconds.</li>
+      <li><b>Retry time</b>: how long the heat pump waits before it tries again, in seconds.</li>
       <li><b>Retries</b>: how many retries before the heat pump goes into fault.</li>
       <li><b>Report</b>: how the fault is reported (on the thermostat, with or without the fault relay, or
         unlimited retries).</li>
@@ -142,8 +141,8 @@
     var x = wpuFsData;
     if (!x.faults.length) return;
     var flags = x.block_flags || [];
-    wpuHeader(tbl, ['Code', 'Fault', 'Priority', 'Fault time', 'Retry time', 'Retries', 'Report'].concat(flags),
-      [null, null, 'Which fault is shown when several are active', 'Raw value, most likely seconds', 'Raw value, most likely seconds',
+    wpuHeader(tbl, ['Code', 'Fault', 'Priority', 'Fault time (s)', 'Retry time (s)', 'Retries', 'Report'].concat(flags),
+      [null, null, 'Which fault is shown when several are active', 'Seconds the fault must be present before the heat pump acts', 'Seconds before the heat pump tries again',
         'Retries before the heat pump goes into fault', 'How the fault is reported'].concat(flags.map(function (f) { return f + ' blocked while the fault is active'; })));
     var list = x.faults.slice();
     if ($id('wpuFsSort').value === 'priority')

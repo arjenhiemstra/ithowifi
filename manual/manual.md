@@ -353,7 +353,7 @@ The WPU is a heat pump (referred to in the firmware as *Heatpump*), not a ventil
 - the **current faults** (active, and reported earlier but no longer active), with texts;
 - the **fault settings**: for every fault the heat pump stores how it reacts to it: priority (which fault is shown when several are active), fault time (how long the fault must be present), retry time, number of retries, how it is reported (thermostat, fault relay, unlimited retry) and which functions are blocked while the fault is active (CH, boiler, free cooling, deaeration, DHW element, air regeneration, compressor, element).
 
-The fault settings are read from the heat pump only when you open the page for the first time since the add-on started, or when you press **Read from heat pump**; never in the background. Reading takes a few seconds. The page only reads: nothing is changed on the heat pump. The times are shown as the raw values stored in the heat pump (most likely seconds). The same data is available via `GET /api/v2/wpu/fault_settings`, and **Download JSON** saves a copy.
+The fault settings are read from the heat pump only when you open the page for the first time since the add-on started, or when you press **Read from heat pump**; never in the background. Reading takes a few seconds. The page only reads: nothing is changed on the heat pump. The fault time and retry time are in seconds. The same data is available via `GET /api/v2/wpu/fault_settings`, and **Download JSON** saves a copy.
 
 ### Other recognized devices
 
