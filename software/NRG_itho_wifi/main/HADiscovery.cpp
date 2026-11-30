@@ -195,6 +195,7 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
     char pct_val_tpl[100]{};
     int pr_mode_val_tpl_ver = 0;
     const char *cmdKey = "vremotecmd";
+    std::string plOn, plOff; // payload_on/payload_off: what fan.turn_on/turn_off send to cmd_t
 
     if (deviceGroup == 0x07 && deviceID == 0x01) // HRU250-300
     {
@@ -243,7 +244,9 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
         {
             strlcpy(pct_val_tpl, "{{ (value | int / 2.55) | round | int }}", sizeof(pct_val_tpl));
             strlcpy(pct_cmd_tpl, "{{ (value | int * 2.55) | round | int }}", sizeof(pct_cmd_tpl));
-            componentJson["pl_off"] = "0"; // payload_off
+            componentJson["stat_t"] = statetopic; // state_topic: <base>/state is the PWM speed, 0 is off (#427)
+            plOn = midCmd;
+            plOff = "0";
         }
     }
     else
@@ -283,7 +286,8 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
         // to subscript the int with the status-field name, producing a runtime template error
         // in HA on every state update.
         strlcpy(pct_val_tpl, "{{ value | int }}", sizeof(pct_val_tpl));
-        componentJson["pl_off"] = (std::string("{\"") + cmdKey + "\":\"" + lowCmd + "\"}").c_str(); // payload_off
+        plOn = std::string("{\"") + cmdKey + "\":\"" + midCmd + "\"}";
+        plOff = std::string("{\"") + cmdKey + "\":\"" + lowCmd + "\"}";
 
         const char *midLabel = (strcmp(midCmd, "auto") == 0) ? "Auto" : "Medium";
         const char *lowLabel = (strcmp(lowCmd, "auto") == 0) ? "Auto" : "Low";
@@ -295,6 +299,15 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
                  "{%%- else %%}%s"
                  "{%%- endif -%%}",
                  actualSpeedLabel.c_str(), midLabel, lowLabel);
+    }
+
+    if (!plOn.empty())
+    {
+        componentJson["pl_on"] = plOn;   // payload_on
+        componentJson["pl_off"] = plOff; // payload_off
+        // HA only accepts a state that equals pl_on or pl_off. Only PWM2I2C publishes <base>/state, the
+        // other fans keep the device stat_t (ithostatus, never '0') and stay on (#427)
+        componentJson["stat_val_tpl"] = "{% if value == '0' %}" + plOff + "{% else %}" + plOn + "{% endif %}"; // state_value_template
     }
 
     componentJson["pct_cmd_tpl"] = pct_cmd_tpl; // percentage_command_template
