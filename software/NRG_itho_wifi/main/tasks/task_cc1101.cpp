@@ -553,13 +553,16 @@ SemaphoreHandle_t radioSem = NULL;
 // Receive watchdog: the chip must be in RX whenever nothing is being sent or read. A lost RF interrupt leaves
 // it in IDLE or RXFIFO_OVERFLOW for good (receive silently dead), a hung SPI wait used to hang the task itself.
 constexpr uint32_t RX_CHECK_MS = 1000;
-constexpr uint32_t RX_WARN_INTERVAL_MS = 10 * 60 * 1000; // one warning per 10 min, the RFS line has the counters
+constexpr uint32_t RX_WARN_INTERVAL_MS = 10 * 60 * 1000; // one line per 10 min, the RFS line has the counters
 static uint32_t rxCheckAt = 0;
 static uint32_t rxLastActivity = 0; // last packet read from the chip
 static bool rxCheckStrike = false;  // not in RX at the previous check
 static uint32_t rxRestarts = 0;
 static uint32_t rxWarnAt = 0;
 static uint32_t chipTimeoutsSeen = 0;
+// The first line per boot is a warning (flash log), the repeats go to debug only: the counters tell the story
+static bool chipTimeoutWarned = false;
+static bool rxRestartWarned = false;
 
 // Runs in the task loop with nothing else touching the radio. Two checks 1 s apart without a packet read in
 // between: a packet in progress or waiting to be read never looks like that.
@@ -577,7 +580,8 @@ static void rxWatchdog()
     if ((int32_t)(now - rxWarnAt) >= 0)
     {
       rxWarnAt = now + RX_WARN_INTERVAL_MS;
-      W_LOG("RF: CC1101 did not answer in time (%lu x, state 0x%02X), send or receive aborted", (unsigned long)timeouts, rfManager.radio.lastWaitState());
+      sys_log(chipTimeoutWarned ? SYSLOG_DEBUG : SYSLOG_WARNING, "RF: CC1101 did not answer in time (%lu x, state 0x%02X), send or receive aborted", (unsigned long)timeouts, rfManager.radio.lastWaitState());
+      chipTimeoutWarned = true;
     }
   }
 
@@ -600,7 +604,8 @@ static void rxWatchdog()
   if (restart && (int32_t)(now - rxWarnAt) >= 0)
   {
     rxWarnAt = now + RX_WARN_INTERVAL_MS;
-    W_LOG("RF: receive restarted, CC1101 was in state 0x%02X (%lu x since boot)", state, (unsigned long)rxRestarts);
+    sys_log(rxRestartWarned ? SYSLOG_DEBUG : SYSLOG_WARNING, "RF: receive restarted, CC1101 was in state 0x%02X (%lu x since boot)", state, (unsigned long)rxRestarts);
+    rxRestartWarned = true;
   }
 }
 

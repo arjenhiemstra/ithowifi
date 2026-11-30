@@ -24,7 +24,14 @@ void sendStreamResponse(AsyncWebServerRequest *request, const char *contentType,
   catch (const std::bad_alloc &)
   {
     delete response;
-    E_LOG("NET: heap exhausted, returning 503 (free:%u block:%u)", heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    // every refused request would otherwise write a flash log line: one per 10 min
+    static uint32_t lastLogged = 0;
+    const uint32_t now = millis();
+    if (lastLogged == 0 || now - lastLogged > 10UL * 60 * 1000)
+    {
+      lastLogged = now;
+      E_LOG("NET: heap exhausted, returning 503 (free:%u block:%u)", heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    }
     request->send(503, "text/plain", "Service unavailable (low memory)");
     return;
   }

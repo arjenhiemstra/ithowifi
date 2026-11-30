@@ -73,6 +73,17 @@ void TaskMQTT(void *pvParameters)
 // write but leaves the socket open, so the broker would read the following packets
 // as payload of this message. On any failure close the socket: the next loop
 // reconnects on a clean stream (#415).
+// One flash log line per 10 min for failed publishes, a broken socket can fail every message
+static bool mqttPublishFailLogDue()
+{
+  static uint32_t lastLogged = 0;
+  const uint32_t now = millis();
+  if (lastLogged != 0 && now - lastLogged < 10UL * 60 * 1000)
+    return false;
+  lastLogged = now;
+  return true;
+}
+
 bool MQTTPublishJson(const JsonDocument &doc, const char *topic)
 {
   const size_t len = measureJson(doc);
@@ -80,7 +91,8 @@ bool MQTTPublishJson(const JsonDocument &doc, const char *topic)
   {
     if (mqttClient.connected())
     {
-      E_LOG("MQTT: publish start failed, closing connection");
+      if (mqttPublishFailLogDue())
+        E_LOG("MQTT: publish start failed, closing connection");
       networkManager.standardClient.stop();
     }
     return false;
@@ -88,7 +100,8 @@ bool MQTTPublishJson(const JsonDocument &doc, const char *topic)
   const size_t written = serializeJson(doc, mqttClient);
   if (!mqttClient.endPublish() || written != len)
   {
-    E_LOG("MQTT: publish write failed, closing connection");
+    if (mqttPublishFailLogDue())
+      E_LOG("MQTT: publish write failed, closing connection");
     networkManager.standardClient.stop();
     return false;
   }
@@ -266,7 +279,7 @@ void mqttSendStatus()
   getIthoStatusJSON(root);
 
   if (!MQTTPublishJson(doc, ihtostatustopic))
-    E_LOG("API: Failed to send payload (itho status)");
+    D_LOG("API: Failed to send payload (itho status)"); // MQTTPublishJson already logged the cause
   if (doc.overflowed())
   {
     E_LOG("API: JsonDocument overflowed (itho status)");
