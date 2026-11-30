@@ -261,7 +261,7 @@
     window.wpudashUpdate = function (x) {
       if (!$id('wpudash')) return;
       var devtype = localStorage.getItem('itho_devtype') || '';
-      setText('wpd-title', devtype === 'AWHeatpump' ? 'Air to water heat pump' : 'Heat pump');
+      setText('wpd-title', demo === 'aw' ? 'Air to water heat pump (demo)' : demo ? 'Heat pump WPU 5G (demo)' : (devtype === 'AWHeatpump' ? 'Air to water heat pump' : 'Heat pump'));
 
       // mode
       var modeTxt = '-', modeCls = 'off', states = [];
@@ -302,7 +302,7 @@
       ['wpd-dhw-in', 'wpd-dhw-out'].forEach(function (i) { setOn(i, dhwOn); });
 
       // air to water: outdoor unit instead of the ground loop; tank only when the unit reports hot water temperatures
-      var aw = devtype === 'AWHeatpump' || pick(x, 'fan') !== undefined;
+      var aw = demo ? demo === 'aw' : (devtype === 'AWHeatpump' || pick(x, 'fan') !== undefined);
       var gG = $id('wpd-g-ground'), gA = $id('wpd-g-air'), gD = $id('wpd-g-dhw');
       if (gG) gG.style.display = aw ? 'none' : '';
       if (gA) gA.style.display = aw ? '' : 'none';
@@ -369,10 +369,15 @@
       $id('wpd-flags').innerHTML = fl.join('');
     };
 
-    var demo = false;
-    getSettings('syssetup'); // brings the update frequency setting
+    // Demo data, shown without a heat pump: http://<add-on>/#wpudemo (WPU 5G, made up) and #wpudemoaw (air to water, made up)
+    var WPD_DEMO = {"Outside temp (°C)":4.5,"Boiler temp down (°C)":48.2,"Boiler temp up (°C)":55.1,"Evaporator temp (°C)":1.8,"Suction gas temp (°C)":6.4,"Compressed gas temp (°C)":58.3,"Liquid temp (°C)":27.1,"Temp to source (°C)":4.9,"Temp from source (°C)":7.6,"CV supply temp (°C)":34.2,"CV return temp (°C)":29.8,"CV pressure (Bar)":1.6,"Compressor current (A)":4.1,"Current e-element (A)":0,"Pressure switch":0,"Tariff":0,"Condensation protection":0,"Pulse counter":0,"Flow sensor (lt_hr)":780,"Phase detection":1,"Cv pump (%)":70,"Well pump (%)":55,"Boiler pump (%)":0,"Free cooling valve (%)":0,"CV_DHW or cooling temp valve (%)":0,"Compressor":1,"Element":0,"Trickle heating":0,"Error":0,"Free cooling":0,"Expansion valve (pls)":210,"Room temp (°C)":20.3,"Requested room temp (°C)":20.5,"Heat demand thermost. (%)":62,"Status":2,"Sub_status":0,"Blockage":0,"Calculated evaporation temp CV (°C)":1.5,"Calculated CV condensation temp (°C)":36.0,"Manual operation":0,"CH pump on (h)":7980,"Source pump on (h)":7440,"DHW pump on (h)":1290,"Compressor on (h)":7420,"Electrical element on (h)":12,"CH mode (h)":6100,"DHW mode (h)":1320,"Free cooling mode (h)":410,"Total runtime (h)":31200,"CH pump starts":9120,"Source pump starts":8870,"DHW pump starts":1980,"Compressor starts":8650,"Electrical element starts":9,"CH mode starts":6830,"DHW mode starts":1960,"Free cooling starts":240,"System starts":18,"E-consumption stand-by (kWh)":210,"E-consumption heating (kWh)":3120,"E-consumption DHW (kWh)":980,"E-consumption cooling (kWh)":60,"Energy out of source (MWh)":9.8,"Energy returned to source (MWh)":1.2};
+    var WPD_DEMO_AW = {"HP state":3,"Error message number":0,"Warning number":0,"Measured air mix temperature (°C)":6.5,"WCV valve position (steps)":180,"Discharge temperature (°C)":62.1,"Water side heat exchanger temperature (°C)":38.4,"Air side heat exchanger temperature (°C)":1.2,"EXV expansion valve position (steps)":240,"Suction temperature (°C)":2.8,"Number of compressor starts":1532,"HP up time (Days)":412,"Fan speed (rpm)":610,"HP return temperature (°C)":31.2,"HP mix temperature (°C)":33.0,"HP supply temperature (°C)":36.8,"Compressor speed (Hz)":48,"Pump speed":65,"Pump overrun timer (Min)":0,"Calculated air mix temperature (°C)":6.4,"Super heating (°C)":5.2,"HP mode":2,"Request OT zone 1":1,"Request on-off zone 2":0,"Thermostat zone 1":1,"Thermostat zone 2":0};
+    var demo = typeof wpudashDemo !== 'undefined' && wpudashDemo;
+    var demoData = demo === 'aw' ? WPD_DEMO_AW : WPD_DEMO;
+    if (!demo) getSettings('syssetup'); // brings the update frequency setting
     function repeat() {
-      getSettings('ithostatus');
+      if (demo) { wpudashUpdate(demoData); setText('wpd-sub', 'demo data, made up for ' + (demo === 'aw' ? 'an air to water heat pump' : 'a WPU 5G')); }
+      else getSettings('ithostatus');
       ithostatus_to = setTimeout(repeat, statusRefreshMs());
     }
     repeat();

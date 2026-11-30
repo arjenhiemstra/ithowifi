@@ -2201,9 +2201,11 @@ function statusRefreshMs() {
 
 // Heat pumps (WPU, air to water) get the dashboard instead of the fan controls on the landing page.
 // Returns true when the dashboard is (now) shown. Called by the index page script and when the device type arrives.
+var wpudashDemo = false; // '#wpudemo' shows the WPU demo data, '#wpudemoaw' the air to water demo
 function showWpuDashIfHeatpump() {
   var devtype = localStorage.getItem('itho_devtype') || '';
-  if (devtype.indexOf('Heatpump') < 0) return false;
+  wpudashDemo = location.hash === '#wpudemoaw' ? 'aw' : location.hash === '#wpudemo' ? 'wpu' : false;
+  if (devtype.indexOf('Heatpump') < 0 && !wpudashDemo) return false;
   if ($id('wpudash')) return true;
   if (!$id('sliderdiv')) return false; // not on the landing page
   var main = $id('main');
