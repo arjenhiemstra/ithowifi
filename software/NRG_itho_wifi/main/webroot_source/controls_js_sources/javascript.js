@@ -743,7 +743,7 @@ const messageHandlers = {
         if (f.vrdevices) buildVirtualRemotesUI(f.vrdevices);
       }
       else {
-        $id('ithostatusrdy').innerHTML = "Itho status items not (completely) loaded yet:<br><br><div id='iis'></div><br><br>Reload to try again or disable I2C commands (menu System Settings) which might be unsupported for your devic.<br><br><button id='hadreload' class='pure-button pure-button-primary'>Reload</button><br>";
+        $id('ithostatusrdy').innerHTML = "Itho status items not (completely) loaded yet:<br><br><div id='iis'></div><br><br>Reload to try again or disable I2C commands (menu System Settings) which might be unsupported for your device.<br><br><button id='hadreload' class='pure-button pure-button-primary'>Reload</button><br>";
         $id('ithostatusrdy').classList.remove('hidden');
         haForm.classList.add('hidden');
         $id('save_update_had').classList.add('hidden');
