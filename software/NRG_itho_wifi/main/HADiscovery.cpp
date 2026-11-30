@@ -100,6 +100,7 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
     componentJson["json_attr_t"] = ihtostatustopic;                                    // json_attributes_topic
     componentJson["cmd_t"] = cmdtopic;                                                 // command_topic
     componentJson["pct_cmd_t"] = cmdtopic;                                             // percentage_command_topic
+    componentJson["stat_t"] = statetopic;                                              // state_topic, plain integer; the device-level stat_t is the JSON ithostatus
     componentJson["pct_stat_t"] = statetopic;                                          // percentage_state_topic
     componentJson["stat_val_tpl"] = "{% if value == '0' %}OFF{% else %}ON{% endif %}"; // state_value_template
     componentJson["pr_mode_cmd_t"] = cmdtopic;                                         // preset_mode_command_topic
@@ -284,6 +285,7 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
         // in HA on every state update.
         strlcpy(pct_val_tpl, "{{ value | int }}", sizeof(pct_val_tpl));
         componentJson["pl_off"] = (std::string("{\"") + cmdKey + "\":\"" + lowCmd + "\"}").c_str(); // payload_off
+        componentJson["pl_on"] = (std::string("{\"") + cmdKey + "\":\"" + midCmd + "\"}").c_str();  // payload_on
 
         const char *midLabel = (strcmp(midCmd, "auto") == 0) ? "Auto" : "Medium";
         const char *lowLabel = (strcmp(lowCmd, "auto") == 0) ? "Auto" : "Low";
@@ -339,7 +341,7 @@ void addHADiscoveryFWUpdate(JsonObject obj, const char *name)
     // in_progress / update_percentage come from the firmware's ota_progress
     // field (default -1 for firmware older than 3.1.5-beta1 that doesn't
     // emit it). Semantics: -1 idle, 0-100 active, 101 done, -2 error.
-    tmpstr = "{% set p = value_json['ota_progress'] | default(-1) | int %}{{ {'installed_version': value_json['add-on_fwversion'], 'latest_version': value_json['add-on_latest_for_channel'], 'title': 'Add-on Firmware', 'release_url': 'https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-' ~ value_json['add-on_latest_for_channel'], 'in_progress': (p >= 0 and p <= 100), 'update_percentage': (p if (p >= 0 and p <= 100) else None) } | to_json }}";
+    tmpstr = "{% set p = value_json['ota_progress'] | default(-1) | int %}{{ {'installed_version': value_json['add-on_fwversion'], 'latest_version': value_json['add-on_latest_for_channel'] | default(value_json['add-on_fwversion']), 'title': 'Add-on Firmware', 'release_url': 'https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-' ~ value_json['add-on_latest_for_channel'] | default(value_json['add-on_fwversion']), 'in_progress': (p >= 0 and p <= 100), 'update_percentage': (p if (p >= 0 and p <= 100) else None) } | to_json }}";
     componentJson["val_tpl"] = tmpstr;
 
     componentJson["cmd_t"] = cmdtopic;
