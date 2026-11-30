@@ -16,7 +16,6 @@
   #wpudash svg .warm { stroke: #e2714c; } #wpudash svg .cool { stroke: #4a90d9; } #wpudash svg .dhwp { stroke: #e0a93a; }
   #wpudash svg .flow { stroke-dasharray: 10 8; }
   #wpudash svg .flow.on { animation: wpuflow 1.2s linear infinite; }
-  #wpudash svg .flow.rev.on { animation-direction: reverse; }
   @keyframes wpuflow { to { stroke-dashoffset: -18; } }
   #wpudash svg .box { fill: #fafafa; stroke: #999; stroke-width: 1.5; }
   #wpudash svg .comp { fill: #fff; stroke: #666; stroke-width: 2; }
@@ -58,7 +57,7 @@
 
   <!-- source loop: ground to heat pump -->
   <path id="wpd-src-in" class="pipe cool flow" d="M 120 390 L 120 250 L 250 250"></path>
-  <path id="wpd-src-out" class="pipe cool flow rev" d="M 250 280 L 150 280 L 150 390"></path>
+  <path id="wpd-src-out" class="pipe cool flow" d="M 250 280 L 150 280 L 150 390"></path>
   <text class="lbl" x="128" y="238">from source</text>
   <text class="val" id="wpd-src-in-t" x="128" y="222">-</text>
   <text class="lbl" x="160" y="298">to source</text>
@@ -79,7 +78,7 @@
   <text class="lbl" x="118" y="222">air</text>
   <text class="val" id="wpd-air-t" x="118" y="240">-</text>
   <path id="wpd-air-in" class="pipe cool flow" d="M 200 170 L 250 170"></path>
-  <path id="wpd-air-out" class="pipe warm flow rev" d="M 250 210 L 200 210"></path>
+  <path id="wpd-air-out" class="pipe warm flow" d="M 250 210 L 200 210"></path>
   </g>
   <!-- heat pump box -->
   <rect class="box" x="250" y="120" width="140" height="180" rx="10"></rect>
@@ -94,7 +93,7 @@
 
   <!-- heating loop: heat pump to house -->
   <path id="wpd-ch-out" class="pipe warm flow" d="M 390 160 L 470 160 L 470 90 L 560 90"></path>
-  <path id="wpd-ch-in" class="pipe warm flow rev" d="M 560 120 L 500 120 L 500 190 L 390 190"></path>
+  <path id="wpd-ch-in" class="pipe warm flow" d="M 560 120 L 500 120 L 500 190 L 390 190"></path>
   <text class="lbl" x="398" y="150">supply</text>
   <text class="val" id="wpd-ch-sup" x="398" y="135" dy="-2">-</text>
   <text class="lbl" x="398" y="210">return</text>
@@ -112,7 +111,7 @@
   <!-- hot water tank -->
   <g id="wpd-g-dhw">
   <path id="wpd-dhw-out" class="pipe dhwp flow" d="M 390 240 L 450 240 L 450 300 L 560 300"></path>
-  <path id="wpd-dhw-in" class="pipe dhwp flow rev" d="M 560 330 L 430 330 L 430 270 L 390 270"></path>
+  <path id="wpd-dhw-in" class="pipe dhwp flow" d="M 560 330 L 430 330 L 430 270 L 390 270"></path>
   <rect class="tank" x="560" y="220" width="130" height="150" rx="18"></rect>
   <text class="lbl" x="625" y="240" text-anchor="middle">hot water</text>
   <text class="val" id="wpd-dhw-top" x="625" y="268" text-anchor="middle">-</text>
