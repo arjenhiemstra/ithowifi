@@ -43,6 +43,10 @@ void jsonSystemstat()
     systemstat["timer_remaining"] = queueTimerMs / 1000;
   systemstat["ota_progress"] = otaUpdateProgress;
   systemstat["uuid"] = uuid;
+  // Shows the "Heat pump" menu item only when a heat pump (WPU) is connected
+  systemstat["is_wpu"] = isWpuDevice();
+  // Shows the "Rooms" menu item only when an Autotemp is connected
+  systemstat["is_autotemp"] = isAutotempDevice();
 
   notifyClients(root.as<JsonObject>());
 }

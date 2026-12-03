@@ -242,6 +242,9 @@ There are two variants:
   - `POST /api/v2/command`: send a command (for example a ventilation level)
   - `POST /api/v2/vremote` and `POST /api/v2/rfremote/command`, `/co2`, `/demand`, `/config`: virtual and RF remote commands
   - `POST /api/v2/wpu/outside_temp` and `/api/v2/wpu/manual_control`: WPU-specific
+  - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults` and as Home Assistant entities "Fault" and "Current fault")
+  - `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
+  - `GET /api/v2/autotemp/rooms` and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration (read-only), see [AutoTemp](#autotemp)
 - **Legacy API (v1)**: a simple read-only API in query style via `/api.html`, for example:
   - `http://<add-on>/api.html?get=ithostatus`
   - `http://<add-on>/api.html?get=currentspeed` (other values: `lastcmd`, `queue`, `remotesinfo`)
@@ -358,6 +361,14 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 
 **What the add-on reads out (among others):** mode, condition and error code, and per room (up to 12 rooms) the measured temperature, the setpoint and the delivered power (% and kW), plus the valve positions per manifold/zone.
 
+**Rooms page:** when an AutoTemp is connected, the menu shows an extra item **Rooms** (hidden for all other devices). It shows which room (thermostat A to L) controls which valves on which distributor (master, sub 1, sub 2), with the live temperature, setpoint, power and valve values next to it:
+
+- one card per room, with its valves;
+- one row per distributor with its 12 valves: not fitted, fitted but not linked to a thermostat (marked **X**: the AutoTemp controls this valve itself, for example a bathroom), or the letter of the room it belongs to;
+- warnings when the configuration looks wrong: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them.
+
+The configuration is read from the AutoTemp only when you open the page for the first time since the add-on started, or when you press **Read from Autotemp**; never in the background. The page only reads: nothing is changed on the AutoTemp. The same data is available via `GET /api/v2/autotemp/rooms`, and **Download JSON** saves a copy.
+
 ### WPU (heat pump)
 
 The WPU is a heat pump (referred to in the firmware as *Heatpump*), not a ventilation device. It has by far the most extensive set of readable values.
@@ -367,6 +378,13 @@ The WPU is a heat pump (referred to in the firmware as *Heatpump*), not a ventil
 **What the add-on reads out (among others):** a large number of temperatures (outside, boiler top/bottom, evaporator, suction and compressed gas, liquid, source in/out, CV supply and return, °C), CV pressure (bar), the current consumption of the compressor and the electric element (A), pump speeds for CV, source and boiler (%), valve positions, the status of compressor/element/trickle heating, various timers and an error code with detailed error bytes.
 
 > The error bytes are shown as raw values; a translation table to descriptions is not included in the add-on. Consult the Itho documentation for their meaning.
+
+**Heat pump page:** when a WPU is connected, the menu shows an extra item **Heat pump** (hidden for all other devices). It shows:
+
+- the **current faults** (active, and reported earlier but no longer active), with texts;
+- the **fault settings**: for every fault the heat pump stores how it reacts to it: priority (which fault is shown when several are active), fault time (how long the fault must be present), retry time, number of retries, how it is reported (thermostat, fault relay, unlimited retry) and which functions are blocked while the fault is active (CH, boiler, free cooling, deaeration, DHW element, air regeneration, compressor, element).
+
+The fault settings are read from the heat pump only when you open the page for the first time since the add-on started, or when you press **Read from heat pump**; never in the background. Reading takes a few seconds. The page only reads: nothing is changed on the heat pump. The fault time and retry time are in seconds. The same data is available via `GET /api/v2/wpu/fault_settings`, and **Download JSON** saves a copy.
 
 ### Other recognized devices
 

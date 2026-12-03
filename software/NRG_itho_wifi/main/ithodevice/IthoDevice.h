@@ -168,6 +168,14 @@ void updateSetting(const uint8_t i, const int32_t value, bool webupdate);
 const struct ithoDeviceType *getDevicePtr(const uint8_t deviceGroup, const uint8_t deviceID);
 
 uint8_t checksum(const uint8_t *buf, size_t buflen);
+
+// Heat pump (WPU) fault flags (0x4220), polled with the status
+extern bool updateMQTTwpuFaults;
+bool isWpuDevice();
+bool isAutotempDevice();
+bool wpuFaultsPollEnabled();
+void sendQueryWpuFaults();
+bool getWpuFaultsJSON(JsonObject root);
 void sendI2CPWMinit();
 void sendCO2init();
 void sendCO2query(bool updateweb);
@@ -183,6 +191,7 @@ void sendQuery31D9(bool updateweb);
 size_t sendQuery31D9(uint8_t *receive_buffer);
 void setSettingCE30(uint16_t temporary_temperature, uint16_t fallback_temperature, uint32_t timestamp, bool updateweb);
 void setSetting4030(uint16_t index, uint8_t datatype, uint16_t value, uint8_t checked, bool updateweb);
+size_t queryBank4030(uint8_t dest, uint8_t bank, uint16_t index, uint8_t count, uint8_t *rx);
 int32_t *sendQuery2410(uint8_t index, bool updateweb);
 bool decodeQuery2410(int32_t *, ithoSettings *, double *, double *, double *);
 bool setSetting2410(uint8_t index, int32_t value, bool updateweb);

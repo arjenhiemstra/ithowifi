@@ -796,6 +796,126 @@
         }
       }
     },
+    "/api/v2/wpu/faults": {
+      "get": {
+        "summary": "Heat pump (WPU) faults with texts from the last poll: state (fault/ok/unknown), fault (texts of the active faults), active and reported lists ([{code,text}]), list_version and age (seconds). Also published retained on MQTT <base>/wpufaults when it changes. Fails on devices that are not a heat pump.",
+        "tags": [
+          "REST API v2"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSend success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/wpu/fault_settings": {
+      "get": {
+        "summary": "Heat pump (WPU) fault settings from the last read (read-only, no I2C traffic): per fault the priority, fault time, retry time, max retries, report type and blocked functions. state is none (not read yet), reading, ok, partial, unsupported or error. Start a read with POST /api/v2/wpu/fault_settings/refresh. Fails on devices that are not a heat pump.",
+        "tags": [
+          "REST API v2"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSend success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/wpu/fault_settings/refresh": {
+      "post": {
+        "summary": "Read the fault settings from the heat pump again, in the background (a few seconds). No request body. Returns 202 with state reading; 409 when a read is already running. Nothing is written to the heat pump.",
+        "tags": [
+          "REST API v2"
+        ],
+        "responses": {
+          "202": {
+            "description": "JSend success, read started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JSend fail, a read is already running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/autotemp/rooms": {
+      "get": {
+        "summary": "Autotemp room configuration from the last read (read-only, no I2C traffic): which room (thermostat A-L) uses which valves on which distributor (master, sub 1, sub 2), which valves are fitted, and warnings (valve in two rooms, room valve not fitted, gap in the rooms). Fitted valves in no room are not linked to a thermostat (for example a bathroom). state is none (not read yet), reading, ok, partial, unsupported or error. Start a read with POST /api/v2/autotemp/rooms/refresh. Fails on devices that are not an Autotemp.",
+        "tags": [
+          "REST API v2"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSend success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/autotemp/rooms/refresh": {
+      "post": {
+        "summary": "Read the room configuration from the Autotemp again, in the background (about a second). No request body. Returns 202 with state reading; 409 when a read is already running. Nothing is written to the Autotemp.",
+        "tags": [
+          "REST API v2"
+        ],
+        "responses": {
+          "202": {
+            "description": "JSend success, read started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "JSend fail, a read is already running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "summary": "OpenAPI specification",
