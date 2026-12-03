@@ -16,25 +16,23 @@
 Ticker IthoCMD;
 const char *espName = "nrg-itho-";
 
-const char *getCurrentFanInfo()
+// 31DA lookup by label (full or normalized): I2C measurements first, then sniffed RF 31DA of
+// active+tracked sources. Copies the entry into out, string values point to static label tables.
+static bool get31DAMeasurement(const char *labelFull, const char *labelNorm, ithoDeviceMeasurements &out)
 {
-  // Check I2C 31DA measurements first (freshest when itho_31da is enabled).
   if (xSemaphoreTake(ithoStatusMutex, pdMS_TO_TICKS(100)) == pdTRUE)
   {
     for (const auto &m : ithoMeasurements)
     {
-      if (m.type == ithoDeviceMeasurements::is_string &&
-          (strcmp(m.name, "FanInfo") == 0 || strcmp(m.name, "fan-info") == 0) &&
-          m.value.stringval != nullptr)
+      if (strcmp(m.name, labelFull) == 0 || strcmp(m.name, labelNorm) == 0)
       {
-        const char *v = m.value.stringval;
+        out = m;
         xSemaphoreGive(ithoStatusMutex);
-        return v;
+        return true;
       }
     }
     xSemaphoreGive(ithoStatusMutex);
   }
-  // Fall back to sniffed RF 31DA across any active+tracked source.
   for (int i = 0; i < MAX_RF_STATUS_SOURCES; i++)
   {
     if (!rfStatusSources[i].active || !rfStatusSources[i].tracked)
@@ -43,18 +41,32 @@ const char *getCurrentFanInfo()
       continue;
     for (const auto &m : rfStatusSources[i].measurements31DA)
     {
-      if (m.type == ithoDeviceMeasurements::is_string &&
-          (strcmp(m.name, "FanInfo") == 0 || strcmp(m.name, "fan-info") == 0) &&
-          m.value.stringval != nullptr)
+      if (strcmp(m.name, labelFull) == 0 || strcmp(m.name, labelNorm) == 0)
       {
-        const char *v = m.value.stringval;
+        out = m;
         xSemaphoreGive(rfStatusMutex);
-        return v;
+        return true;
       }
     }
     xSemaphoreGive(rfStatusMutex);
   }
+  return false;
+}
+
+const char *getCurrentFanInfo()
+{
+  ithoDeviceMeasurements m{};
+  if (get31DAMeasurement("FanInfo", "fan-info", m) && m.type == ithoDeviceMeasurements::is_string)
+    return m.value.stringval;
   return nullptr;
+}
+
+int32_t getCurrentTimerRemaining()
+{
+  ithoDeviceMeasurements m{};
+  if (get31DAMeasurement("RemainingTime (min)", "remaining-time_min", m) && m.type == ithoDeviceMeasurements::is_int)
+    return m.value.intval;
+  return -1;
 }
 
 bool fanIsInAuto()

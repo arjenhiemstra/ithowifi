@@ -82,6 +82,8 @@ void sendRF31D9Request(uint8_t remote_index, const uint8_t *destOverride = nullp
 // (I2C 31DA) first, then sniffed RF 31DA across active+tracked rfStatusSources.
 // Returns "auto"/"low"/"medium"/... or nullptr if no FanInfo data available.
 const char *getCurrentFanInfo();
+// 31DA RemainingTime in minutes, -1 when not available
+int32_t getCurrentTimerRemaining();
 bool fanIsInAuto();
 bool ithoSetSpeed(const char *speed, cmdOrigin origin);
 bool ithoSetSpeed(uint16_t speed, cmdOrigin origin);
