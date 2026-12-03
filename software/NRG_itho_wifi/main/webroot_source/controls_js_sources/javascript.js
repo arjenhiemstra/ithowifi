@@ -951,6 +951,7 @@ const messageHandlers = {
     if ('itho_low' in x) itho_low = x.itho_low;
     if ('itho_medium' in x) itho_medium = x.itho_medium;
     if ('itho_high' in x) itho_high = x.itho_high;
+    updateFanMode(x.fan_info, x.timer_remaining);
     var initstatus = '';
     if (x.ithoinit == -1) {
       initstatus = '<span style="color:#ca3c3c;">init failed - please power cycle the Itho unit -</span>';
@@ -2402,6 +2403,35 @@ function addRemoteButtons(container, remfunc, remtype, vremotenum, seperator) {
       }
     }
   }
+}
+
+// Landing page: mark the active mode on the virtual remote buttons (timers excluded, the
+// unit always reports timer 3), show the timer remaining and warn when PWM2I2C has no
+// effect (fan not in medium or auto)
+function updateFanMode(fanInfo, timerSec) {
+  var el = $id('fanmode');
+  if (!el) return;
+  var mode = (typeof fanInfo === 'string') ? fanInfo : '';
+  var timer = mode.indexOf('timer') === 0;
+  var secs = parseInt(timerSec) || 0;
+  var cmd = timer ? '' : mode;
+  $qa('#reminterface button[id^="button_vremote-"]').forEach(function (b) {
+    var p = b.id.split('-');
+    b.classList.toggle('button-success', cmd !== '' && p[p.length - 1] === cmd);
+  });
+  var html = '';
+  if (timer || secs > 0) {
+    var left = secs >= 60 ? Math.round(secs / 60) + ' min' : secs + ' s';
+    html = 'Timer active' + (secs > 0 ? ', ' + left + ' remaining' : '');
+  }
+  // with force medium on the add-on sends medium or auto itself before every command
+  var rfco2 = typeof itho_control_interface !== 'undefined' && itho_control_interface === 1;
+  var pwm = itho_pwm2i2c == 1 && !hw_revision.startsWith('NON-CVE ') && !rfco2;
+  var forced = typeof itho_forcemedium !== 'undefined' && itho_forcemedium == 1;
+  if (pwm && !forced && mode !== '' && mode !== 'medium' && mode !== 'auto') {
+    html += (html ? '<br>' : '') + '<span style="color:#df7514;">The slider and buttons only work when the fan is in medium or auto mode. Join a virtual remote to the fan and switch on "Force medium/auto mode" in the system settings.</span>';
+  }
+  el.innerHTML = html;
 }
 
 function addvRemoteInterface(remtype) {

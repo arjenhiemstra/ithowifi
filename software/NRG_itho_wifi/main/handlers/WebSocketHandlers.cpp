@@ -28,6 +28,19 @@ void jsonSystemstat()
   systemstat["copy_id"] = virtualRemotes.getllModeTime();
   systemstat["ithoinit"] = ithoInitResult;
   systemstat["fan_demand"] = ithoFanDemand;
+  // Current mode and timer for the landing page. RemainingTime from the unit
+  // when it knows a timer runs, else the add-on queue (PWM2I2C timers).
+  const char *fanInfo = getCurrentFanInfo();
+  if (fanInfo != nullptr)
+    systemstat["fan_info"] = fanInfo;
+  int32_t unitTimerMin = getCurrentTimerRemaining();
+  unsigned long queueTimerMs = 0;
+  int16_t queueTimerSpeed = -1;
+  ithoQueue.getHeadTimer(queueTimerMs, queueTimerSpeed);
+  if (unitTimerMin > 0)
+    systemstat["timer_remaining"] = unitTimerMin * 60;
+  else
+    systemstat["timer_remaining"] = queueTimerMs / 1000;
   systemstat["ota_progress"] = otaUpdateProgress;
   systemstat["uuid"] = uuid;
 

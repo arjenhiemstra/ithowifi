@@ -210,6 +210,8 @@ void webServerInit()
     response->print(systemConfig.itho_rf_standalone);
     response->print("'; var itho_pwm2i2c = '");
     response->print(systemConfig.itho_pwm2i2c);
+    response->print("'; var itho_forcemedium = '");
+    response->print(systemConfig.itho_forcemedium);
     response->print("'; document.addEventListener('DOMContentLoaded', function() { var h = $id('headingindex'); h.textContent = hostname; h.href = 'http://' + hostname + '.local'; var m = $id('main'); m.insertAdjacentHTML('beforeend', ");
     response->print(wizardStep > 0 ? "html_wizard" : "html_index");
     response->print("); execScripts(m); });");
