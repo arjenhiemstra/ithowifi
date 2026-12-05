@@ -269,8 +269,12 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
     }
     else if (pr_mode_val_tpl_ver == 1)
     {
-        char cmdTplBuf[64];
-        snprintf(cmdTplBuf, sizeof(cmdTplBuf), "{\"%s\":\"{{value.lower()}}\"}", cmdKey);
+        // Same label to command mapping as the per remote fan entity: "Timer 10min" -> timer1, "Cook 30min" -> cook30,
+        // anything else lower case without spaces ("AutoNight" -> autonight). A plain lower() sent "timer 10min" (#433).
+        char cmdTplBuf[256];
+        snprintf(cmdTplBuf, sizeof(cmdTplBuf),
+                 "{\"%s\":\"{%%-if 'Timer' in value-%%}timer{{value[-5]}}{%%-elif 'Cook' in value-%%}cook{{value.split()[1].replace('min','')}}{%%-else-%%}{{value.lower().replace(' ','')}}{%%-endif-%%}\"}",
+                 cmdKey);
         componentJson["pr_mode_cmd_tpl"] = cmdTplBuf; // preset_mode_command_template
 
         snprintf(pct_cmd_tpl, sizeof(pct_cmd_tpl),
