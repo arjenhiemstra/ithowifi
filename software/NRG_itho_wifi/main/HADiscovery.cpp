@@ -376,6 +376,8 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
     char remotesinfotopic[140]{};
     snprintf(remotesinfotopic, sizeof(remotesinfotopic), "%s%s", mqttBaseTopic, "/remotesinfo");
 
+    // A missing value falls back to 'None': HA's MQTT sensor reads that payload as no value,
+    // while any other text fails a sensor with a unit or device class.
     for (JsonObject rfDevice : rfArray)
     {
         int idx = rfDevice["idx"] | -1;
@@ -404,7 +406,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             if (strcmp(sensor, "temp") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Temperature").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['temp'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['temp'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "°C";
                 componentJson["dev_cla"] = "temperature";
                 componentJson["stat_cla"] = "measurement";
@@ -412,7 +414,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "hum") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Humidity").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['hum'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['hum'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "%";
                 componentJson["dev_cla"] = "humidity";
                 componentJson["stat_cla"] = "measurement";
@@ -420,7 +422,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "dewpoint") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Dew Point").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['dewpoint'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['dewpoint'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "°C";
                 componentJson["dev_cla"] = "temperature";
                 componentJson["stat_cla"] = "measurement";
@@ -428,7 +430,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "co2") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " CO2").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['co2'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['co2'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "ppm";
                 componentJson["dev_cla"] = "carbon_dioxide";
                 componentJson["stat_cla"] = "measurement";
@@ -436,7 +438,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "battery") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Battery").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['battery'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['battery'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "%";
                 componentJson["dev_cla"] = "battery";
                 componentJson["stat_cla"] = "measurement";
@@ -444,7 +446,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "pir") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " PIR").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['pir'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['pir'] | default('None') }}").c_str();
                 componentJson["dev_cla"] = "motion";
             }
             else if (strcmp(sensor, "lastcmd") == 0)
