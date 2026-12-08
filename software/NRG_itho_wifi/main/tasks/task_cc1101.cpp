@@ -217,6 +217,17 @@ static bool spiderConfirmed(const uint8_t sid[3])
   return false;
 }
 
+// The Spider also sends W 22C9 on its own every few minutes with an unchanged setpoint, just before its RQ 01FF
+static bool spiderSetpointChanged(const uint8_t sid[3])
+{
+  for (const auto &item : rfManager.radio.getRFdevices().device)
+  {
+    if (memcmp(item.destinationID, sid, 3) == 0)
+      return item.setpointChanged;
+  }
+  return true;
+}
+
 static int32_t spiderSetpoint(const uint8_t sid[3])
 {
   for (const auto &item : rfManager.radio.getRFdevices().device)
@@ -465,8 +476,10 @@ static void spiderOnFrame(const IthoPacket *packet)
   SpiderPending &p = spiderPending[idx];
   if (!ctl || idTo32(ctl) == 0)
   { // bound to us (gateway): the Spider polls and gets our RP instead
-    if (type == 2 && packet->opcode == IthoPacket::Type::ZONESETPOINT && packet->deviceId0 == spider)
-    { // W 22C9: setpoint changed on the Spider itself, newer than ours; it becomes the commanded setpoint
+    if (type == 2 && packet->opcode == IthoPacket::Type::ZONESETPOINT && packet->deviceId0 == spider &&
+        spiderSetpointChanged(sid))
+    { // W 22C9 with a new setpoint: changed on the Spider itself, newer than ours; it becomes the commanded setpoint.
+      // An unchanged one is the periodic report, it must not drop a pending push.
       const int32_t sp = spiderSetpoint(sid);
       if (sp != 0xEFFF)
       {

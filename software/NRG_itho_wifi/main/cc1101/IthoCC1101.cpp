@@ -2905,6 +2905,7 @@ void IthoCC1101::handleZoneSetpoint(IthoPacket *packetPtr)
     {
       if (item.setpoint != tempSetpoint)
         remoteStatusChanged = true;
+      item.setpointChanged = item.setpoint != tempSetpoint;
       item.timestamp = now;
       item.setpoint = tempSetpoint;
       // W 22C9 from a Spider bound to us (gateway): answer with I 22C9 from TaskCC1101, else it repeats the W
