@@ -388,7 +388,7 @@ The connections of the humidity sensor are as follows, and the corresponding con
 |---|---|
 | ![Humidity sensor pinout diagram](images/06-vochtsensor-pinout-diagram.png) | ![Add-on PCB with SCL/SDA/3v3/GND marking](images/07-vochtsensor-addon-pcb.png) |
 
-On the latest board revision (black PCB) the connection points are on the pin header next to the reset button. The sensor runs on 3 to 5 volt, here it is powered from the +5V pin.
+On the revision with the black PCB the connection points on the pin header next to the reset button can be used.
 
 ![Black add-on PCB with SDA/SCL/GND/+5V marking](images/16-vochtsensor-addon-pcb-zwart.png)
 

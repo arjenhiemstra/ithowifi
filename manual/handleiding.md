@@ -388,7 +388,7 @@ De aansluitingen van de vochtsensor zijn als volgt en corresponderende aansluiti
 |---|---|
 | ![Vochtsensor pinout diagram](images/06-vochtsensor-pinout-diagram.png) | ![Add-on PCB met SCL/SDA/3v3/GND markering](images/07-vochtsensor-addon-pcb.png) |
 
-Op de nieuwste printrevisie (zwarte print) zitten de aansluitpunten op de pinheader naast de reset-knop. De sensor werkt op 3 tot 5 volt, de voeding komt hier van de +5V-pin.
+Op de revisie met zwarte print kunnen de aansluitpunten op de pinheader naast de reset-knop gebruikt worden.
 
 ![Zwarte add-on PCB met SDA/SCL/GND/+5V markering](images/16-vochtsensor-addon-pcb-zwart.png)
 
