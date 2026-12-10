@@ -328,8 +328,8 @@ public:
 
   // send
   const uint8_t *getRemoteCmd(const RemoteTypes type, const IthoCommand command);
-  void sendRFCommand(uint8_t remote_index, IthoCommand command);
-  void sendLegacyCommand(uint8_t remote_index, const uint8_t sourceId[3], IthoCommand command);
+  bool sendRFCommand(uint8_t remote_index, IthoCommand command);
+  bool sendLegacyCommand(uint8_t remote_index, const uint8_t sourceId[3], IthoCommand command);
   int8_t sendJoinReply(uint8_t remote_index);
   void sendBindConfirm(uint8_t remote_index);
   void send1060();
@@ -339,7 +339,7 @@ public:
   void sendRQ31DA(uint8_t remote_index);
   void sendRQ31D9(uint8_t remote_index);
   void send10E0();
-  void send2E10(uint8_t remote_index, IthoCommand command);
+  bool send2E10(uint8_t remote_index, IthoCommand command);
   void send31D9(uint8_t speedstatus = 0, uint8_t info = 0);
   void send31D9(uint8_t *command);
   void send31DA(uint8_t faninfo = 0, uint8_t timer_remaining = 0);

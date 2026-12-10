@@ -614,7 +614,14 @@ static void forgetJoinedDevice(uint8_t remote_index)
 
 bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin)
 {
+  return ithoExecRFCommand(remote_index, command, origin, nullptr);
+}
+
+// failreason (optional) receives a static string when the result is false
+bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin, const char **failreason)
+{
   bool res = true;
+  bool known = true;
 
   D_LOG("SYS: exec rf cmd:%s, idx: %d", command, remote_index);
   bool bidirectional = rfManager.radio.getRFDeviceBidirectional(remote_index);
@@ -627,47 +634,47 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
 
   if (strcmp(command, "away") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoAway);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoAway);
   }
   else if (strcmp(command, "low") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoLow);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoLow);
   }
   else if (strcmp(command, "medium") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoMedium);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoMedium);
   }
   else if (strcmp(command, "high") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoHigh);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoHigh);
   }
   else if (strcmp(command, "timer1") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer1);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer1);
   }
   else if (strcmp(command, "timer2") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer2);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer2);
   }
   else if (strcmp(command, "timer3") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer3);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer3);
   }
   else if (strcmp(command, "cook30") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoCook30);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoCook30);
   }
   else if (strcmp(command, "cook60") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoCook60);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoCook60);
   }
   else if (strcmp(command, "auto") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoAuto);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoAuto);
   }
   else if (strcmp(command, "autonight") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoAutoNight);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoAutoNight);
   }
   else if (strcmp(command, "join") == 0)
   {
@@ -679,30 +686,39 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
       startBindInitiatorTimeout();
     }
     rfManager.radio.setSendTries(1);
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoJoin);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoJoin);
     rfManager.radio.setSendTries(3);
   }
   else if (strcmp(command, "leave") == 0)
   {
-    rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoLeave);
+    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoLeave);
     if (isSendRemote)
       forgetJoinedDevice(remote_index);
   }
   else if (strcmp(command, "motion_on") == 0)
   {
-    rfManager.radio.send2E10(remote_index, IthoCommand::IthoPIRmotionOn);
+    res = rfManager.radio.send2E10(remote_index, IthoCommand::IthoPIRmotionOn);
   }
   else if (strcmp(command, "motion_off") == 0)
   {
-    rfManager.radio.send2E10(remote_index, IthoCommand::IthoPIRmotionOff);
+    res = rfManager.radio.send2E10(remote_index, IthoCommand::IthoPIRmotionOff);
   }
   else
   {
     res = false;
+    known = false;
+  }
+
+  if (failreason != nullptr)
+  {
+    if (!known)
+      *failreason = "rf command unknown, options: low, medium, high, timer1, timer2, timer3, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
+    else if (!res)
+      *failreason = "rf command not supported by this remote type";
   }
 
   char buf[32]{};
-  snprintf(buf, sizeof(buf), "rfremotecmd:%s, idx:%d", (res ? command : "unknown"), remote_index);
+  snprintf(buf, sizeof(buf), "rfremotecmd:%s, idx:%d", (known ? command : "unknown"), remote_index);
   logLastCommand(buf, origin);
 
   // Track last command per remote so external integrations (HA) can show

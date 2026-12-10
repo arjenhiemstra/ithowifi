@@ -744,7 +744,7 @@ const messageHandlers = {
         if (f.vrdevices) buildVirtualRemotesUI(f.vrdevices);
       }
       else {
-        $id('ithostatusrdy').innerHTML = "Itho status items not (completely) loaded yet:<br><br><div id='iis'></div><br><br>Reload to try again or disable I2C commands (menu System Settings) which might be unsupported for your devic.<br><br><button id='hadreload' class='pure-button pure-button-primary'>Reload</button><br>";
+        $id('ithostatusrdy').innerHTML = "Itho status items not (completely) loaded yet:<br><br><div id='iis'></div><br><br>Reload to try again or disable I2C commands (menu System Settings) which might be unsupported for your device.<br><br><button id='hadreload' class='pure-button pure-button-primary'>Reload</button><br>";
         $id('ithostatusrdy').classList.remove('hidden');
         haForm.classList.add('hidden');
         $id('save_update_had').classList.add('hidden');
@@ -952,6 +952,7 @@ const messageHandlers = {
     if ('itho_low' in x) itho_low = x.itho_low;
     if ('itho_medium' in x) itho_medium = x.itho_medium;
     if ('itho_high' in x) itho_high = x.itho_high;
+    updateFanMode(x.fan_info, x.timer_remaining);
     var initstatus = '';
     if (x.ithoinit == -1) {
       initstatus = '<span style="color:#ca3c3c;">init failed - please power cycle the Itho unit -</span>';
@@ -2403,6 +2404,35 @@ function addRemoteButtons(container, remfunc, remtype, vremotenum, seperator) {
       }
     }
   }
+}
+
+// Landing page: mark the active mode on the virtual remote buttons (timers excluded, the
+// unit always reports timer 3), show the timer remaining and warn when PWM2I2C has no
+// effect (fan not in medium or auto)
+function updateFanMode(fanInfo, timerSec) {
+  var el = $id('fanmode');
+  if (!el) return;
+  var mode = (typeof fanInfo === 'string') ? fanInfo : '';
+  var timer = mode.indexOf('timer') === 0;
+  var secs = parseInt(timerSec) || 0;
+  var cmd = timer ? '' : mode;
+  $qa('#reminterface button[id^="button_vremote-"]').forEach(function (b) {
+    var p = b.id.split('-');
+    b.classList.toggle('button-success', cmd !== '' && p[p.length - 1] === cmd);
+  });
+  var html = '';
+  if (timer || secs > 0) {
+    var left = secs >= 60 ? Math.round(secs / 60) + ' min' : secs + ' s';
+    html = 'Timer active' + (secs > 0 ? ', ' + left + ' remaining' : '');
+  }
+  // with force medium on the add-on sends medium or auto itself before every command
+  var rfco2 = typeof itho_control_interface !== 'undefined' && itho_control_interface === 1;
+  var pwm = itho_pwm2i2c == 1 && !hw_revision.startsWith('NON-CVE ') && !rfco2;
+  var forced = typeof itho_forcemedium !== 'undefined' && itho_forcemedium == 1;
+  if (pwm && !forced && mode !== '' && mode !== 'medium' && mode !== 'auto') {
+    html += (html ? '<br>' : '') + '<span style="color:#df7514;">The slider and buttons only work when the fan is in medium or auto mode. Join a virtual remote to the fan and switch on "Force medium/auto mode" in the system settings.</span>';
+  }
+  el.innerHTML = html;
 }
 
 function addvRemoteInterface(remtype) {
@@ -5501,13 +5531,13 @@ var html_systemsettings_start = `
     <legend><br>System security:</legend>
     <div class="pure-control-group">
       <label for="sys_username">Username</label>
-      <input id="sys_username" maxlength="64" type="text"
+      <input id="sys_username" maxlength="32" type="text"
         oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('username-msg').innerHTML = 'Username truncated to 32 characters.'; } else { document.getElementById('username-msg').innerHTML = ''; }">
       <span id="username-msg" style="color: red;"></span>
     </div>
     <div class="pure-control-group">
       <label for="sys_password">Password</label>
-      <input id="sys_password" maxlength="64" type="text"
+      <input id="sys_password" maxlength="32" type="text"
         oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('password-msg').innerHTML = 'Password truncated to 32 characters.'; } else { document.getElementById('password-msg').innerHTML = ''; }">
       <span id="password-msg" style="color: red;"></span>
     </div>
@@ -5893,13 +5923,13 @@ var html_mqttsetup = `
     </div>
     <div class="pure-control-group">
       <label for="mqtt_username">Username</label>
-      <input id="mqtt_username" maxlength="64" type="text"
+      <input id="mqtt_username" maxlength="32" type="text"
         oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('username-msg').innerHTML = 'Username truncated to 32 characters.'; } else { document.getElementById('username-msg').innerHTML = ''; }">
       <span id="username-msg" style="color: red;"></span>
     </div>
     <div class="pure-control-group">
       <label for="mqtt_password">Password</label>
-      <input id="mqtt_password" maxlength="64" type="Password"
+      <input id="mqtt_password" maxlength="32" type="Password"
         oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('password-msg').innerHTML = 'Password truncated to 32 characters.'; } else { document.getElementById('password-msg').innerHTML = ''; }">
       <span id="password-msg" style="color: red;"></span>
     </div>
@@ -6161,6 +6191,7 @@ var html_index = `
         <div id="sensor_hum"></div>
       </div>
     </div>
+    <div id="fanmode" style="text-align: center;margin: 1.5em 0 0 0;"></div>
   </div>
   <div class="pure-u-1 pure-u-md-1-5"></div>
 </div>
@@ -6948,11 +6979,11 @@ var html_wizard = `
       </div>
       <div class="pure-control-group">
         <label for="mqtt_username">Username</label>
-        <input id="mqtt_username" maxlength="64" type="text">
+        <input id="mqtt_username" maxlength="32" type="text">
       </div>
       <div class="pure-control-group">
         <label for="mqtt_password">Password</label>
-        <input id="mqtt_password" maxlength="64" type="Password">
+        <input id="mqtt_password" maxlength="32" type="Password">
       </div>
       <div class="pure-control-group">
         <label for="mqtt_port">Port</label>

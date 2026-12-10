@@ -128,10 +128,11 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
         if (!root["rfremotecmd"].isNull())
         {
           jsonCmd = true;
-          if (ithoExecRFCommand(idx, root["rfremotecmd"], MQTTAPI))
+          const char *failreason = "rf command failed";
+          if (ithoExecRFCommand(idx, root["rfremotecmd"], MQTTAPI, &failreason))
             mqttSendResponse("success", "rfremotecmd", root["rfremotecmd"]);
           else
-            mqttSendResponse("fail", "rfremotecmd", "rf command failed");
+            mqttSendResponse("fail", "rfremotecmd", failreason);
           clean_cmd_topic = true;
         }
       }
