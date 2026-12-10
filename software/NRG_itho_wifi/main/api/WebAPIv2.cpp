@@ -626,19 +626,15 @@ ApiResponse::api_response_status_t processRFremoteCommands(JsonObject params, Js
     return ApiResponse::status::FAIL;
   }
 
-  if (ithoExecRFCommand(idx, rfremotecmd, HTMLAPI))
+  const char *failreason = "rf command failed";
+  if (ithoExecRFCommand(idx, rfremotecmd, HTMLAPI, &failreason))
   {
     response["result"] = "rf command executed";
     return ApiResponse::status::SUCCESS;
   }
-  else
-  {
-    response["failreason"] = "rf command unknown, options: low, medium, high, timer1, timer2, timer3, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
-    return ApiResponse::status::FAIL;
-  }
 
   response["code"] = 400;
-  response["failreason"] = "invalid rfremotecmd value, options: low, medium, high, timer1, timer2, timer3, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
+  response["failreason"] = failreason;
   return ApiResponse::status::FAIL;
 }
 
