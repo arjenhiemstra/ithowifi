@@ -180,6 +180,7 @@ bool SystemConfig::set(JsonObject obj)
   {
     updated = true;
     itho_rf_status_poll_idx = obj["itho_rf_status_poll_idx"];
+  }
   if (!obj["sim_active"].isNull())
   {
     updated = true;
