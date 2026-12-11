@@ -753,6 +753,8 @@ const messageHandlers = {
     }
     else {
       if (st) buildHtmlStatusTable(st, x);
+      // Autotemp "Rooms" page shows the live room and valve values
+      if (typeof atShowStatus === 'function' && $id('atRooms')) atShowStatus(x);
     }
     // Wizard: detect CO2 sensor for CVE-Silent
     if (wizardActive && wizardDevType === 'CVE-Silent') {
@@ -903,6 +905,12 @@ const messageHandlers = {
   systemstat: function (f) {
     var x = f.systemstat;
     uuid = x.uuid;
+    // "Heat pump" menu item: only when the firmware reports a heat pump (WPU)
+    var wpum = $id('wpumenu');
+    if (wpum && 'is_wpu' in x) wpum.classList.toggle('hidden', !x.is_wpu);
+    // "Rooms" menu item: only when the firmware reports an Autotemp
+    var atm = $id('autotempmenu');
+    if (atm && 'is_autotemp' in x) atm.classList.toggle('hidden', !x.is_autotemp);
     if ('sensor_temp' in x) {
       var stEl = $id('sensor_temp');
       if (stEl) stEl.innerHTML = `Temperature: ${round(x.sensor_temp, 1)}&#8451;`;
@@ -1029,6 +1037,15 @@ const messageHandlers = {
     if (!el) return;
     el.innerHTML = `Firmware update progress: ${x.percent}%`;
     moveBar(x.percent, "updateBar");
+  },
+  wpufaultsettings: function (f) {
+    if (typeof wpuShowFaultSettings === 'function') wpuShowFaultSettings(f.wpufaultsettings);
+  },
+  autotemprooms: function (f) {
+    if (typeof atShowRooms === 'function') atShowRooms(f.autotemprooms);
+  },
+  wpufaults: function (f) {
+    if (typeof wpuShowFaults === 'function') wpuShowFaults(f.wpufaults);
   },
   sysmessage: function (f) {
     var x = f.sysmessage;
@@ -2224,6 +2241,8 @@ function update_page(page) {
   if (page == 'status') { main.insertAdjacentHTML('beforeend', html_ithostatus); }
   if (page == 'remotes') { main.insertAdjacentHTML('beforeend', html_remotessetup); }
   if (page == 'rfstatus') { main.insertAdjacentHTML('beforeend', html_rfstatus); }
+  if (page == 'wpu') { main.insertAdjacentHTML('beforeend', html_wpu); main.style.maxWidth = '1200px'; }
+  if (page == 'rooms') { main.insertAdjacentHTML('beforeend', html_autotemp); main.style.maxWidth = '1200px'; }
   if (page == 'vremotes') { main.insertAdjacentHTML('beforeend', html_vremotessetup); }
   if (page == 'mqtt') { main.insertAdjacentHTML('beforeend', html_mqttsetup); }
   if (page == 'api') { main.insertAdjacentHTML('beforeend', html_api); }
@@ -6145,6 +6164,205 @@ var html_reboot_script = `
 </script>
 `;
 
+var html_wpu = `
+<div class="header">
+  <h1>Heat pump</h1>
+</div>
+<p id="wpuNotWpu" class="hidden" style="color:#a00;"></p>
+<div id="wpuContent">
+  <h2>Current faults</h2>
+  <p id="wpuFaultsState">Loading...</p>
+  <table id="wpuFaultsTable" class="pure-table pure-table-bordered"></table>
+
+  <h2>Fault settings</h2>
+  <p>For every fault the heat pump stores how it reacts to it: how long the fault must be present,
+    when and how often it retries, how it is reported and which functions are blocked while the
+    fault is active. This page only reads these settings; nothing is changed on the heat pump.</p>
+  <p>
+    <button id="wpuFsRefresh" type="button" class="pure-button pure-button-primary">Read from heat pump</button>
+    &nbsp;<span id="wpuFsStatus"></span>
+  </p>
+  <p id="wpuFsWarn" class="hidden" style="color:#a60;"></p>
+  <p>
+    Sort by
+    <select id="wpuFsSort" class="pure-input">
+      <option value="code">fault code</option>
+      <option value="priority">priority</option>
+    </select>
+    &nbsp;<button id="wpuFsDownload" type="button" class="pure-button" disabled>Download JSON</button>
+  </p>
+  <div style="overflow-x:auto;">
+    <table id="wpuFsTable" class="pure-table pure-table-bordered" style="font-size:90%;"></table>
+  </div>
+  <details style="margin-top:1em;">
+    <summary>What the columns mean</summary>
+    <ul>
+      <li><b>Priority</b>: decides which fault is shown when several faults are active at the same time.</li>
+      <li><b>Fault time</b>: how long the fault must be present before the heat pump acts on it, in seconds.</li>
+      <li><b>Retry time</b>: how long the heat pump waits before it tries again, in seconds.</li>
+      <li><b>Retries</b>: how many retries before the heat pump goes into fault.</li>
+      <li><b>Report</b>: how the fault is reported (on the thermostat, with or without the fault relay, or
+        unlimited retries).</li>
+      <li><b>Blocked functions</b>: what is switched off while the fault is active (&#10003; = blocked).</li>
+    </ul>
+  </details>
+</div>
+<script>
+  var wpuFsData = null;
+  var wpuFsWatch = null; // asks again when a read stops sending progress (firmware then reports "error")
+
+  function wpuCell(row, text, title) {
+    var td = row.insertCell();
+    td.textContent = text;
+    if (title) td.title = title;
+    return td;
+  }
+
+  function wpuHeader(table, names, titles) {
+    var tr = table.createTHead().insertRow();
+    names.forEach(function (n, i) {
+      var th = document.createElement('th');
+      th.textContent = n;
+      if (titles && titles[i]) th.title = titles[i];
+      tr.appendChild(th);
+    });
+  }
+
+  function wpuAge(s) {
+    if (s < 60) return s + ' s ago';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    return Math.round(s / 3600) + ' h ago';
+  }
+
+  function wpuNotWpu(device) {
+    var n = $id('wpuNotWpu');
+    if (!n) return;
+    n.textContent = 'Only available when an Itho heat pump (WPU) is connected' + (device ? ' (connected: ' + device + ').' : '.');
+    n.classList.remove('hidden');
+    $id('wpuContent').classList.add('hidden');
+  }
+
+  // Current faults (0x4220), same data as MQTT <base>/wpufaults
+  function wpuShowFaults(x) {
+    var st = $id('wpuFaultsState');
+    var tbl = $id('wpuFaultsTable');
+    if (!st || !tbl) return;
+    tbl.innerHTML = '';
+    if (x.state === 'unknown') { st.textContent = 'No answer from the heat pump yet.'; return; }
+    st.textContent = x.state === 'fault' ? 'Active: ' + x.fault : 'No active fault.';
+    var rows = [];
+    (x.active || []).forEach(function (f) { rows.push(['active', f]); });
+    (x.reported || []).forEach(function (f) { rows.push(['reported earlier, no longer active', f]); });
+    if (!rows.length) return;
+    wpuHeader(tbl, ['Code', 'Fault', 'Status']);
+    var body = tbl.createTBody();
+    rows.forEach(function (r) {
+      var tr = body.insertRow();
+      wpuCell(tr, r[1].code);
+      wpuCell(tr, r[1].text);
+      wpuCell(tr, r[0]);
+    });
+  }
+
+  function wpuStatusText(x) {
+    switch (x.state) {
+      case 'reading': return 'Reading... ' + x.read + ' / ' + x.count;
+      case 'none': return 'Not read yet.';
+      case 'unsupported': return 'The heat pump does not answer fault-settings requests (firmware too old?).';
+      case 'error': return 'Reading failed, try again.';
+    }
+    var t = 'Read ' + x.read + ' of ' + x.count + ' faults, list version ' + x.list_version;
+    if ('age' in x) t += ', ' + wpuAge(x.age);
+    if (x.state === 'partial') t += ' (' + (x.count - x.read) + ' not answered, read again to complete)';
+    return t + '.';
+  }
+
+  function wpuShowFaultSettings(x) {
+    var tbl = $id('wpuFsTable');
+    if (!tbl) return; // page no longer open
+    if (x.state === 'not_wpu') { wpuNotWpu(x.device); return; }
+
+    $id('wpuFsStatus').textContent = wpuStatusText(x);
+    $id('wpuFsRefresh').disabled = x.state === 'reading';
+    clearTimeout(wpuFsWatch);
+    if (x.state === 'reading')
+      wpuFsWatch = setTimeout(function () { if ($id('wpuFsTable')) websock_send('{"wpu_fault_settings":"open"}'); }, 12000);
+    var warn = $id('wpuFsWarn');
+    var w = [];
+    if (x.list_version_known === false && x.state !== 'none')
+      w.push('List version ' + x.list_version + ' is newer than the versions this firmware knows; the table shows what the heat pump answered.');
+    if (x.stale) w.push('The list version changed since this read; read again.');
+    warn.textContent = w.join(' ');
+    warn.classList.toggle('hidden', w.length === 0);
+
+    if (!x.faults) return; // progress message, keep the current table
+    wpuFsData = x;
+    $id('wpuFsDownload').disabled = !x.faults.some(function (f) { return f.valid; });
+    wpuRenderTable();
+  }
+
+  function wpuRenderTable() {
+    var tbl = $id('wpuFsTable');
+    if (!tbl || !wpuFsData) return;
+    tbl.innerHTML = '';
+    var x = wpuFsData;
+    if (!x.faults.length) return;
+    var flags = x.block_flags || [];
+    wpuHeader(tbl, ['Code', 'Fault', 'Priority', 'Fault time (s)', 'Retry time (s)', 'Retries', 'Report'].concat(flags),
+      [null, null, 'Which fault is shown when several are active', 'Seconds the fault must be present before the heat pump acts', 'Seconds before the heat pump tries again',
+        'Retries before the heat pump goes into fault', 'How the fault is reported'].concat(flags.map(function (f) { return f + ' blocked while the fault is active'; })));
+    var list = x.faults.slice();
+    if ($id('wpuFsSort').value === 'priority')
+      list.sort(function (a, b) {
+        if (a.valid !== b.valid) return a.valid ? -1 : 1;
+        return (a.priority - b.priority) || (a.code - b.code);
+      });
+    var body = tbl.createTBody();
+    list.forEach(function (f) {
+      var tr = body.insertRow();
+      wpuCell(tr, f.code);
+      wpuCell(tr, f.text);
+      if (!f.valid) {
+        var td = wpuCell(tr, 'not answered');
+        td.colSpan = 5 + flags.length;
+        td.style.color = '#999';
+        return;
+      }
+      wpuCell(tr, f.priority);
+      wpuCell(tr, f.fault_time);
+      wpuCell(tr, f.retry_time);
+      wpuCell(tr, f.max_retries);
+      wpuCell(tr, f.report, 'report type ' + f.report_type);
+      for (var b = 0; b < flags.length; b++) {
+        var on = (f.block_flags >> b) & 1;
+        var c = wpuCell(tr, on ? '✓' : '·', flags[b] + (on ? ' blocked' : ' not blocked'));
+        c.style.textAlign = 'center';
+      }
+    });
+  }
+
+  $id('wpuFsRefresh').addEventListener('click', function () {
+    $id('wpuFsRefresh').disabled = true;
+    websock_send('{"wpu_fault_settings":"refresh"}');
+  });
+  $id('wpuFsSort').addEventListener('change', wpuRenderTable);
+  $id('wpuFsDownload').addEventListener('click', function () {
+    if (!wpuFsData) return;
+    var blob = new Blob([JSON.stringify(wpuFsData, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'heatpump-fault-settings-lv' + wpuFsData.list_version + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+
+  // Sends what the module has; it starts a read by itself when there is no data yet
+  websock_send('{"wpu_fault_settings":"open"}');
+</script>
+
+`;
+
 var html_index = `
 <div class="header">
   <h1>WiFi controller for Itho</h1>
@@ -6330,6 +6548,243 @@ var html_reset = `
     <div id="rebootscript"></div>
   </fieldset>
 </form>
+`;
+
+var html_autotemp = `
+<div class="header">
+  <h1>Rooms</h1>
+</div>
+<p id="atNotAt" class="hidden" style="color:#a00;"></p>
+<div id="atContent">
+  <p>Which room (thermostat) controls which valves on which distributor, with the live values from the Itho
+    status. This page only reads the configuration; nothing is changed on the Autotemp.</p>
+  <p>
+    <button id="atRefresh" type="button" class="pure-button pure-button-primary">Read from Autotemp</button>
+    &nbsp;<span id="atStatus"></span>
+    &nbsp;<button id="atDownload" type="button" class="pure-button" disabled>Download JSON</button>
+  </p>
+  <ul id="atWarn" class="hidden" style="color:#a60;"></ul>
+
+  <h2>Rooms</h2>
+  <div id="atRooms"></div>
+
+  <h2>Distributors</h2>
+  <div style="overflow-x:auto;">
+    <table id="atDist" class="pure-table pure-table-bordered" style="text-align:center;"></table>
+  </div>
+  <p style="font-size:90%;color:#555;">
+    <span class="at-legend" style="background:#eee;color:#999;">–</span> not fitted &nbsp;
+    <span class="at-legend" style="border:1px dashed #888;">X</span> fitted, not linked to a thermostat: the Autotemp
+    controls this valve itself (for example a bathroom) &nbsp;
+    <span class="at-legend" style="background:#9ecae1;">A</span> valve of room A. The number below is the live valve value.
+  </p>
+</div>
+<style>
+  /* equal columns, so the cards line up in rows and columns; cards in a row get the same height */
+  #atRooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .at-room { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; }
+  .at-room h3 { margin: 0 0 6px 0; font-size: 110%; }
+  .at-room table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .at-room td { padding: 1px 0; vertical-align: top; }
+  .at-room td:first-child { width: 8.5em; color: #555; }
+  .at-ok { color: #2a7d2a; } .at-weak { color: #c77700; } .at-bad { color: #c62828; font-weight: bold; }
+  .at-cell { width: 44px; height: 40px; padding: 2px !important; }
+  .at-cell b { display: block; font-size: 120%; color: #222; }
+  .at-cell small { color: #333; }
+  .at-legend { display: inline-block; min-width: 18px; padding: 0 4px; text-align: center; border-radius: 3px; }
+</style>
+<script>
+  var atData = null;
+  var atStatusData = null;
+  var atTimer = null;
+  var atColors = ['#9ecae1', '#fdae6b', '#a1d99b', '#fc9fb5', '#bcbddc', '#fdd0a2',
+    '#c7e9c0', '#f2b6d2', '#c6dbef', '#e6c889', '#b3e2cd', '#d9b8a6'];
+
+  function atColor(letter) { return atColors[letter.charCodeAt(0) - 65] || '#ddd'; }
+
+  function atAge(s) {
+    if (s < 60) return s + ' s ago';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    return Math.round(s / 3600) + ' h ago';
+  }
+
+  // Status keys are labels ("Room 1 temp") or normalized names ("room-1-temp"), depending on a
+  // system setting; compare them with everything but letters and digits removed.
+  function atNorm(k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function atVal(names) {
+    if (!atStatusData) return undefined;
+    for (var i = 0; i < names.length; i++) {
+      var v = atStatusData[atNorm(names[i])];
+      if (v !== undefined) return v;
+    }
+    return undefined;
+  }
+
+  function atShowStatus(x) {
+    atStatusData = {};
+    Object.keys(x).forEach(function (k) { atStatusData[atNorm(k)] = x[k]; });
+    atRender();
+  }
+
+  function atStatusText(x) {
+    switch (x.state) {
+      case 'reading': return 'Reading...';
+      case 'none': return 'Not read yet.';
+      case 'unsupported': return 'The Autotemp does not answer room-configuration requests.';
+      case 'error': return 'Reading failed, try again.';
+    }
+    var t = x.rooms.length + ' rooms, product version ' + x.product_version + ', list version ' + x.list_version;
+    if ('age' in x) t += ', read ' + atAge(x.age);
+    if (x.state === 'partial') t += ' (fitted valves not answered: every valve in a room is shown as fitted)';
+    return t + '.';
+  }
+
+  function atShowRooms(x) {
+    if (!$id('atRooms')) return; // page no longer open
+    if (x.state === 'not_autotemp') {
+      var n = $id('atNotAt');
+      n.textContent = 'Only available when an Itho Autotemp is connected' + (x.device ? ' (connected: ' + x.device + ').' : '.');
+      n.classList.remove('hidden');
+      $id('atContent').classList.add('hidden');
+      return;
+    }
+    $id('atStatus').textContent = atStatusText(x);
+    $id('atRefresh').disabled = x.state === 'reading';
+    var w = (x.warnings || []).slice();
+    if (x.stale) w.push('The connected device changed since this read; read again.');
+    var wl = $id('atWarn');
+    wl.innerHTML = '';
+    w.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; wl.appendChild(li); });
+    wl.classList.toggle('hidden', w.length === 0);
+    if (x.state === 'reading') return; // keep the current view until the read is done
+    atData = x;
+    $id('atDownload').disabled = !x.rooms;
+    atRender();
+  }
+
+  function atFmt(v, unit) {
+    if (v === undefined || v === null) return '–';
+    return (typeof v === 'number' ? Math.round(v * 100) / 100 : v) + (unit || '');
+  }
+
+  function atRender() {
+    var box = $id('atRooms');
+    var tbl = $id('atDist');
+    if (!box || !tbl || !atData || !atData.rooms) return;
+    var dname = {};
+    (atData.distributors || []).forEach(function (d) { dname[d.n] = d.name; });
+
+    box.innerHTML = '';
+    atData.rooms.forEach(function (r) {
+      var div = document.createElement('div');
+      div.className = 'at-room';
+      div.style.borderLeft = '8px solid ' + atColor(r.letter);
+      var h = document.createElement('h3');
+      h.textContent = 'Room ' + r.letter;
+      div.appendChild(h);
+      var t = document.createElement('table');
+      var p = 'Room ' + r.n + ' ';
+      var rows = [
+        ['Temperature', atFmt(atVal([p + 'temp']), ' °C')],
+        ['Setpoint', atFmt(atVal([p + 'setp']), ' °C')],
+        ['Power', atFmt(atVal([p + 'power %', p + 'power perc']), ' %') + ' · ' + atFmt(atVal([p + 'power kW kW', p + 'power kw']), ' kW')]
+      ];
+      var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
+      if (comm !== undefined)
+        rows.push(['Communication', comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok', 'at-' + (comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok'),
+          'last message from the thermostat ' + comm + ' s ago']);
+      var byDist = {};
+      r.valves.forEach(function (v) { (byDist[v.distributor] = byDist[v.distributor] || []).push(v.valve); });
+      Object.keys(byDist).forEach(function (d) { rows.push(['Valves ' + (dname[d] || d), byDist[d].join(', ')]); });
+      rows.forEach(function (row) {
+        var tr = t.insertRow();
+        tr.insertCell().textContent = row[0];
+        var c = tr.insertCell();
+        c.textContent = row[1];
+        if (row[2]) c.className = row[2];
+        if (row[3]) c.title = row[3];
+      });
+      div.appendChild(t);
+      box.appendChild(div);
+    });
+
+    tbl.innerHTML = '';
+    var head = tbl.createTHead().insertRow();
+    var th = document.createElement('th');
+    th.textContent = 'Distributor';
+    head.appendChild(th);
+    for (var v = 1; v <= 12; v++) {
+      th = document.createElement('th');
+      th.textContent = v;
+      head.appendChild(th);
+    }
+    var body = tbl.createTBody();
+    (atData.distributors || []).forEach(function (d) {
+      var tr = body.insertRow();
+      var c0 = tr.insertCell();
+      c0.textContent = d.n + ' (' + d.name + ')';
+      c0.style.textAlign = 'left';
+      d.valves.forEach(function (v) {
+        var c = tr.insertCell();
+        c.className = 'at-cell';
+        var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
+        var label, title;
+        if (!v.fitted && !v.rooms.length) {
+          c.style.background = '#eee';
+          c.style.color = '#999';
+          c.textContent = '–';
+          c.title = 'not fitted';
+          return;
+        }
+        if (v.rooms.length) {
+          label = v.rooms.join('+');
+          c.style.background = atColor(v.rooms[0]);
+          title = 'room ' + v.rooms.join(' and ') + (v.fitted ? '' : ' (valve not fitted)');
+        } else {
+          label = 'X';
+          c.style.border = '1px dashed #888';
+          title = 'fitted, not linked to a thermostat: the Autotemp controls this valve itself (for example a bathroom)';
+        }
+        c.title = title + (live !== undefined ? ', valve value ' + live : '');
+        var b = document.createElement('b');
+        b.textContent = label;
+        c.appendChild(b);
+        if (live !== undefined) {
+          var s = document.createElement('small');
+          s.textContent = live;
+          c.appendChild(s);
+        }
+      });
+    });
+  }
+
+  $id('atRefresh').addEventListener('click', function () {
+    $id('atRefresh').disabled = true;
+    websock_send('{"autotemp_rooms":"refresh"}');
+  });
+  $id('atDownload').addEventListener('click', function () {
+    if (!atData) return;
+    var blob = new Blob([JSON.stringify(atData, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'autotemp-rooms.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+
+  // Live values: ask for the Itho status now and every 10 s while the page is open
+  function atPoll() {
+    if (!$id('atRooms')) { clearInterval(atTimer); return; }
+    websock_send('{"ithostatus":true}');
+  }
+  clearInterval(window.atTimerGlobal);
+  atTimer = window.atTimerGlobal = setInterval(atPoll, 10000);
+  atPoll();
+  // Sends what the module has; it starts a read by itself when there is no data yet
+  websock_send('{"autotemp_rooms":"open"}');
+</script>
+
 `;
 
 var html_remotessetup = `
