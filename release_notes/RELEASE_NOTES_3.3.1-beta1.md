@@ -23,7 +23,7 @@ Bugfix release on top of 3.3.0. No new device support, no new settings.
 **Web interface**
 
 - **Username and password fields take 32 characters**, as much as the firmware stores (#427).
-- **Landing page** shows the active mode and the remaining timer, with a notice when PWM2I2C is off.
+- **Landing page** shows the active mode and the remaining timer, and warns when the slider and buttons have no effect: PWM2I2C on, "Force medium/auto mode" off and the fan not in medium or auto.
 - **Memory box hidden on small screens.**
 
 **Logging**
