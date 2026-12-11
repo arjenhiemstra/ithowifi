@@ -9,6 +9,7 @@ Bugfix release on top of 3.3.0. No new device support, no new settings.
 - **Fan presets Timer 10/20/30min on HRU and other units without PWM2I2C** sent "timer 10min" instead of timer1, so nothing happened. The discovered fan now sends timer1, timer2 and timer3 (#433).
 - **Fan entity on a CVE with PWM2I2C shows off at speed 0 and turn_on works.** The fan state follows the `<base>/state` topic, with payload on/off set (#427).
 - **Firmware update entity** no longer breaks when the automatic firmware update check is off (#427).
+- **RF sensors without a reading yet** (temperature, humidity, dew point, CO2, battery, motion of a joined RF sensor) no longer make Home Assistant log an error on every remotesinfo publish. The discovery templates fall back to None instead of the text 'unknown'. Thanks to polroskam (#434).
 
 **RF**
 
