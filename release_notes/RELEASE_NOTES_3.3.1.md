@@ -1,4 +1,4 @@
-## Version 3.3.1-beta1
+## Version 3.3.1
 
 Bugfix release on top of 3.3.0. No new device support, no new settings.
 
