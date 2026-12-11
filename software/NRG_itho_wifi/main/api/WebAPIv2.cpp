@@ -467,6 +467,9 @@ ApiResponse::api_response_status_t processCommand(JsonObject params, JsonDocumen
 
   response["cmdkey"] = "command";
   response["cmdvalue"] = value;
+  uint16_t duration = params["duration"].is<const char *>() ? strtoul(params["duration"], NULL, 10) : params["duration"] | 0;
+  if (duration > 0)
+    response["duration"] = duration;
   if (systemConfig.itho_pwm2i2c != 1)
   {
     response["code"] = 400;
@@ -484,14 +487,19 @@ ApiResponse::api_response_status_t processCommand(JsonObject params, JsonDocumen
   if (systemConfig.itho_vremoteapi)
   {
     response["cmdtype"] = "i2c_cmd, idx defaulted to 0";
-    ithoI2CCommand(0, value, HTMLAPI);
+    const char *failreason = "command failed";
+    if (!ithoI2CCommand(0, value, HTMLAPI, duration, &failreason))
+    {
+      response["failreason"] = failreason;
+      return ApiResponse::status::FAIL;
+    }
     response["result"] = "cmd added to i2c queue";
     return ApiResponse::status::SUCCESS;
   }
   else
   {
     response["cmdtype"] = "pwm2i2c_cmd";
-    if (ithoExecCommand(value, HTMLAPI))
+    if (ithoExecCommand(value, HTMLAPI, duration))
     {
       response["result"] = "pwm2i2c command executed";
       return ApiResponse::status::SUCCESS;
@@ -627,7 +635,10 @@ ApiResponse::api_response_status_t processRFremoteCommands(JsonObject params, Js
   }
 
   const char *failreason = "rf command failed";
-  if (ithoExecRFCommand(idx, rfremotecmd, HTMLAPI, &failreason))
+  uint16_t duration = params["duration"].is<const char *>() ? strtoul(params["duration"], NULL, 10) : params["duration"] | 0;
+  if (duration > 0)
+    response["duration"] = duration;
+  if (ithoExecRFCommand(idx, rfremotecmd, HTMLAPI, &failreason, duration))
   {
     response["result"] = "rf command executed";
     return ApiResponse::status::SUCCESS;
@@ -728,11 +739,19 @@ ApiResponse::api_response_status_t processVremoteCommands(JsonObject params, Jso
 
   const char *vremoteindex = params["vremoteindex"];
   const char *vremotename = params["vremotename"];
+  uint16_t duration = params["duration"].is<const char *>() ? strtoul(params["duration"], NULL, 10) : params["duration"] | 0;
+  if (duration > 0)
+    response["duration"] = duration;
+  const char *failreason = "vremote command failed";
   if (vremoteindex == nullptr && vremotename == nullptr)
   {
     // no index or name, valback to index 0
     response["cmdtype"] = "i2c_cmd, idx defaulted to 0";
-    ithoI2CCommand(0, vremotecmd, HTMLAPI);
+    if (!ithoI2CCommand(0, vremotecmd, HTMLAPI, duration, &failreason))
+    {
+      response["failreason"] = failreason;
+      return ApiResponse::status::FAIL;
+    }
     response["result"] = "cmd added to i2c queue";
     return ApiResponse::status::SUCCESS;
   }
@@ -778,7 +797,11 @@ ApiResponse::api_response_status_t processVremoteCommands(JsonObject params, Jso
       response["cmdtype"] = "i2c_cmd vremote";
       response["index"] = index;
 
-      ithoI2CCommand(index, vremotecmd, HTMLAPI);
+      if (!ithoI2CCommand(index, vremotecmd, HTMLAPI, duration, &failreason))
+      {
+        response["failreason"] = failreason;
+        return ApiResponse::status::FAIL;
+      }
       response["result"] = "cmd added to i2c queue";
       return ApiResponse::status::SUCCESS;
     }

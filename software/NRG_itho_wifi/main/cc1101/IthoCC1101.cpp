@@ -761,7 +761,21 @@ void IthoCC1101::createMessageStart(IthoPacket *itho, CC1101Packet *packet)
   //[start of command specific data]
 }
 
-bool IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command)
+bool IthoCC1101::sendRFTimer(uint8_t remote_index, IthoCommand timerCmd, uint8_t minutes)
+{
+  // 22F3 03 xx 00 MM and 22F3 07 00 00 MM ...: byte 5 is the duration in minutes
+  const uint8_t *base = getRemoteCmd(ithoRF.device[remote_index].remType, timerCmd);
+  if (base == nullptr || minutes == 0)
+    return false;
+  if (!(base[0] == 0x22 && base[1] == 0xF3) || !(base[2] == 3 || base[2] == 7))
+    return false; // DemandFlow and others: no minutes byte
+  uint8_t buf[12];
+  memcpy(buf, base, 2 + base[2] + 1);
+  buf[5] = minutes;
+  return sendRFCommand(remote_index, timerCmd, buf);
+}
+
+bool IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command, const uint8_t *cmdBytes)
 {
   RFmessage message;
 
@@ -781,6 +795,8 @@ bool IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command)
 
   if (ithoRF.device[remote_index].remType == RemoteTypes::RFLEGACY || ithoRF.device[remote_index].remType == RemoteTypes::RFLEGACY2)
   {
+    if (cmdBytes != nullptr)
+      return false;
     return sendLegacyCommand(remote_index, sourceId, command);
   }
 
@@ -847,7 +863,7 @@ bool IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command)
     message.opt0 = ithoRF.device[remote_index].counter;
   }
 
-  message.command = getRemoteCmd(ithoRF.device[remote_index].remType, command);
+  message.command = cmdBytes != nullptr ? cmdBytes : getRemoteCmd(ithoRF.device[remote_index].remType, command);
 
   if (!message.command)
     return false; // command not supported by this remote type

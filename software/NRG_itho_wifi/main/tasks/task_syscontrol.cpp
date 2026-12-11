@@ -483,17 +483,33 @@ bool writeIthoVal(uint16_t value, volatile uint16_t *ithoCurrentVal, bool *updat
   return false;
 }
 
-void ithoI2CCommand(uint8_t remoteIndex, const char *command, cmdOrigin origin)
+bool ithoI2CCommand(uint8_t remoteIndex, const char *command, cmdOrigin origin, uint16_t duration, const char **failreason)
 {
   D_LOG("EXEC VREMOTE BUTTON COMMAND:%s remote:%d", command, remoteIndex);
 
   bool updateweb = false;
   bool updatefanstatus = false;
+  bool known = true;
 
   if (origin == WEB)
     updateweb = true;
 
-  if (strcmp(command, "away") == 0)
+  if (strcmp(command, "timer1") == 0 || strcmp(command, "timer2") == 0 || strcmp(command, "timer3") == 0 || strcmp(command, "timer") == 0)
+  {
+    uint16_t minutes = ithoTimerDuration(command, duration);
+    if (minutes == 0)
+    {
+      if (failreason != nullptr)
+        *failreason = "timer duration must be 1 to 255 minutes";
+      return false;
+    }
+    IthoCommand tcmd = strcmp(command, "timer2") == 0 ? IthoTimer2 : strcmp(command, "timer3") == 0 ? IthoTimer3 : IthoTimer1;
+    uint8_t m = (uint8_t)minutes;
+    i2cQueueAddCmd([remoteIndex, tcmd, m]()
+                   { sendRemoteCmd(remoteIndex, tcmd, m); });
+    updatefanstatus = true;
+  }
+  else if (strcmp(command, "away") == 0)
   {
     i2cQueueAddCmd([remoteIndex]()
                       { sendRemoteCmd(remoteIndex, IthoAway); });
@@ -515,24 +531,6 @@ void ithoI2CCommand(uint8_t remoteIndex, const char *command, cmdOrigin origin)
   {
     i2cQueueAddCmd([remoteIndex]()
                       { sendRemoteCmd(remoteIndex, IthoHigh); });
-    updatefanstatus = true;
-  }
-  else if (strcmp(command, "timer1") == 0)
-  {
-    i2cQueueAddCmd([remoteIndex]()
-                      { sendRemoteCmd(remoteIndex, IthoTimer1); });
-    updatefanstatus = true;
-  }
-  else if (strcmp(command, "timer2") == 0)
-  {
-    i2cQueueAddCmd([remoteIndex]()
-                      { sendRemoteCmd(remoteIndex, IthoTimer2); });
-    updatefanstatus = true;
-  }
-  else if (strcmp(command, "timer3") == 0)
-  {
-    i2cQueueAddCmd([remoteIndex]()
-                      { sendRemoteCmd(remoteIndex, IthoTimer3); });
     updatefanstatus = true;
   }
   else if (strcmp(command, "cook30") == 0)
@@ -605,6 +603,12 @@ void ithoI2CCommand(uint8_t remoteIndex, const char *command, cmdOrigin origin)
   {
     reset_sht_sensor = true;
   }
+  else
+  {
+    known = false;
+    if (failreason != nullptr)
+      *failreason = "vremote command unknown, options: away, low, medium, high, timer1, timer2, timer3, timer, cook30, cook60, auto, autonight, join, leave";
+  }
 
   if (updatefanstatus)
   {
@@ -626,5 +630,7 @@ void ithoI2CCommand(uint8_t remoteIndex, const char *command, cmdOrigin origin)
   char originchar[30]{};
   snprintf(originchar, sizeof(originchar), "%s-vremote-%d", source, remoteIndex);
 
-  logLastCommand(command, originchar);
+  if (known)
+    logLastCommand(command, originchar);
+  return known;
 }

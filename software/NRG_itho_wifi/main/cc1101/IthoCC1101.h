@@ -328,7 +328,8 @@ public:
 
   // send
   const uint8_t *getRemoteCmd(const RemoteTypes type, const IthoCommand command);
-  bool sendRFCommand(uint8_t remote_index, IthoCommand command);
+  bool sendRFCommand(uint8_t remote_index, IthoCommand command, const uint8_t *cmdBytes = nullptr);
+  bool sendRFTimer(uint8_t remote_index, IthoCommand timerCmd, uint8_t minutes); // timer frame of the type with the minutes byte replaced
   bool sendLegacyCommand(uint8_t remote_index, const uint8_t sourceId[3], IthoCommand command);
   int8_t sendJoinReply(uint8_t remote_index);
   void sendBindConfirm(uint8_t remote_index);

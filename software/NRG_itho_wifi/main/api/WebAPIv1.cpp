@@ -52,6 +52,8 @@ void handleAPIv1(AsyncWebServerRequest *request)
   const char *vremotename = nullptr;
   const char *rfremotecmd = nullptr;
   const char *rfremoteindex = nullptr;
+  uint16_t duration = 0;
+  const char *plaincmd = nullptr;
 
   for (int i = 0; i < params; i++)
   {
@@ -126,7 +128,7 @@ void handleAPIv1(AsyncWebServerRequest *request)
     }
     else if (strcmp(p->name().c_str(), "command") == 0)
     {
-      parseOK = ithoExecCommand(p->value().c_str(), HTMLAPI);
+      plaincmd = p->value().c_str(); // executed after the loop so a duration parameter in any position counts
     }
     else if (strcmp(p->name().c_str(), "rfremotecmd") == 0)
     {
@@ -136,6 +138,10 @@ void handleAPIv1(AsyncWebServerRequest *request)
     else if (strcmp(p->name().c_str(), "rfremoteindex") == 0)
     {
       rfremoteindex = p->value().c_str();
+    }
+    else if (strcmp(p->name().c_str(), "duration") == 0)
+    {
+      duration = strtoul(p->value().c_str(), NULL, 10);
     }
     else if (strcmp(p->name().c_str(), "vremote") == 0)
     {
@@ -190,13 +196,16 @@ void handleAPIv1(AsyncWebServerRequest *request)
     // }
   }
 
+  if (plaincmd != nullptr)
+  {
+    parseOK = ithoExecCommand(plaincmd, HTMLAPI, duration);
+  }
+
   if (vremotecmd != nullptr || vremoteidx != nullptr || vremotename != nullptr)
   {
     if (vremotecmd != nullptr && (vremoteidx == nullptr && vremotename == nullptr))
     {
-      ithoI2CCommand(0, vremotecmd, HTMLAPI);
-
-      parseOK = true;
+      parseOK = ithoI2CCommand(0, vremotecmd, HTMLAPI, duration);
     }
     else
     {
@@ -223,9 +232,7 @@ void handleAPIv1(AsyncWebServerRequest *request)
         parseOK = false;
       else
       {
-        ithoI2CCommand(index, vremotecmd, HTMLAPI);
-
-        parseOK = true;
+        parseOK = ithoI2CCommand(index, vremotecmd, HTMLAPI, duration);
       }
     }
   }
@@ -254,7 +261,7 @@ void handleAPIv1(AsyncWebServerRequest *request)
     }
     if (rfremotecmd != nullptr)
     {
-      parseOK = ithoExecRFCommand(idx, rfremotecmd, HTMLAPI);
+      parseOK = ithoExecRFCommand(idx, rfremotecmd, HTMLAPI, nullptr, duration);
     }
   }
   if (parseOK)

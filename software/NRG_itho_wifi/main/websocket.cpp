@@ -715,7 +715,7 @@ void handle_ws_message(JsonObject root)
   if (root["vremote"].is<uint8_t>() && root["command"].is<const char *>())
   {
     if (systemConfig.itho_rf_standalone != 1)
-      ithoI2CCommand(root["vremote"].as<uint8_t>(), root["command"].as<const char *>(), WEB);
+      ithoI2CCommand(root["vremote"].as<uint8_t>(), root["command"].as<const char *>(), WEB, root["duration"] | 0);
   }
   // "remote" => use ithoExecRFCommand
   else if (root["remote"].is<uint8_t>() && root["command"].is<const char *>())
@@ -723,12 +723,12 @@ void handle_ws_message(JsonObject root)
     const char *cmd = root["command"].as<const char *>();
     if (strcmp(cmd, "join") == 0)
       bindInitiatorResult = 0; // reset before join
-    ithoExecRFCommand(root["remote"].as<uint8_t>(), cmd, WEB);
+    ithoExecRFCommand(root["remote"].as<uint8_t>(), cmd, WEB, nullptr, root["duration"] | 0);
   }
   // Single top-level "command" (a vremote/remote command must not also run as a plain command)
   else if (root["command"].is<const char *>())
   {
-    ithoExecCommand(root["command"].as<const char *>(), WEB);
+    ithoExecCommand(root["command"].as<const char *>(), WEB, root["duration"] | 0);
     sysStatReq = true;
   }
   // Poll bind initiator result

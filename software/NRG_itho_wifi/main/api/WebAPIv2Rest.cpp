@@ -522,6 +522,8 @@ static void handlePostCommand(AsyncWebServerRequest *request, JsonVariant &json)
   JsonDocument params;
   if (!body["command"].isNull())
     params["command"] = body["command"];
+  if (!body["duration"].isNull())
+    params["duration"] = body["duration"].as<int>();
   if (!body["speed"].isNull())
   {
     char buf[8];
@@ -573,6 +575,8 @@ static void handlePostVRemote(AsyncWebServerRequest *request, JsonVariant &json)
   }
   if (!body["name"].isNull())
     params["vremotename"] = body["name"];
+  if (!body["duration"].isNull())
+    params["duration"] = body["duration"].as<int>();
 
   JsonDocument responseDoc;
   auto status = processVremoteCommands(params.as<JsonObject>(), responseDoc);
@@ -602,6 +606,8 @@ static void handlePostRFRemote(AsyncWebServerRequest *request, JsonVariant &json
     snprintf(idx, sizeof(idx), "%d", body["index"].as<int>());
     params["rfremoteindex"] = idx;
   }
+  if (!body["duration"].isNull())
+    params["duration"] = body["duration"].as<int>();
 
   JsonDocument responseDoc;
   auto status = processRFremoteCommands(params.as<JsonObject>(), responseDoc);

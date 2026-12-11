@@ -173,7 +173,7 @@ void sendCO2init();
 void sendCO2query(bool updateweb);
 void sendCO2speed(uint8_t speed1 = 0, uint8_t speed2 = 0);
 void sendCO2value(uint16_t value);
-void sendRemoteCmd(const uint8_t remoteIndex, const IthoCommand command);
+void sendRemoteCmd(const uint8_t remoteIndex, const IthoCommand command, uint8_t minutes = 0);
 void sendQueryDevicetype(bool updateweb);
 void sendQueryStatusFormat(bool updateweb);
 void sendQueryStatus(bool updateweb);

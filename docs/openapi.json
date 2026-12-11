@@ -926,12 +926,18 @@
               "timer1",
               "timer2",
               "timer3",
+              "timer",
               "away",
               "cook30",
               "cook60",
               "autonight",
               "clearqueue"
             ]
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Timer duration in minutes for timer, timer1, timer2 and timer3. Without it timer1-3 use the configured timer settings (PWM2I2C: any value, remote frames: 1-255).",
+            "minimum": 1
           },
           "speed": {
             "type": "integer",
@@ -974,6 +980,7 @@
               "timer1",
               "timer2",
               "timer3",
+              "timer",
               "join",
               "leave",
               "auto",
@@ -991,6 +998,12 @@
           "name": {
             "type": "string",
             "description": "Virtual remote name (alternative to index)"
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Timer duration in minutes for timer, timer1, timer2 and timer3 (1-255). Without it timer1-3 use the configured timer settings.",
+            "minimum": 1,
+            "maximum": 255
           }
         }
       },
@@ -1009,6 +1022,7 @@
               "timer1",
               "timer2",
               "timer3",
+              "timer",
               "join",
               "leave",
               "auto",
@@ -1024,6 +1038,12 @@
             "description": "RF remote index",
             "minimum": 0,
             "maximum": 11
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Timer duration in minutes for timer, timer1, timer2 and timer3 (1-255). Without it timer1-3 use the configured timer settings.",
+            "minimum": 1,
+            "maximum": 255
           }
         }
       },

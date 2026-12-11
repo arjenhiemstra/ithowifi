@@ -525,10 +525,16 @@ void getIthoSettingsBackupJSON(JsonObject root)
 
 bool ithoExecCommand(const char *command, cmdOrigin origin)
 {
+  return ithoExecCommand(command, origin, 0);
+}
+
+// duration: timer minutes, 0 = the timer1..3 setting
+bool ithoExecCommand(const char *command, cmdOrigin origin, uint16_t duration)
+{
   if (systemConfig.itho_vremoteapi)
   {
     D_LOG("SYS: exec i2c cmd:%s", command);
-    ithoI2CCommand(0, command, origin);
+    return ithoI2CCommand(0, command, origin, duration);
   }
   else
   {
@@ -551,15 +557,21 @@ bool ithoExecCommand(const char *command, cmdOrigin origin)
     }
     else if (strcmp(command, "timer1") == 0)
     {
-      ithoSetTimer(systemConfig.itho_timer1, origin);
+      ithoSetTimer(duration > 0 ? duration : systemConfig.itho_timer1, origin);
     }
     else if (strcmp(command, "timer2") == 0)
     {
-      ithoSetTimer(systemConfig.itho_timer2, origin);
+      ithoSetTimer(duration > 0 ? duration : systemConfig.itho_timer2, origin);
     }
     else if (strcmp(command, "timer3") == 0)
     {
-      ithoSetTimer(systemConfig.itho_timer3, origin);
+      ithoSetTimer(duration > 0 ? duration : systemConfig.itho_timer3, origin);
+    }
+    else if (strcmp(command, "timer") == 0)
+    {
+      if (duration == 0)
+        return false;
+      ithoSetTimer(duration, origin);
     }
     else if (strcmp(command, "cook30") == 0)
     {
@@ -612,16 +624,34 @@ static void forgetJoinedDevice(uint8_t remote_index)
   }
 }
 
-bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin)
+// Timer duration in minutes for a timer command: the requested value, else the timer1..3 setting.
+// Returns 0 when the value does not fit the one byte of the remote frames.
+uint16_t ithoTimerDuration(const char *command, uint16_t requested)
 {
-  return ithoExecRFCommand(remote_index, command, origin, nullptr);
+  uint16_t d = requested;
+  if (d == 0)
+  {
+    if (strcmp(command, "timer1") == 0)
+      d = systemConfig.itho_timer1;
+    else if (strcmp(command, "timer2") == 0)
+      d = systemConfig.itho_timer2;
+    else if (strcmp(command, "timer3") == 0)
+      d = systemConfig.itho_timer3;
+  }
+  return d > 255 ? 0 : d;
 }
 
-// failreason (optional) receives a static string when the result is false
-bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin, const char **failreason)
+bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin)
+{
+  return ithoExecRFCommand(remote_index, command, origin, nullptr, 0);
+}
+
+// failreason (optional) receives a static string when the result is false; duration in minutes, 0 = setting
+bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin, const char **failreason, uint16_t duration)
 {
   bool res = true;
   bool known = true;
+  bool badDuration = false;
 
   D_LOG("SYS: exec rf cmd:%s, idx: %d", command, remote_index);
   bool bidirectional = rfManager.radio.getRFDeviceBidirectional(remote_index);
@@ -650,15 +680,36 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
   }
   else if (strcmp(command, "timer1") == 0)
   {
-    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer1);
+    uint16_t minutes = ithoTimerDuration(command, duration);
+    if (minutes == 0)
+    {
+      res = false;
+      badDuration = true;
+    }
+    else if (!rfManager.radio.sendRFTimer(remote_index, IthoCommand::IthoTimer1, minutes))
+      res = duration == 0 && rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer1); // types without a minutes byte: preset
   }
   else if (strcmp(command, "timer2") == 0)
   {
-    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer2);
+    uint16_t minutes = ithoTimerDuration(command, duration);
+    if (minutes == 0)
+    {
+      res = false;
+      badDuration = true;
+    }
+    else if (!rfManager.radio.sendRFTimer(remote_index, IthoCommand::IthoTimer2, minutes))
+      res = duration == 0 && rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer2); // types without a minutes byte: preset
   }
   else if (strcmp(command, "timer3") == 0)
   {
-    res = rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer3);
+    uint16_t minutes = ithoTimerDuration(command, duration);
+    if (minutes == 0)
+    {
+      res = false;
+      badDuration = true;
+    }
+    else if (!rfManager.radio.sendRFTimer(remote_index, IthoCommand::IthoTimer3, minutes))
+      res = duration == 0 && rfManager.radio.sendRFCommand(remote_index, IthoCommand::IthoTimer3); // types without a minutes byte: preset
   }
   else if (strcmp(command, "cook30") == 0)
   {
@@ -695,6 +746,18 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
     if (isSendRemote)
       forgetJoinedDevice(remote_index);
   }
+  else if (strcmp(command, "timer") == 0)
+  {
+    // timer with an explicit duration only
+    uint16_t minutes = ithoTimerDuration(command, duration);
+    if (minutes == 0)
+    {
+      res = false;
+      badDuration = true;
+    }
+    else
+      res = rfManager.radio.sendRFTimer(remote_index, IthoCommand::IthoTimer1, minutes);
+  }
   else if (strcmp(command, "motion_on") == 0)
   {
     res = rfManager.radio.send2E10(remote_index, IthoCommand::IthoPIRmotionOn);
@@ -712,13 +775,18 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
   if (failreason != nullptr)
   {
     if (!known)
-      *failreason = "rf command unknown, options: low, medium, high, timer1, timer2, timer3, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
+      *failreason = "rf command unknown, options: low, medium, high, timer1, timer2, timer3, timer, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
+    else if (badDuration)
+      *failreason = "timer duration must be 1 to 255 minutes";
     else if (!res)
       *failreason = "rf command not supported by this remote type";
   }
 
-  char buf[32]{};
-  snprintf(buf, sizeof(buf), "rfremotecmd:%s, idx:%d", (known ? command : "unknown"), remote_index);
+  char buf[48]{};
+  if (duration > 0 && known)
+    snprintf(buf, sizeof(buf), "rfremotecmd:%s %dmin, idx:%d", command, duration, remote_index);
+  else
+    snprintf(buf, sizeof(buf), "rfremotecmd:%s, idx:%d", (known ? command : "unknown"), remote_index);
   logLastCommand(buf, origin);
 
   // Track last command per remote so external integrations (HA) can show

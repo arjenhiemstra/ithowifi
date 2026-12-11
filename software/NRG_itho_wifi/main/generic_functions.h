@@ -37,8 +37,10 @@ void getVirtualRemotesForHADiscJSON(JsonObject root);
 void getDeviceInfoJSON(JsonObject root);
 void getIthoSettingsBackupJSON(JsonObject root);
 bool ithoExecCommand(const char *command, cmdOrigin origin);
+bool ithoExecCommand(const char *command, cmdOrigin origin, uint16_t duration);
 bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin);
-bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin, const char **failreason);
+bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin origin, const char **failreason, uint16_t duration);
+uint16_t ithoTimerDuration(const char *command, uint16_t requested);
 bool ithoSendRFCO2(uint8_t remote_index, uint16_t co2level, cmdOrigin origin);
 bool ithoSendRFDemand(uint8_t remote_index, uint8_t demand, uint8_t zone, cmdOrigin origin);
 // Set the heating setpoint (in C) of a bound Itho Spider thermostat slot. Returns nullptr on success, else the reason.

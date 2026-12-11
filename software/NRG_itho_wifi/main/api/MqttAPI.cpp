@@ -83,8 +83,10 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
       {
         jsonCmd = true;
         const char *value = root["command"] | "";
-        ithoExecCommand(value, MQTTAPI);
-        mqttSendResponse("success", value, nullptr);
+        if (ithoExecCommand(value, MQTTAPI, root["duration"] | 0))
+          mqttSendResponse("success", value, nullptr);
+        else
+          mqttSendResponse("fail", value, "command failed");
         clean_cmd_topic = true;
       }
       if (!root["vremote"].isNull() || !root["vremotecmd"].isNull())
@@ -109,8 +111,11 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
         if (index >= 0)
         {
           jsonCmd = true;
-          ithoI2CCommand(index, command, MQTTAPI);
-          mqttSendResponse("success", "vremotecmd", command);
+          const char *failreason = "vremote command failed";
+          if (ithoI2CCommand(index, command, MQTTAPI, root["duration"] | 0, &failreason))
+            mqttSendResponse("success", "vremotecmd", command);
+          else
+            mqttSendResponse("fail", "vremotecmd", failreason);
           clean_cmd_topic = true;
         }
         else
@@ -129,7 +134,7 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
         {
           jsonCmd = true;
           const char *failreason = "rf command failed";
-          if (ithoExecRFCommand(idx, root["rfremotecmd"], MQTTAPI, &failreason))
+          if (ithoExecRFCommand(idx, root["rfremotecmd"], MQTTAPI, &failreason, root["duration"] | 0))
             mqttSendResponse("success", "rfremotecmd", root["rfremotecmd"]);
           else
             mqttSendResponse("fail", "rfremotecmd", failreason);

@@ -2,7 +2,7 @@
 
 uint8_t cmdCounter = 0;
 
-void sendRemoteCmd(const uint8_t remoteIndex, const IthoCommand command)
+void sendRemoteCmd(const uint8_t remoteIndex, const IthoCommand command, uint8_t minutes)
 {
   // command structure:
   //  [I2C addr ][  I2C command   ][len ][    timestamp         ][fmt ][    remote ID   ][cntr]<  opcode  ><len2><   len2 length command      >[chk2][cntr][chk ]
@@ -118,19 +118,15 @@ void sendRemoteCmd(const uint8_t remoteIndex, const IthoCommand command)
   //   }
   // }
 
-  // if timer1-3 command use timer config of systemConfig.itho_timer1-3
-  // example timer command: {0x22, 0xF3, 0x06, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00} 0xFF is timer value on pos 20 of i2c_command[]
-  if (command == IthoTimer1)
+  // timer frames 22F3 03 xx 00 MM / 22F3 07 00 00 MM ..: byte 5 (pos 20 of i2c_command[]) is the duration in minutes,
+  // taken from the call or the timer1-3 setting
+  if ((command == IthoTimer1 || command == IthoTimer2 || command == IthoTimer3) &&
+      remote_command[0] == 0x22 && remote_command[1] == 0xF3 && (command_len == 3 || command_len == 7))
   {
-    i2c_command[20] = systemConfig.itho_timer1;
-  }
-  else if (command == IthoTimer2)
-  {
-    i2c_command[20] = systemConfig.itho_timer2;
-  }
-  else if (command == IthoTimer3)
-  {
-    i2c_command[20] = systemConfig.itho_timer3;
+    uint16_t m = minutes;
+    if (m == 0)
+      m = command == IthoTimer1 ? systemConfig.itho_timer1 : command == IthoTimer2 ? systemConfig.itho_timer2 : systemConfig.itho_timer3;
+    i2c_command[20] = m > 255 ? 255 : m;
   }
 
   /*
