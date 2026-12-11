@@ -197,15 +197,9 @@ ApiResponse::api_response_status_t processGetsettingCommands(JsonObject params, 
   }
 
   resultPtr2410 = nullptr;
-  auto timeoutmillis = millis() + 3000; // 1 sec. + 2 sec. for potential i2c queue pause on CVE devices
   // Get the settings directly instead of scheduling them, that way we can
   // present the up-to-date settings in the response.
   resultPtr2410 = sendQuery2410(idx, false);
-
-  while (resultPtr2410 == nullptr && millis() < timeoutmillis)
-  {
-    // wait for result
-  }
 
   ithoSettings *setting = &ithoSettingsArray[idx];
   double cur = 0.0;
@@ -336,15 +330,9 @@ ApiResponse::api_response_status_t processSetsettingCommands(JsonObject params, 
   double max = 0.0;
 
   resultPtr2410 = nullptr;
-  auto timeoutmillis = millis() + 3000; // 1 sec. + 2 sec. for potential i2c queue pause on CVE devices
   // Get the settings directly instead of scheduling them, that way we can
   // present the up-to-date settings in the response.
   resultPtr2410 = sendQuery2410(idx, false);
-
-  while (resultPtr2410 == nullptr && millis() < timeoutmillis)
-  {
-    // wait for result
-  }
 
   if (resultPtr2410 == nullptr)
   {
@@ -638,19 +626,15 @@ ApiResponse::api_response_status_t processRFremoteCommands(JsonObject params, Js
     return ApiResponse::status::FAIL;
   }
 
-  if (ithoExecRFCommand(idx, rfremotecmd, HTMLAPI))
+  const char *failreason = "rf command failed";
+  if (ithoExecRFCommand(idx, rfremotecmd, HTMLAPI, &failreason))
   {
     response["result"] = "rf command executed";
     return ApiResponse::status::SUCCESS;
   }
-  else
-  {
-    response["failreason"] = "rf command unknown, options: low, medium, high, timer1, timer2, timer3, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
-    return ApiResponse::status::FAIL;
-  }
 
   response["code"] = 400;
-  response["failreason"] = "invalid rfremotecmd value, options: low, medium, high, timer1, timer2, timer3, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
+  response["failreason"] = failreason;
   return ApiResponse::status::FAIL;
 }
 

@@ -120,7 +120,7 @@ IthoCC1101::~IthoCC1101()
 
 //                                  { IthoUnknown,  IthoJoin, IthoLeave,  IthoAway, IthoLow, IthoMedium,  IthoHigh,  IthoFull, IthoTimer1,  IthoTimer2,  IthoTimer3,  IthoAuto,  IthoAutoNight, IthoCook30,  IthoCook60, IthoTimerUser, IthoJoinReply, IthoPIRmotionOn, IthoPIRmotionOff }
 const uint8_t *RFTCVE_Remote_Map[] = {nullptr, ithoMessageCVERFTJoinCommandBytes, ithoMessageLeaveCommandBytes, ithoMessageAwayCommandBytes, ithoMessageLowCommandBytes, ithoMessageMediumCommandBytes, ithoMessageHighCommandBytes, nullptr, ithoMessageTimer1CommandBytes, ithoMessageTimer2CommandBytes, ithoMessageTimer3CommandBytes, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
-const uint8_t *RFTAUTO_Remote_Map[] = {nullptr, ithoMessageAUTORFTJoinCommandBytes, ithoMessageAUTORFTLeaveCommandBytes, nullptr, ithoMessageAUTORFTLowCommandBytes, nullptr, ithoMessageAUTORFTHighCommandBytes, nullptr, ithoMessageAUTORFTTimer1CommandBytes, ithoMessageAUTORFTTimer2CommandBytes, ithoMessageAUTORFTTimer3CommandBytes, ithoMessageAUTORFTAutoCommandBytes, ithoMessageAUTORFTAutoNightCommandBytes, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+const uint8_t *RFTAUTO_Remote_Map[] = {nullptr, ithoMessageAUTORFTJoinCommandBytes, ithoMessageAUTORFTLeaveCommandBytes, ithoMessageAUTORFTAwayCommandBytes, ithoMessageAUTORFTLowCommandBytes, nullptr, ithoMessageAUTORFTHighCommandBytes, nullptr, ithoMessageAUTORFTTimer1CommandBytes, ithoMessageAUTORFTTimer2CommandBytes, ithoMessageAUTORFTTimer3CommandBytes, ithoMessageAUTORFTAutoCommandBytes, ithoMessageAUTORFTAutoNightCommandBytes, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
 const uint8_t *RFTN_Remote_Map[] = {nullptr, ithoMessageAUTORFTNJoinCommandBytes, ithoMessageAUTORFTLeaveCommandBytes, ithoMessageAwayCommandBytes, ithoMessageLowCommandBytes, ithoMessageMediumCommandBytes, ithoMessageHighCommandBytes, nullptr, ithoMessageTimer1CommandBytes, ithoMessageTimer2CommandBytes, ithoMessageTimer3CommandBytes, nullptr, nullptr, nullptr, nullptr, nullptr, ithoMessageJoinReplyCommandBytes, nullptr, nullptr};
 const uint8_t *RFTAUTON_Remote_Map[] = {nullptr, ithoMessageAUTORFTNJoinCommandBytes, ithoMessageAUTORFTLeaveCommandBytes, ithoMessageAwayCommandBytes, ithoMessageLowCommandBytes, ithoMessageMediumCommandBytes, ithoMessageHighCommandBytes, nullptr, ithoMessageTimer1CommandBytes, ithoMessageTimer2CommandBytes, ithoMessageTimer3CommandBytes, ithoMessageRV_CO2AutoCommandBytes, ithoMessageRV_CO2AutoNightCommandBytes, nullptr, nullptr, nullptr, ithoMessageJoinReplyCommandBytes, nullptr, nullptr};
 const uint8_t *DEMANDFLOW_Remote_Map[] = {nullptr, ithoMessageDFJoinCommandBytes, ithoMessageLeaveCommandBytes, nullptr, ithoMessageDFLowCommandBytes, nullptr, ithoMessageDFHighCommandBytes, nullptr, ithoMessageDFTimer1CommandBytes, ithoMessageDFTimer2CommandBytes, ithoMessageDFTimer3CommandBytes, nullptr, nullptr, ithoMessageDFCook30CommandBytes, ithoMessageDFCook60CommandBytes, nullptr, nullptr, nullptr, nullptr};
@@ -390,7 +390,7 @@ void IthoCC1101::sendLegacyRaw(const uint8_t *first, const uint8_t *rest, uint8_
   initReceive();
 }
 
-void IthoCC1101::sendLegacyCommand(uint8_t remote_index, const uint8_t sourceId[3], IthoCommand command)
+bool IthoCC1101::sendLegacyCommand(uint8_t remote_index, const uint8_t sourceId[3], IthoCommand command)
 {
   uint16_t cmd;
   switch (command)
@@ -420,7 +420,7 @@ void IthoCC1101::sendLegacyCommand(uint8_t remote_index, const uint8_t sourceId[
     cmd = legacy::CMD_LEAVE;
     break;
   default:
-    return; // the old protocol has no away, auto or cook
+    return false; // the old protocol has no away, auto or cook
   }
   // the protocol has 15 ID bits: fold the 3-byte remote ID into them
   const uint32_t v = (sourceId[0] << 16) | (sourceId[1] << 8) | sourceId[2];
@@ -439,6 +439,7 @@ void IthoCC1101::sendLegacyCommand(uint8_t remote_index, const uint8_t sourceId[
   memcpy(legacyTxFrame, first, sizeof(legacyTxFrame));
   legacyTxRemote = remote_index;
   legacyTxPending = true;
+  return true;
 }
 
 void IthoCC1101::initReceiveMessage()
@@ -760,7 +761,7 @@ void IthoCC1101::createMessageStart(IthoPacket *itho, CC1101Packet *packet)
   //[start of command specific data]
 }
 
-void IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command)
+bool IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command)
 {
   RFmessage message;
 
@@ -780,8 +781,7 @@ void IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command)
 
   if (ithoRF.device[remote_index].remType == RemoteTypes::RFLEGACY || ithoRF.device[remote_index].remType == RemoteTypes::RFLEGACY2)
   {
-    sendLegacyCommand(remote_index, sourceId, command);
-    return;
+    return sendLegacyCommand(remote_index, sourceId, command);
   }
 
   message.deviceid0[0] = sourceId[0];
@@ -850,9 +850,10 @@ void IthoCC1101::sendRFCommand(uint8_t remote_index, IthoCommand command)
   message.command = getRemoteCmd(ithoRF.device[remote_index].remType, command);
 
   if (!message.command)
-    return;
+    return false; // command not supported by this remote type
 
   sendRFMessage(&message);
+  return true;
 }
 
 int8_t IthoCC1101::sendJoinReply(uint8_t remote_index)
@@ -1134,7 +1135,7 @@ void IthoCC1101::sendRQ31D9(uint8_t remote_index)
   sendRFMessage(&message);
 }
 
-void IthoCC1101::send2E10(uint8_t remote_index, IthoCommand command)
+bool IthoCC1101::send2E10(uint8_t remote_index, IthoCommand command)
 {
   // if (remote_index > MAX_NUM_OF_REMOTES - 1)
   //   return;
@@ -1165,7 +1166,11 @@ void IthoCC1101::send2E10(uint8_t remote_index, IthoCommand command)
 
   message.command = getRemoteCmd(ithoRF.device[remote_index].remType, command);
 
+  if (!message.command)
+    return false;
+
   sendRFMessage(&message);
+  return true;
 }
 
 void IthoCC1101::send10E0()
@@ -2401,7 +2406,7 @@ void IthoCC1101::handleLevel(IthoPacket *packetPtr)
     {
       packetPtr->command = IthoHigh;
     }
-    else if (checkIthoCommand(packetPtr, ithoMessageAwayCommandBytes))
+    else if (checkIthoCommand(packetPtr, ithoMessageAwayCommandBytes) || checkIthoCommand(packetPtr, ithoMessageAUTORFTAwayCommandBytes))
     {
       packetPtr->command = IthoAway;
     }

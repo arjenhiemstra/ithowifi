@@ -195,6 +195,7 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
     char pct_val_tpl[100]{};
     int pr_mode_val_tpl_ver = 0;
     const char *cmdKey = "vremotecmd";
+    std::string plOn, plOff; // payload_on/payload_off: what fan.turn_on/turn_off send to cmd_t
 
     if (deviceGroup == 0x07 && deviceID == 0x01) // HRU250-300
     {
@@ -243,7 +244,9 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
         {
             strlcpy(pct_val_tpl, "{{ (value | int / 2.55) | round | int }}", sizeof(pct_val_tpl));
             strlcpy(pct_cmd_tpl, "{{ (value | int * 2.55) | round | int }}", sizeof(pct_cmd_tpl));
-            componentJson["pl_off"] = "0"; // payload_off
+            componentJson["stat_t"] = statetopic; // state_topic: <base>/state is the PWM speed, 0 is off (#427)
+            plOn = midCmd;
+            plOff = "0";
         }
     }
     else
@@ -266,8 +269,11 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
     }
     else if (pr_mode_val_tpl_ver == 1)
     {
-        char cmdTplBuf[64];
-        snprintf(cmdTplBuf, sizeof(cmdTplBuf), "{\"%s\":\"{{value.lower()}}\"}", cmdKey);
+        // the timer labels map to timer1..3 like the version 0 template does (#433)
+        char cmdTplBuf[256];
+        snprintf(cmdTplBuf, sizeof(cmdTplBuf),
+                 "{\"%s\":\"{%%- if value == 'Timer 10min' %%}timer1{%%- elif value == 'Timer 20min' %%}timer2{%%- elif value == 'Timer 30min' %%}timer3{%%- else %%}{{value.lower()}}{%%- endif -%%}\"}",
+                 cmdKey);
         componentJson["pr_mode_cmd_tpl"] = cmdTplBuf; // preset_mode_command_template
 
         snprintf(pct_cmd_tpl, sizeof(pct_cmd_tpl),
@@ -283,7 +289,8 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
         // to subscript the int with the status-field name, producing a runtime template error
         // in HA on every state update.
         strlcpy(pct_val_tpl, "{{ value | int }}", sizeof(pct_val_tpl));
-        componentJson["pl_off"] = (std::string("{\"") + cmdKey + "\":\"" + lowCmd + "\"}").c_str(); // payload_off
+        plOn = std::string("{\"") + cmdKey + "\":\"" + midCmd + "\"}";
+        plOff = std::string("{\"") + cmdKey + "\":\"" + lowCmd + "\"}";
 
         const char *midLabel = (strcmp(midCmd, "auto") == 0) ? "Auto" : "Medium";
         const char *lowLabel = (strcmp(lowCmd, "auto") == 0) ? "Auto" : "Low";
@@ -295,6 +302,15 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
                  "{%%- else %%}%s"
                  "{%%- endif -%%}",
                  actualSpeedLabel.c_str(), midLabel, lowLabel);
+    }
+
+    if (!plOn.empty())
+    {
+        componentJson["pl_on"] = plOn;   // payload_on
+        componentJson["pl_off"] = plOff; // payload_off
+        // HA only accepts a state that equals pl_on or pl_off. Only PWM2I2C publishes <base>/state, the
+        // other fans keep the device stat_t (ithostatus, never '0') and stay on (#427)
+        componentJson["stat_val_tpl"] = "{% if value == '0' %}" + plOff + "{% else %}" + plOn + "{% endif %}"; // state_value_template
     }
 
     componentJson["pct_cmd_tpl"] = pct_cmd_tpl; // percentage_command_template
@@ -334,12 +350,13 @@ void addHADiscoveryFWUpdate(JsonObject obj, const char *name)
     // (computed on the device based on the running version), so beta users see
     // the latest beta and stable users see the latest stable. The device clamps
     // latest_for_channel to the installed version when nothing newer is available
-    // on the active channel, keeping HA's update entity quiet.
+    // on the active channel, keeping HA's update entity quiet. The field is
+    // only sent with fw_check on; without it the installed version is used (#427).
     //
     // in_progress / update_percentage come from the firmware's ota_progress
     // field (default -1 for firmware older than 3.1.5-beta1 that doesn't
     // emit it). Semantics: -1 idle, 0-100 active, 101 done, -2 error.
-    tmpstr = "{% set p = value_json['ota_progress'] | default(-1) | int %}{{ {'installed_version': value_json['add-on_fwversion'], 'latest_version': value_json['add-on_latest_for_channel'], 'title': 'Add-on Firmware', 'release_url': 'https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-' ~ value_json['add-on_latest_for_channel'], 'in_progress': (p >= 0 and p <= 100), 'update_percentage': (p if (p >= 0 and p <= 100) else None) } | to_json }}";
+    tmpstr = "{% set p = value_json['ota_progress'] | default(-1) | int %}{% set latest = value_json['add-on_latest_for_channel'] | default(value_json['add-on_fwversion']) %}{{ {'installed_version': value_json['add-on_fwversion'], 'latest_version': latest, 'title': 'Add-on Firmware', 'release_url': 'https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-' ~ latest, 'in_progress': (p >= 0 and p <= 100), 'update_percentage': (p if (p >= 0 and p <= 100) else None) } | to_json }}";
     componentJson["val_tpl"] = tmpstr;
 
     componentJson["cmd_t"] = cmdtopic;
@@ -359,6 +376,8 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
     char remotesinfotopic[140]{};
     snprintf(remotesinfotopic, sizeof(remotesinfotopic), "%s%s", mqttBaseTopic, "/remotesinfo");
 
+    // A missing value falls back to 'None': HA's MQTT sensor reads that payload as no value,
+    // while any other text fails a sensor with a unit or device class.
     for (JsonObject rfDevice : rfArray)
     {
         int idx = rfDevice["idx"] | -1;
@@ -387,7 +406,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             if (strcmp(sensor, "temp") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Temperature").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['temp'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['temp'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "°C";
                 componentJson["dev_cla"] = "temperature";
                 componentJson["stat_cla"] = "measurement";
@@ -395,7 +414,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "hum") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Humidity").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['hum'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['hum'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "%";
                 componentJson["dev_cla"] = "humidity";
                 componentJson["stat_cla"] = "measurement";
@@ -403,7 +422,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "dewpoint") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Dew Point").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['dewpoint'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['dewpoint'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "°C";
                 componentJson["dev_cla"] = "temperature";
                 componentJson["stat_cla"] = "measurement";
@@ -411,7 +430,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "co2") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " CO2").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['co2'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['co2'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "ppm";
                 componentJson["dev_cla"] = "carbon_dioxide";
                 componentJson["stat_cla"] = "measurement";
@@ -419,7 +438,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "battery") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " Battery").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['battery'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['battery'] | default('None') }}").c_str();
                 componentJson["unit_of_meas"] = "%";
                 componentJson["dev_cla"] = "battery";
                 componentJson["stat_cla"] = "measurement";
@@ -427,7 +446,7 @@ void addHADiscoveryRFSensors(JsonObject components, JsonObject compactJson, cons
             else if (strcmp(sensor, "pir") == 0)
             {
                 componentJson["name"] = (std::string(remoteName) + " PIR").c_str();
-                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['pir'] | default('unknown') }}").c_str();
+                componentJson["val_tpl"] = ("{{ value_json['" + std::string(remoteName) + "']['pir'] | default('None') }}").c_str();
                 componentJson["dev_cla"] = "motion";
             }
             else if (strcmp(sensor, "lastcmd") == 0)
