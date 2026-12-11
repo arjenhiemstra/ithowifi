@@ -1016,6 +1016,7 @@ static void handlePostManualControl(AsyncWebServerRequest *request, JsonVariant 
   sendSuccess(request, data);
 }
 
+#ifdef SIM_DEVICE
 // GET /api/v2/simulation
 static void handleGetSimulation(AsyncWebServerRequest *request)
 {
@@ -1143,6 +1144,7 @@ static void handlePostSimulation(AsyncWebServerRequest *request, JsonVariant &js
                                                           simulatedDevice.seed() != systemConfig.sim_seed));
   sendSuccess(request, data);
 }
+#endif // SIM_DEVICE
 
 // --- Route registration ---
 
@@ -1184,7 +1186,9 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/wpu/fault_settings/refresh", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/autotemp/rooms", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/autotemp/rooms/refresh", HTTP_OPTIONS, handleOptions);
+#ifdef SIM_DEVICE
   server.on("/api/v2/simulation", HTTP_OPTIONS, handleOptions);
+#endif
 
   // GET endpoints
   server.on("/api/v2/speed", HTTP_GET, handleGetSpeed);
@@ -1202,7 +1206,9 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/autotemp/rooms/refresh", HTTP_POST, handlePostAutotempRoomsRefresh);
   server.on("/api/v2/rfstatus", HTTP_GET, handleGetRFStatus);
   server.on("/api/v2/settings", HTTP_GET, handleGetSettings);
+#ifdef SIM_DEVICE
   server.on("/api/v2/simulation", HTTP_GET, handleGetSimulation);
+#endif
 
   // POST/PUT endpoints use query parameters from the JSON body
   // parsed in the onBody handler (avoids AsyncCallbackJsonWebHandler dependency)
@@ -1415,6 +1421,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
         }
       });
 
+#ifdef SIM_DEVICE
   server.on(
       "/api/v2/simulation", HTTP_POST,
       [](AsyncWebServerRequest *request) {},
@@ -1433,6 +1440,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
           handlePostSimulation(request, v);
         }
       });
+#endif
 
   // PUT endpoint
   server.on(

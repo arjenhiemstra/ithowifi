@@ -166,12 +166,14 @@ esp_err_t i2cMasterReadSlave(uint8_t addr, uint8_t *data_rd, size_t size)
 
 bool i2cSendBytes(const uint8_t *buf, size_t len, i2c_cmdref_t origin)
 {
+#ifdef SIM_DEVICE
   // Simulated Device Runtime: handle the frame in software, no bus/pin access.
   // i2cSendCmd/i2cMasterReadSlave (SHT30 sensor path) stay untouched on purpose.
   if (simulatedDevice.active())
   {
     return simulatedDevice.handleFrame(buf, len, millis());
   }
+#endif
 
   I2CBusLock lock;
   if (ithoInitResult == -2)
@@ -235,10 +237,12 @@ bool i2cSendCmd(uint8_t addr, const uint8_t *cmd, size_t len)
 
 size_t i2cSlaveReceive(uint8_t *i2c_receive_buf)
 {
+#ifdef SIM_DEVICE
   if (simulatedDevice.active())
   {
     return simulatedDevice.popResponse(i2c_receive_buf);
   }
+#endif
   I2CBusLock lock;
   // The sniffer interrupt's busy-wait through the reply can cost the slave receive a byte (#295).
   i2cSnifferPause();

@@ -17,6 +17,13 @@
 #include <cstddef>
 #include <cstdint>
 
+// SIM_ACTIVE() is false in builds without -D SIM_DEVICE (beta, release)
+#ifdef SIM_DEVICE
+#define SIM_ACTIVE() (simulatedDevice.active())
+#else
+#define SIM_ACTIVE() (false)
+#endif
+
 #include "SimProfiles.h"
 
 enum SimScenario : uint8_t

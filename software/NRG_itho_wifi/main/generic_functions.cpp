@@ -398,11 +398,13 @@ void getDeviceInfoJSON(JsonObject root)
   root["itho_rf_standalone"] = systemConfig.itho_rf_standalone;
   root["itho_control_interface"] = systemConfig.itho_control_interface;
   root["itho_rf_co2_remote_idx"] = systemConfig.itho_rf_co2_remote_idx;
+#ifdef SIM_DEVICE
   // key only present in simulation mode, so existing clients see no change
   if (simulatedDevice.active())
   {
     root["simulation"] = true;
   }
+#endif
   if (systemConfig.fw_check)
   {
     root["add-on_fwupdate_available"] = firmwareInfo.fw_update_available == 1 ? "true" : "false";

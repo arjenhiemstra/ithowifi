@@ -157,7 +157,7 @@ void initI2cFunctions()
         N_LOG("I2C: initial QueryCounters");
       }
 
-      if (systemConfig.i2c_safe_guard > 0 && currentIthoDeviceID() == 0x1B && !simulatedDevice.active())
+      if (systemConfig.i2c_safe_guard > 0 && currentIthoDeviceID() == 0x1B && !SIM_ACTIVE())
       {
         if (hardwareManager.i2c_sniffer_capable)
         {
@@ -195,7 +195,7 @@ void initI2cFunctions()
           E_LOG("I2C init: i2c safe guard needs supported itho device to work");
         }
       }
-      if (systemConfig.i2c_sniffer == 1 && !simulatedDevice.active())
+      if (systemConfig.i2c_sniffer == 1 && !SIM_ACTIVE())
       {
         if (!hardwareManager.i2c_sniffer_capable)
         {

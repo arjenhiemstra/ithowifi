@@ -85,6 +85,7 @@ void TaskSysControl(void *pvParameters)
 
   // config is loaded before this task starts (TaskConfigAndLog), so the
   // simulated device can take over the I2C transport before any device I/O
+#ifdef SIM_DEVICE
   if (systemConfig.sim_active == 1 && systemConfig.itho_rf_standalone != 1)
   {
     simulatedDevice.begin(systemConfig.sim_profile, systemConfig.sim_seed, systemConfig.sim_scenario, millis());
@@ -92,6 +93,7 @@ void TaskSysControl(void *pvParameters)
           simulatedDevice.profileName(), simulatedDevice.scenarioName(),
           static_cast<unsigned long>(simulatedDevice.seed()));
   }
+#endif
 
   init_vRemote();
 

@@ -1,3 +1,5 @@
+// Built only with -D SIM_DEVICE (dev and debug envs) and in the native tests
+#if defined(SIM_DEVICE) || defined(UNIT_TEST)
 #include "SimulatedDevice.h"
 
 #include <cmath>
@@ -610,3 +612,4 @@ bool SimulatedDevice::handleFrame(const uint8_t *buf, size_t len, uint32_t now_m
     // anything else (PWM init, CO2 init/value, ...): accept without reply
     return true;
 }
+#endif // SIM_DEVICE || UNIT_TEST
