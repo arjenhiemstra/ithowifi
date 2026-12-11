@@ -8,6 +8,7 @@
 #include "config/IthoRemote.h"
 #include "ithodevice/IthoDevice.h"
 #include "ithodevice/WpuFaultSettings.h"
+#include "ithodevice/AutotempRooms.h"
 
 #include <ESPAsyncWebServer.h>
 #include <new>
@@ -915,6 +916,51 @@ static void handleGetWpuFaultSettings(AsyncWebServerRequest *request)
   sendSuccess(request, data);
 }
 
+// GET /api/v2/autotemp/rooms
+// Returns the room configuration from the last read (no I2C traffic): which room uses which
+// valves on which distributor, and which valves are fitted. Start a read with
+// POST /api/v2/autotemp/rooms/refresh; "state" is "none" until the first read.
+static void handleGetAutotempRooms(AsyncWebServerRequest *request)
+{
+  if (!checkRestAuth(request))
+    return;
+  if (!isAutotempDevice())
+  {
+    sendFail(request, "connected device is not an Autotemp");
+    return;
+  }
+  JsonDocument data;
+  if (!getAutotempRoomsJSON(data.to<JsonObject>()))
+  {
+    sendError(request, "busy, try again");
+    return;
+  }
+  sendSuccess(request, data);
+}
+
+// POST /api/v2/autotemp/rooms/refresh (no body)
+// Reads the room configuration from the Autotemp again, in the background (about a second).
+// 202 + {"state":"reading"} when started, 409 when a read is already running.
+static void handlePostAutotempRoomsRefresh(AsyncWebServerRequest *request)
+{
+  if (!checkRestAuth(request))
+    return;
+  switch (autotempRoomsRefresh())
+  {
+  case AutotempRoomsStart::not_autotemp:
+    sendFail(request, "connected device is not an Autotemp");
+    return;
+  case AutotempRoomsStart::busy:
+    sendFail(request, "a read is already running", 409);
+    return;
+  case AutotempRoomsStart::started:
+    break;
+  }
+  JsonDocument data;
+  data["state"] = "reading";
+  sendSuccess(request, data, 202);
+}
+
 // POST /api/v2/wpu/fault_settings/refresh (no body)
 // Starts reading the fault settings from the heat pump in the background (a few seconds).
 // 202 + {"state":"reading"} when started, 409 when a read is already running.
@@ -1006,6 +1052,8 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/wpu/faults", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/wpu/fault_settings", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/wpu/fault_settings/refresh", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/autotemp/rooms", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/autotemp/rooms/refresh", HTTP_OPTIONS, handleOptions);
 
   // GET endpoints
   server.on("/api/v2/speed", HTTP_GET, handleGetSpeed);
@@ -1019,6 +1067,8 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/wpu/faults", HTTP_GET, handleGetWpuFaults);
   server.on("/api/v2/wpu/fault_settings", HTTP_GET, handleGetWpuFaultSettings);
   server.on("/api/v2/wpu/fault_settings/refresh", HTTP_POST, handlePostWpuFaultSettingsRefresh);
+  server.on("/api/v2/autotemp/rooms", HTTP_GET, handleGetAutotempRooms);
+  server.on("/api/v2/autotemp/rooms/refresh", HTTP_POST, handlePostAutotempRoomsRefresh);
   server.on("/api/v2/rfstatus", HTTP_GET, handleGetRFStatus);
   server.on("/api/v2/settings", HTTP_GET, handleGetSettings);
 

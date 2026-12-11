@@ -2,6 +2,7 @@
 #include "managers/SecureWebCommLite.h"
 #include "ithodevice/i2c_service.h"
 #include "ithodevice/WpuFaultSettings.h"
+#include "ithodevice/AutotempRooms.h"
 
 static std::unordered_map<uint32_t, std::string> g_wsBuffers;
 static SemaphoreHandle_t g_wsBuffersMutex = xSemaphoreCreateMutex();
@@ -918,6 +919,22 @@ void handle_ws_message(JsonObject root)
       remotes.updateRemoteTxPower(idx, root["tx_power"].as<uint8_t>());
     }
     saveRemotesflag = true;
+  }
+
+  // Autotemp "Rooms" page (read-only).
+  //   "open":    page opened -> send what we have; start a read if there is no data yet
+  //   "refresh": "Read from Autotemp" button -> start a new read
+  // The result is pushed as an "autotemprooms" message by AutotempRooms.cpp.
+  if (root["autotemp_rooms"].is<const char *>())
+  {
+    const char *action = root["autotemp_rooms"];
+    const bool refresh = strcmp(action, "refresh") == 0 ||
+                         (strcmp(action, "open") == 0 && autotempRoomsNeedRead());
+    if (refresh)
+      autotempRoomsRefresh(); // does nothing for another device type or while busy
+    JsonDocument doc;
+    if (getAutotempRoomsJSON(doc["autotemprooms"].to<JsonObject>()))
+      notifyClients(doc.as<JsonObject>());
   }
 
   // Heat pump fault settings page (read-only).

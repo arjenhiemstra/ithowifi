@@ -45,6 +45,8 @@ void jsonSystemstat()
   systemstat["uuid"] = uuid;
   // Shows the "Heat pump" menu item only when a heat pump (WPU) is connected
   systemstat["is_wpu"] = isWpuDevice();
+  // Shows the "Rooms" menu item only when an Autotemp is connected
+  systemstat["is_autotemp"] = isAutotempDevice();
 
   notifyClients(root.as<JsonObject>());
 }

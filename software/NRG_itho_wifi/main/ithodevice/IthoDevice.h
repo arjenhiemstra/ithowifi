@@ -172,6 +172,7 @@ uint8_t checksum(const uint8_t *buf, size_t buflen);
 // Heat pump (WPU) fault flags (0x4220), polled with the status
 extern bool updateMQTTwpuFaults;
 bool isWpuDevice();
+bool isAutotempDevice();
 bool wpuFaultsPollEnabled();
 void sendQueryWpuFaults();
 bool getWpuFaultsJSON(JsonObject root);
