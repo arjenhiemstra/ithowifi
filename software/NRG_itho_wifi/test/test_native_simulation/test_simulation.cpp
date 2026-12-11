@@ -33,7 +33,7 @@ static bool fw_checkI2cReply(const uint8_t *buf, size_t buflen, uint16_t opcode)
 // expected status label counts of the pinned profile firmware versions
 // (sentinel-255 lengths of itho_CVE1Bstatus24_27 / itho_HRU350status1_4 /
 // itho_DemandFlowstatus4_12 / itho_WPUstatus25 in main/ithodevice/devices/)
-static const uint8_t expectedFieldCount[] = {12, 30, 49, 123};
+static const uint8_t expectedFieldCount[] = {12, 30, 49, 123, 119};
 
 // ---------------------------------------------------------------------------
 // request frames exactly as the firmware sends them
@@ -119,7 +119,7 @@ void tearDown(void) {}
 
 void test_profile_table_sanity(void)
 {
-    TEST_ASSERT_EQUAL_UINT8(4, simProfileCount);
+    TEST_ASSERT_EQUAL_UINT8(5, simProfileCount);
     for (uint8_t i = 0; i < simProfileCount; i++)
     {
         const SimProfile &prof = simProfiles[i];
@@ -397,6 +397,39 @@ void test_scenario_name_lookup(void)
     TEST_ASSERT_EQUAL(-1, SimulatedDevice::profileIndexFromName("bogus"));
 }
 
+void test_4220_and_4030_replies(void)
+{
+    // heat pump: fault flags and fault settings
+    SimulatedDevice wpu;
+    wpu.begin(3, 1234, SIM_SCENARIO_FAULT, 1000);
+    const uint8_t q4220[] = {0x82, 0x80, 0x42, 0x20, 0x04, 0x00, 0x00};
+    uint8_t rx[512]{};
+    size_t len = simQuery(wpu, q4220, sizeof(q4220), rx, 2000);
+    TEST_ASSERT_EQUAL_UINT32(6 + 16 + 1, (uint32_t)len);
+    TEST_ASSERT_EQUAL_UINT8(16, rx[5]);
+    TEST_ASSERT_TRUE(rx[6 + 8 + 2] & 0x01);  // active code 16
+    TEST_ASSERT_TRUE(rx[6 + 3] & 0x10);      // reported code 28
+    const uint8_t q4030[] = {0x82, 0x80, 0x40, 0x30, 0x04, 0x04, 0x00, 0x00, 0x29, 0x03, 0x00}; // bank 0, index 41, 3
+    len = simQuery(wpu, q4030, sizeof(q4030), rx, 2000);
+    TEST_ASSERT_EQUAL_UINT32(6 + 3 + 8 * 2 + 1, (uint32_t)len); // 43 records: index 41 and 42 only
+    TEST_ASSERT_EQUAL_UINT8(0x29, rx[8]);
+    const uint8_t q4030past[] = {0x82, 0x80, 0x40, 0x30, 0x04, 0x04, 0x00, 0x00, 0x2B, 0x03, 0x00};
+    TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)simQuery(wpu, q4030past, sizeof(q4030past), rx, 2000));
+
+    // Autotemp: rooms and fitted valves
+    SimulatedDevice at;
+    at.begin(4, 1234, SIM_SCENARIO_NORMAL, 1000);
+    TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)simQuery(at, q4220, sizeof(q4220), rx, 2000));
+    const uint8_t qRooms[] = {0x82, 0x80, 0x40, 0x30, 0x04, 0x04, 0x00, 0x00, 0x00, 0x0C, 0x00};
+    len = simQuery(at, qRooms, sizeof(qRooms), rx, 2000);
+    TEST_ASSERT_EQUAL_UINT32(6 + 3 + 6 * 12 + 1, (uint32_t)len);
+    TEST_ASSERT_EQUAL_UINT8(0x03, rx[6 + 3 + 1]); // room A valves 1 and 2 on the master
+    const uint8_t qFitted[] = {0x82, 0x80, 0x40, 0x30, 0x04, 0x04, 0x01, 0x00, 0x00, 0x03, 0x00};
+    len = simQuery(at, qFitted, sizeof(qFitted), rx, 2000);
+    TEST_ASSERT_EQUAL_UINT32(6 + 9 + 1, (uint32_t)len);
+    TEST_ASSERT_EQUAL_UINT8(0xFF, rx[6 + 3 + 1]);
+}
+
 void test_inactive_passthrough(void)
 {
     SimulatedDevice dev;
@@ -413,6 +446,7 @@ int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_profile_table_sanity);
+    RUN_TEST(test_4220_and_4030_replies);
     RUN_TEST(test_devicetype_reply);
     RUN_TEST(test_statusformat_and_status_consistency);
     RUN_TEST(test_cve_status_realistic_values);

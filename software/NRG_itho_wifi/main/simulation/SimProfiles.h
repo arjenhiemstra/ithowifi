@@ -147,12 +147,44 @@ inline const SimField simFieldsWPU[] = {
     {35, 0x00, 3, 0, 0, SIM_ROLE_STATIC},        // Status
 };
 
+// --- Autotemp (0x0F) fw 12: 119 fields (itho_AutoTempstatus6_12). Positions 0-2 Mode, Condition,
+//     Particulars; 4 Error; room n: temp at 6 + (n-1)*4, then setpoint, power %, power kW.
+inline const SimField simFieldsAutotemp[] = {
+    {0, 0x00, 1, 0, 0, SIM_ROLE_STATIC},        // Mode
+    {1, 0x00, 2, 0, 0, SIM_ROLE_STATIC},        // Condition
+    {2, 0x00, 0, 0, 0, SIM_ROLE_STATIC},        // Particulars
+    {4, 0x00, 0, 0, 0, SIM_ROLE_ERROR},         // Error
+    {6, 0x92, 2050, 60, 3600, SIM_ROLE_DRIFT},  // Room 1 temp
+    {7, 0x92, 2100, 0, 0, SIM_ROLE_STATIC},     // Room 1 setp
+    {8, 0x00, 35, 0, 0, SIM_ROLE_STATIC},       // Room 1 power %
+    {10, 0x92, 1980, 50, 2700, SIM_ROLE_DRIFT}, // Room 2 temp
+    {11, 0x92, 2000, 0, 0, SIM_ROLE_STATIC},    // Room 2 setp
+    {12, 0x00, 20, 0, 0, SIM_ROLE_STATIC},      // Room 2 power %
+    {14, 0x92, 2120, 40, 4200, SIM_ROLE_DRIFT}, // Room 3 temp
+    {15, 0x92, 2150, 0, 0, SIM_ROLE_STATIC},    // Room 3 setp
+    {16, 0x00, 50, 0, 0, SIM_ROLE_STATIC},      // Room 3 power %
+    {18, 0x92, 1850, 30, 3000, SIM_ROLE_DRIFT}, // Room 4 temp
+    {19, 0x92, 1900, 0, 0, SIM_ROLE_STATIC},    // Room 4 setp
+    {20, 0x00, 10, 0, 0, SIM_ROLE_STATIC},      // Room 4 power %
+    {22, 0x92, 2010, 30, 3300, SIM_ROLE_DRIFT}, // Room 5 temp
+    {23, 0x92, 2000, 0, 0, SIM_ROLE_STATIC},    // Room 5 setp
+    {26, 0x92, 2200, 30, 3900, SIM_ROLE_DRIFT}, // Room 6 temp
+    {27, 0x92, 2200, 0, 0, SIM_ROLE_STATIC},    // Room 6 setp
+    {30, 0x92, 1700, 30, 3100, SIM_ROLE_DRIFT}, // Room 7 temp
+    {31, 0x92, 1800, 0, 0, SIM_ROLE_STATIC},    // Room 7 setp
+    {34, 0x92, 2050, 30, 3500, SIM_ROLE_DRIFT}, // Room 8 temp
+    {35, 0x92, 2100, 0, 0, SIM_ROLE_STATIC},    // Room 8 setp
+    {38, 0x92, 2050, 30, 3700, SIM_ROLE_DRIFT}, // Room 9 temp
+    {39, 0x92, 2100, 0, 0, SIM_ROLE_STATIC},    // Room 9 setp
+};
+
 inline const SimProfile simProfiles[] = {
     // dg,  id,   hw,   fw,  name,           fields, defDT, overrides,            count,                                              31DA, 31D9, cnt, cntN, daHX
     {0x00, 0x1B, 0x39, 27, "CVE-Silent", 12, 0x00, simFieldsCVE1B, sizeof(simFieldsCVE1B) / sizeof(simFieldsCVE1B[0]), true, true, false, 0, false},
     {0x00, 0x2B, 0x1B, 4, "HRU 350", 30, 0x00, simFieldsHRU350, sizeof(simFieldsHRU350) / sizeof(simFieldsHRU350[0]), true, true, false, 0, true},
     {0x00, 0x0B, 0x15, 12, "DemandFlow", 49, 0x00, simFieldsDemandFlow, sizeof(simFieldsDemandFlow) / sizeof(simFieldsDemandFlow[0]), false, true, false, 0, false},
     {0x00, 0x0D, 0x11, 25, "Heatpump", 123, 0x00, simFieldsWPU, sizeof(simFieldsWPU) / sizeof(simFieldsWPU[0]), false, false, true, 26, false},
+    {0x00, 0x0F, 0x02, 12, "AutoTemp", 119, 0x10, simFieldsAutotemp, sizeof(simFieldsAutotemp) / sizeof(simFieldsAutotemp[0]), false, false, false, 0, false},
 };
 
 inline const uint8_t simProfileCount = sizeof(simProfiles) / sizeof(simProfiles[0]);

@@ -82,6 +82,8 @@ private:
     void render31D9();
     void renderCounters();
     void renderQuery2410(uint8_t index);
+    void render4220();
+    void render4030(const uint8_t *req, size_t len);
     void renderSetAck2410(const uint8_t *req, size_t len);
 
     void handleRemoteCmd(const uint8_t *buf, size_t len, uint32_t now_ms);

@@ -1341,12 +1341,12 @@
             "description": "Enable/disable device simulation (reboot required)"
           },
           "profile": {
-            "description": "Device profile, by index (0-3) or name",
+            "description": "Device profile, by index (0-4) or name",
             "oneOf": [
               {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 3
+                "maximum": 4
               },
               {
                 "type": "string",
@@ -1354,7 +1354,8 @@
                   "CVE-Silent",
                   "HRU 350",
                   "DemandFlow",
-                  "Heatpump"
+                  "Heatpump",
+                  "AutoTemp"
                 ]
               }
             ]

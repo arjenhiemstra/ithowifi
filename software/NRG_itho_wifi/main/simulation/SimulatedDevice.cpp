@@ -467,6 +467,107 @@ void SimulatedDevice::renderQuery2410(uint8_t index)
     endResponse(20);
 }
 
+// Heat pump fault flags (i2csvc::faultFlags): 8 bytes reported, 8 bytes active, bit i of byte j = code 8j+i.
+// Code 28 (frost) is always in the reported history; the fault scenario adds active code 16.
+void SimulatedDevice::render4220()
+{
+    uint8_t *p = beginResponse(0x42, 0x20, 16);
+    std::memset(p, 0, 16);
+    p[28 / 8] |= 1 << (28 % 8);
+    if (scenario_ == SIM_SCENARIO_FAULT)
+        p[8 + 16 / 8] |= 1 << (16 % 8);
+    endResponse(16);
+}
+
+namespace
+{
+    // Autotemp room configuration, bank 0: per room the valve masks of the master, sub 1 and sub 2
+    // distributor. Rooms F and E share valve 6, room G uses valve 9 which is not fitted, room H is
+    // empty between used rooms: the three warnings the Rooms page knows.
+    const uint16_t simAutotempRooms[12][3] = {
+        {0x0003, 0, 0}, {0x0004, 0, 0}, {0x0018, 0, 0}, {0, 0x0001, 0}, {0x0020, 0, 0}, {0x0020, 0, 0},
+        {0x0100, 0, 0}, {0, 0, 0}, {0x0040, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+    const uint16_t simAutotempFitted[3] = {0x00FF, 0x000F, 0x0000}; // bank 1: valves fitted per distributor
+    constexpr uint8_t SIM_WPU_FAULT_SETTINGS = 43;                  // list version 25
+}
+
+void SimulatedDevice::render4030(const uint8_t *req, size_t len)
+{
+    (void)len;
+    const uint8_t bank = req[6];
+    const uint16_t index = (static_cast<uint16_t>(req[7]) << 8) | req[8];
+    const uint8_t count = req[9];
+    if (profile_->id == 0x0D && bank == 0)
+    {
+        // fault settings, 8-byte records (i2csvc::decodeWpuFaultSettings); nothing past the last record
+        if (index >= SIM_WPU_FAULT_SETTINGS)
+            return;
+        uint8_t n = count;
+        if (index + n > SIM_WPU_FAULT_SETTINGS)
+            n = SIM_WPU_FAULT_SETTINGS - index;
+        if (n > 3)
+            n = 3;
+        uint8_t *p = beginResponse(0x40, 0x30, 3 + 8 * n);
+        p[0] = bank;
+        p[1] = index >> 8;
+        p[2] = index & 0xFF;
+        for (uint8_t r = 0; r < n; r++)
+        {
+            const uint8_t i = index + r;
+            uint8_t *rec = &p[3 + 8 * r];
+            rec[0] = (i % 9) + 1;                   // priority
+            const uint16_t ft = 60 * ((i % 5) + 1); // fault time
+            rec[1] = ft >> 8;
+            rec[2] = ft & 0xFF;
+            const uint16_t rt = 300 + 60 * (i % 4); // retry time
+            rec[3] = rt >> 8;
+            rec[4] = rt & 0xFF;
+            rec[5] = i % 4;                              // retries
+            rec[6] = i % 5;                              // report type
+            rec[7] = (i % 8) ? (1 << (i % 8)) : 0;       // blocked functions
+        }
+        endResponse(3 + 8 * n);
+        return;
+    }
+    if (profile_->id == 0x0F)
+    {
+        if (bank == 0)
+        {
+            // room configuration, 6-byte records, 12 rooms
+            if (index >= 12)
+                return;
+            uint8_t n = count;
+            if (index + n > 12)
+                n = 12 - index;
+            uint8_t *p = beginResponse(0x40, 0x30, 3 + 6 * n);
+            p[0] = 0;
+            p[1] = index >> 8;
+            p[2] = index & 0xFF;
+            for (uint8_t r = 0; r < n; r++)
+                for (uint8_t d = 0; d < 3; d++)
+                {
+                    const uint16_t m = simAutotempRooms[index + r][d];
+                    p[3 + 6 * r + 2 * d] = m >> 8;
+                    p[3 + 6 * r + 2 * d + 1] = m & 0xFF;
+                }
+            endResponse(3 + 6 * n);
+        }
+        else if (bank == 1)
+        {
+            uint8_t *p = beginResponse(0x40, 0x30, 3 + 6);
+            p[0] = 1;
+            p[1] = 0;
+            p[2] = 0;
+            for (uint8_t d = 0; d < 3; d++)
+            {
+                p[3 + 2 * d] = simAutotempFitted[d] >> 8;
+                p[3 + 2 * d + 1] = simAutotempFitted[d] & 0xFF;
+            }
+            endResponse(9);
+        }
+    }
+}
+
 void SimulatedDevice::renderSetAck2410(const uint8_t *req, size_t len)
 {
     // setSetting2410() confirms the write by comparing request bytes 6-9 and 23
@@ -571,6 +672,15 @@ bool SimulatedDevice::handleFrame(const uint8_t *buf, size_t len, uint32_t now_m
         case 0x4210:
             if (profile_->hasCounters)
                 renderCounters();
+            break;
+        case 0x4220:
+            if (profile_->id == 0x0D)
+                render4220();
+            break;
+        case 0x4030:
+            // read request: type 04, data [bank][index hi][index lo][count]
+            if (len >= 11 && buf[4] == 0x04)
+                render4030(buf, len);
             break;
         case 0x2410:
             if (len >= 26 && buf[4] == 0x04)
