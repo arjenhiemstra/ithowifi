@@ -269,8 +269,11 @@ void addHADiscoveryFan(JsonObject obj, const char *name)
     }
     else if (pr_mode_val_tpl_ver == 1)
     {
-        char cmdTplBuf[64];
-        snprintf(cmdTplBuf, sizeof(cmdTplBuf), "{\"%s\":\"{{value.lower()}}\"}", cmdKey);
+        // the timer labels map to timer1..3 like the version 0 template does (#433)
+        char cmdTplBuf[256];
+        snprintf(cmdTplBuf, sizeof(cmdTplBuf),
+                 "{\"%s\":\"{%%- if value == 'Timer 10min' %%}timer1{%%- elif value == 'Timer 20min' %%}timer2{%%- elif value == 'Timer 30min' %%}timer3{%%- else %%}{{value.lower()}}{%%- endif -%%}\"}",
+                 cmdKey);
         componentJson["pr_mode_cmd_tpl"] = cmdTplBuf; // preset_mode_command_template
 
         snprintf(pct_cmd_tpl, sizeof(pct_cmd_tpl),
