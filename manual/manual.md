@@ -361,13 +361,13 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 
 **What the add-on reads out (among others):** mode, condition and error code, and per room (up to 12 rooms) the measured temperature, the setpoint and the delivered power (% and kW), plus the valve positions per manifold/zone.
 
-**Rooms page:** when an AutoTemp is connected, the menu shows an extra item **Rooms** (hidden for all other devices). It shows which room (thermostat A to L) controls which valves on which distributor (master, sub 1, sub 2), with the live temperature, setpoint, power and valve values next to it:
+**System overview (landing page):** when an AutoTemp is connected, the landing page of the web interface shows a drawing of the installation instead of the fan controls: the heat source with flow and return, one manifold per distributor (master, sub 1, sub 2) with its 12 valves, and a card per room (thermostat A to L) with the live temperature, setpoint and power.
 
-- one card per room, with its valves;
-- one row per distributor with its 12 valves: not fitted, fitted but not linked to a thermostat (marked **X**: the AutoTemp controls this valve itself, for example a bathroom), or the letter of the room it belongs to;
-- warnings when the configuration looks wrong: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them.
+- a valve is grey when not fitted, dashed with an **X** when fitted but not linked to a thermostat (the AutoTemp controls this valve itself, for example a bathroom), or coloured with the letter of its room; the number in the valve is the live valve value;
+- warnings are marked in the drawing and listed above it: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them;
+- the dot on a room card shows how long ago its thermostat was heard.
 
-The configuration is read from the AutoTemp only when you open the page for the first time since the add-on started, or when you press **Read from Autotemp**; never in the background. The page only reads: nothing is changed on the AutoTemp. The same data is available via `GET /api/v2/autotemp/rooms`, and **Download JSON** saves a copy.
+The configuration is read from the AutoTemp only when the page is opened for the first time since the add-on started, or when you press **Read from Autotemp**; never in the background. The page only reads: nothing is changed on the AutoTemp. The same data is available via `GET /api/v2/autotemp/rooms`, and **Download JSON** saves a copy.
 
 ### WPU (heat pump)
 

@@ -5,7 +5,7 @@
   <p>
     <span id="atStatus"></span>
     &nbsp;<button id="atRefresh" type="button" class="pure-button" style="font-size:85%;">Read from Autotemp</button>
-    &nbsp;<a href="#" id="atToRooms" style="font-size:90%;">Rooms page</a>
+    &nbsp;<button id="atDownload" type="button" class="pure-button" style="font-size:85%;" disabled>Download JSON</button>
   </p>
   <p id="atNotAt" class="hidden" style="color:#a00;"></p>
   <div id="atContent">
@@ -19,10 +19,15 @@
     $id('atRefresh').disabled = true;
     websock_send('{"autotemp_rooms":"refresh"}');
   });
-  $id('atToRooms').addEventListener('click', function (e) {
-    e.preventDefault();
-    var m = $id('autotempmenu');
-    if (m) m.click(); else location.hash = '#rooms';
+  $id('atDownload').addEventListener('click', function () {
+    if (!atData) return;
+    var blob = new Blob([JSON.stringify(atData, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'autotemp-rooms.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
   function atPoll() {
     if (!$id('atdash')) { clearInterval(atTimer); return; }

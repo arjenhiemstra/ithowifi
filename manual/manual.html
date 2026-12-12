@@ -419,6 +419,7 @@ Werkt dit niet (bijv. op Android)? Ga dan naar <a href="http://192.168.4.1">http
 <p><strong>Modellen:</strong> AutoTemp en AutoTemp Basic.</p>
 <p><strong>Aansturing:</strong> via de I2C-verbinding. AutoTemp is een zoneregeling (per kamer), bijvoorbeeld voor vloerverwarming; bediening en uitlezing via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig, maar kan in de toekomst worden gebruikt om Spider-thermostaten te bedienen (waarschijnlijk vanaf firmware 3.3.0).</p>
 <p><strong>Wat de add-on uitleest (o.a.):</strong> modus, conditie en foutcode, en per ruimte (tot 12 kamers) de gemeten temperatuur, het setpoint en het afgegeven vermogen (% en kW), plus de klepstanden per verdeler/zone.</p>
+<p><strong>Systeemoverzicht (startpagina):</strong> met een AutoTemp toont de startpagina van de webinterface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met de 12 kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen. Een klep is grijs als hij niet aanwezig is, gestreept met een <strong>X</strong> als hij aanwezig is maar niet aan een thermostaat gekoppeld (de AutoTemp regelt deze klep zelf, bijvoorbeeld een badkamer), of gekleurd met de letter van de kamer; het getal in de klep is de actuele klepwaarde. Afwijkingen in de configuratie (een klep in twee kamers, een kamer met een klep die niet aanwezig is, een lege kamer tussen gebruikte kamers) worden in de tekening gemarkeerd en erboven vermeld. De configuratie wordt alleen gelezen bij het openen van de pagina of met <strong>Read from Autotemp</strong>, nooit op de achtergrond; er wordt niets op de AutoTemp gewijzigd. Dezelfde gegevens zijn beschikbaar via <code>GET /api/v2/autotemp/rooms</code>.</p>
 <h3 id="nl-wpu-warmtepomp">WPU (warmtepomp)</h3>
 <p>De WPU is een warmtepomp (in de firmware aangeduid als <em>Heatpump</em>), geen ventilatie-apparaat. Het heeft veruit de uitgebreidste set uitleesbare waarden.</p>
 <p><strong>Aansturing:</strong> via de I2C-verbinding; uitlezing en instellingen via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig, maar kan in de toekomst worden gebruikt om Spider-thermostaten te bedienen (waarschijnlijk vanaf firmware 3.3.0).</p>
@@ -772,6 +773,9 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <li><code>POST /api/v2/command</code>: send a command (for example a ventilation level)</li>
 <li><code>POST /api/v2/vremote</code> and <code>POST /api/v2/rfremote/command</code>, <code>/co2</code>, <code>/demand</code>, <code>/config</code>: virtual and RF remote commands</li>
 <li><code>POST /api/v2/wpu/outside_temp</code> and <code>/api/v2/wpu/manual_control</code>: WPU-specific</li>
+<li><code>GET /api/v2/wpu/faults</code>: WPU active and reported faults with texts (also on MQTT <code>&lt;base&gt;/wpufaults</code> and as Home Assistant entities &quot;Fault&quot; and &quot;Current fault&quot;)</li>
+<li><code>GET /api/v2/wpu/fault_settings</code> and <code>POST /api/v2/wpu/fault_settings/refresh</code>: WPU fault settings (read-only), see <a href="#en-wpu-heat-pump">WPU (heat pump)</a></li>
+<li><code>GET /api/v2/autotemp/rooms</code> and <code>POST /api/v2/autotemp/rooms/refresh</code>: Autotemp room configuration (read-only), see <a href="#en-autotemp">AutoTemp</a></li>
 </ul>
 </li>
 <li><p><strong>Legacy API (v1)</strong>: a simple read-only API in query style via <code>/api.html</code>, for example:</p>
@@ -930,6 +934,13 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <p><strong>Models:</strong> AutoTemp and AutoTemp Basic.</p>
 <p><strong>Control:</strong> via the I2C connection. AutoTemp is a zone control system (per room), for example for underfloor heating; control and read-out via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed, but can be used in the future to control Spider thermostats (probably from firmware 3.3.0).</p>
 <p><strong>What the add-on reads out (among others):</strong> mode, condition and error code, and per room (up to 12 rooms) the measured temperature, the setpoint and the delivered power (% and kW), plus the valve positions per manifold/zone.</p>
+<p><strong>System overview (landing page):</strong> when an AutoTemp is connected, the landing page of the web interface shows a drawing of the installation instead of the fan controls: the heat source with flow and return, one manifold per distributor (master, sub 1, sub 2) with its 12 valves, and a card per room (thermostat A to L) with the live temperature, setpoint and power.</p>
+<ul>
+<li>a valve is grey when not fitted, dashed with an <strong>X</strong> when fitted but not linked to a thermostat (the AutoTemp controls this valve itself, for example a bathroom), or coloured with the letter of its room; the number in the valve is the live valve value;</li>
+<li>warnings are marked in the drawing and listed above it: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them;</li>
+<li>the dot on a room card shows how long ago its thermostat was heard.</li>
+</ul>
+<p>The configuration is read from the AutoTemp only when the page is opened for the first time since the add-on started, or when you press <strong>Read from Autotemp</strong>; never in the background. The page only reads: nothing is changed on the AutoTemp. The same data is available via <code>GET /api/v2/autotemp/rooms</code>, and <strong>Download JSON</strong> saves a copy.</p>
 <h3 id="en-wpu-heat-pump">WPU (heat pump)</h3>
 <p>The WPU is a heat pump (referred to in the firmware as <em>Heatpump</em>), not a ventilation device. It has by far the most extensive set of readable values.</p>
 <p><strong>Control:</strong> via the I2C connection; read-out and settings via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed, but can be used in the future to control Spider thermostats (probably from firmware 3.3.0).</p>
@@ -937,6 +948,12 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <blockquote>
 <p>The error bytes are shown as raw values; a translation table to descriptions is not included in the add-on. Consult the Itho documentation for their meaning.</p>
 </blockquote>
+<p><strong>Heat pump page:</strong> when a WPU is connected, the menu shows an extra item <strong>Heat pump</strong> (hidden for all other devices). It shows:</p>
+<ul>
+<li>the <strong>current faults</strong> (active, and reported earlier but no longer active), with texts;</li>
+<li>the <strong>fault settings</strong>: for every fault the heat pump stores how it reacts to it: priority (which fault is shown when several are active), fault time (how long the fault must be present), retry time, number of retries, how it is reported (thermostat, fault relay, unlimited retry) and which functions are blocked while the fault is active (CH, boiler, free cooling, deaeration, DHW element, air regeneration, compressor, element).</li>
+</ul>
+<p>The fault settings are read from the heat pump only when you open the page for the first time since the add-on started, or when you press <strong>Read from heat pump</strong>; never in the background. Reading takes a few seconds. The page only reads: nothing is changed on the heat pump. The fault time and retry time are in seconds. The same data is available via <code>GET /api/v2/wpu/fault_settings</code>, and <strong>Download JSON</strong> saves a copy.</p>
 <h3 id="en-other-recognized-devices">Other recognized devices</h3>
 <p>The add-on also recognizes various other Itho devices by name (such as Air curtain, LoadBoiler, GGBB, CO2 relay, OLB, RF+, Extended (Plus), AreaFlow and RF_CO2). For these, the add-on shows basic information, but (as yet) no extensive settings or status list.</p>
 <hr>

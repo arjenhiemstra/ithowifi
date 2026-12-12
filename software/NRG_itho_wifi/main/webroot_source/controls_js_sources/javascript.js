@@ -754,7 +754,7 @@ const messageHandlers = {
     else {
       if (st) buildHtmlStatusTable(st, x);
       // Autotemp "Rooms" page shows the live room and valve values
-      if (typeof atShowStatus === 'function' && ($id('atRooms') || $id('atDraw'))) atShowStatus(x);
+      if (typeof atShowStatus === 'function' && $id('atDraw')) atShowStatus(x);
     }
     // Wizard: detect CO2 sensor for CVE-Silent
     if (wizardActive && wizardDevType === 'CVE-Silent') {
@@ -911,8 +911,6 @@ const messageHandlers = {
     var wpum = $id('wpumenu');
     if (wpum && 'is_wpu' in x) wpum.classList.toggle('hidden', !x.is_wpu);
     // "Rooms" menu item: only when the firmware reports an Autotemp
-    var atm = $id('autotempmenu');
-    if (atm && 'is_autotemp' in x) atm.classList.toggle('hidden', !x.is_autotemp);
     if ('sensor_temp' in x) {
       var stEl = $id('sensor_temp');
       if (stEl) stEl.innerHTML = `Temperature: ${round(x.sensor_temp, 1)}&#8451;`;
@@ -2244,7 +2242,6 @@ function update_page(page) {
   if (page == 'remotes') { main.insertAdjacentHTML('beforeend', html_remotessetup); }
   if (page == 'rfstatus') { main.insertAdjacentHTML('beforeend', html_rfstatus); }
   if (page == 'wpu') { main.insertAdjacentHTML('beforeend', html_wpu); main.style.maxWidth = '1200px'; }
-  if (page == 'rooms') { main.insertAdjacentHTML('beforeend', html_autotemp); main.style.maxWidth = '1200px'; }
   if (page == 'vremotes') { main.insertAdjacentHTML('beforeend', html_vremotessetup); }
   if (page == 'mqtt') { main.insertAdjacentHTML('beforeend', html_mqttsetup); }
   if (page == 'api') { main.insertAdjacentHTML('beforeend', html_api); }
@@ -2457,7 +2454,7 @@ function updateFanMode(fanInfo, timerSec) {
 }
 
 
-// ---- Autotemp rooms and system overview: shared by the Rooms page and the Autotemp landing page ----
+// ---- Autotemp system overview (landing page): room configuration from the add-on, live values from the status ----
 var atData = null;
 var atStatusData = null;
 var atColors = ['#9ecae1', '#fdae6b', '#a1d99b', '#fc9fb5', '#bcbddc', '#fdd0a2',
@@ -2631,94 +2628,6 @@ function atDrawSvg() {
 
 function atRender() {
   atDrawSvg();
-  var box = $id('atRooms');
-  var tbl = $id('atDist');
-  if (!box || !tbl || !atData || !atData.rooms) return;
-  var dname = {};
-  (atData.distributors || []).forEach(function (d) { dname[d.n] = d.name; });
-
-  box.innerHTML = '';
-  atData.rooms.forEach(function (r) {
-    var div = document.createElement('div');
-    div.className = 'at-room';
-    div.style.borderLeft = '8px solid ' + atColor(r.letter);
-    var h = document.createElement('h3');
-    h.textContent = 'Room ' + r.letter;
-    div.appendChild(h);
-    var t = document.createElement('table');
-    var p = 'Room ' + r.n + ' ';
-    var rows = [
-      ['Temperature', atFmt(atVal([p + 'temp']), ' °C')],
-      ['Setpoint', atFmt(atVal([p + 'setp']), ' °C')],
-      ['Power', atFmt(atVal([p + 'power %', p + 'power perc']), ' %') + ' · ' + atFmt(atVal([p + 'power kW kW', p + 'power kw']), ' kW')]
-    ];
-    var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
-    if (comm !== undefined)
-      rows.push(['Communication', comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok', 'at-' + (comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok'),
-        'last message from the thermostat ' + comm + ' s ago']);
-    var byDist = {};
-    r.valves.forEach(function (v) { (byDist[v.distributor] = byDist[v.distributor] || []).push(v.valve); });
-    Object.keys(byDist).forEach(function (d) { rows.push(['Valves ' + (dname[d] || d), byDist[d].join(', ')]); });
-    rows.forEach(function (row) {
-      var tr = t.insertRow();
-      tr.insertCell().textContent = row[0];
-      var c = tr.insertCell();
-      c.textContent = row[1];
-      if (row[2]) c.className = row[2];
-      if (row[3]) c.title = row[3];
-    });
-    div.appendChild(t);
-    box.appendChild(div);
-  });
-
-  tbl.innerHTML = '';
-  var head = tbl.createTHead().insertRow();
-  var th = document.createElement('th');
-  th.textContent = 'Distributor';
-  head.appendChild(th);
-  for (var v = 1; v <= 12; v++) {
-    th = document.createElement('th');
-    th.textContent = v;
-    head.appendChild(th);
-  }
-  var body = tbl.createTBody();
-  (atData.distributors || []).forEach(function (d) {
-    var tr = body.insertRow();
-    var c0 = tr.insertCell();
-    c0.textContent = d.n + ' (' + d.name + ')';
-    c0.style.textAlign = 'left';
-    d.valves.forEach(function (v) {
-      var c = tr.insertCell();
-      c.className = 'at-cell';
-      var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
-      var label, title;
-      if (!v.fitted && !v.rooms.length) {
-        c.style.background = '#eee';
-        c.style.color = '#999';
-        c.textContent = '–';
-        c.title = 'not fitted';
-        return;
-      }
-      if (v.rooms.length) {
-        label = v.rooms.join('+');
-        c.style.background = atColor(v.rooms[0]);
-        title = 'room ' + v.rooms.join(' and ') + (v.fitted ? '' : ' (valve not fitted)');
-      } else {
-        label = 'X';
-        c.style.border = '1px dashed #888';
-        title = 'fitted, not linked to a thermostat: the Autotemp controls this valve itself (for example a bathroom)';
-      }
-      c.title = title + (live !== undefined ? ', valve value ' + live : '');
-      var b = document.createElement('b');
-      b.textContent = label;
-      c.appendChild(b);
-      if (live !== undefined) {
-        var s = document.createElement('small');
-        s.textContent = live;
-        c.appendChild(s);
-      }
-    });
-  });
 }
 
 
