@@ -22,7 +22,16 @@ ALLOW_REBOOT = os.environ.get("ITHO_ALLOW_REBOOT", "") == "1"
 
 pytestmark = pytest.mark.skipif(not DEVICE_IP, reason="ITHO_DEVICE not set")
 
-PROFILES = ["CVE-Silent", "HRU 350", "DemandFlow", "Heatpump"]
+
+@pytest.fixture(autouse=True, scope="module")
+def _needs_simulation_build():
+    """The endpoint only exists in builds with SIM_DEVICE (dev and debug), not in beta and release."""
+    if not DEVICE_IP:
+        return
+    if requests.get(f"{REST_URL}/simulation", timeout=10).status_code == 404:
+        pytest.skip("firmware built without SIM_DEVICE")
+
+PROFILES = ["CVE-Silent", "HRU 350", "DemandFlow", "Heatpump", "AutoTemp"]
 SCENARIOS = ["normal", "boost", "fault", "humidity_spike", "co2_rise"]
 
 
