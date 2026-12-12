@@ -358,6 +358,8 @@ QualityFlow en DemandFlow zijn hetzelfde product: QualityFlow is de combinatie m
 
 **Wat de add-on uitleest (o.a.):** modus, conditie en foutcode, en per ruimte (tot 12 kamers) de gemeten temperatuur, het setpoint en het afgegeven vermogen (% en kW), plus de klepstanden per verdeler/zone.
 
+**Systeemoverzicht (startpagina):** met een AutoTemp toont de startpagina van de webinterface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met de 12 kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen. Een klep is grijs als hij niet aanwezig is, gestreept met een **X** als hij aanwezig is maar niet aan een thermostaat gekoppeld (de AutoTemp regelt deze klep zelf, bijvoorbeeld een badkamer), of gekleurd met de letter van de kamer; het getal in de klep is de actuele klepwaarde. Afwijkingen in de configuratie (een klep in twee kamers, een kamer met een klep die niet aanwezig is, een lege kamer tussen gebruikte kamers) worden in de tekening gemarkeerd en erboven vermeld. De configuratie wordt alleen gelezen bij het openen van de pagina of met **Read from Autotemp**, nooit op de achtergrond; er wordt niets op de AutoTemp gewijzigd. Dezelfde gegevens zijn beschikbaar via `GET /api/v2/autotemp/rooms`.
+
 ### WPU (warmtepomp)
 
 De WPU is een warmtepomp (in de firmware aangeduid als *Heatpump*), geen ventilatie-apparaat. Het heeft veruit de uitgebreidste set uitleesbare waarden.

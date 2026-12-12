@@ -596,6 +596,13 @@ void handle_ws_message(JsonObject root)
   {
     jsonWsSend("ithostatusinfo");
     sysStatReq = true;
+    // a heat pump's current faults (0x4220) travel with the status: the dashboard shows them as a badge
+    if (isWpuDevice())
+    {
+      JsonDocument faults;
+      if (getWpuFaultsJSON(faults["wpufaults"].to<JsonObject>()))
+        notifyClients(faults.as<JsonObject>());
+    }
   }
   if (root["rfstatus"].is<bool>() && root["rfstatus"].as<bool>())
   {

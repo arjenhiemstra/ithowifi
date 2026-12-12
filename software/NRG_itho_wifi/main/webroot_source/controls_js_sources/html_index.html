@@ -76,7 +76,14 @@
 </div>
 <script>
   var itho_control_interface = parseInt(localStorage.getItem('itho_control_interface') || '0');
-  if (itho_control_interface === 1) {
+  // the stored device type can be stale (first load, add-on rebooted, other unit): the device info handler
+  // rebuilds this page when the type turns out different
+  getSettings('ithosetup');
+  if (showWpuDashIfHeatpump()) {
+    // heat pump: the dashboard replaced this page
+  } else if (showAutotempDashIfAutotemp()) {
+    // Autotemp: the system overview replaced this page
+  } else if (itho_control_interface === 1) {
     // RF CO2 mode: show demand slider and RF buttons
     $id('sliderdiv').classList.add('hidden');
     $id('reminterface').classList.add('hidden');

@@ -1,0 +1,40 @@
+<div class="header">
+  <h1>Autotemp</h1>
+</div>
+<div id="atdash">
+  <p>
+    <span id="atStatus"></span>
+    &nbsp;<button id="atRefresh" type="button" class="pure-button" style="font-size:85%;">Read from Autotemp</button>
+    &nbsp;<button id="atDownload" type="button" class="pure-button" style="font-size:85%;" disabled>Download JSON</button>
+  </p>
+  <p id="atNotAt" class="hidden" style="color:#a00;"></p>
+  <div id="atContent">
+    <ul id="atWarn" class="hidden" style="color:#a60;"></ul>
+    <div id="atDraw"></div>
+  </div>
+</div>
+<script>
+  var atTimer = null;
+  $id('atRefresh').addEventListener('click', function () {
+    $id('atRefresh').disabled = true;
+    websock_send('{"autotemp_rooms":"refresh"}');
+  });
+  $id('atDownload').addEventListener('click', function () {
+    if (!atData) return;
+    var blob = new Blob([JSON.stringify(atData, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'autotemp-rooms.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  function atPoll() {
+    if (!$id('atdash')) { clearInterval(atTimer); return; }
+    websock_send('{"ithostatus":true}');
+  }
+  clearInterval(window.atTimerGlobal);
+  atTimer = window.atTimerGlobal = setInterval(atPoll, statusRefreshMs());
+  atPoll();
+  websock_send('{"autotemp_rooms":"open"}');
+</script>
