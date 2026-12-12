@@ -24,7 +24,7 @@ First beta of the 3.4 line, on top of 3.3.1. New landing pages for heat pumps an
 **RF**
 
 - **RF kWh meters.** The add-on polls RF energy meters, for example the meters of a Klimaatgarant installation, and publishes their counters. Switch it on under RF settings, add up to 8 meters by id with a name and a poll interval on the new kWh meters page; meters heard on air but not configured are listed with an Add button. REST `GET /api/v2/kwhmeters`, MQTT `<base>/kwhmeter/<id>`, Home Assistant energy sensors per meter.
-- **Orcon CO2 sensor.** The Orcon CO2 sensor remote type now joins, sends and receives like the real sensor: timed commands for the speed buttons, away, auto, and the 8 byte demand message. Both Orcon remote types are bidirectional. Not yet verified on air in this beta, feedback welcome.
+- **Orcon CO2 sensor.** The Orcon CO2 sensor remote type now joins, sends and receives like the real sensor: timed commands for the speed buttons, away, auto, and the 8 byte demand message. Both Orcon remote types are bidirectional. Verified on a test unit for join and the speed commands; feedback on the demand message of a real sensor is welcome.
 - **Away for the emulated RFT AUTO remote** and an error instead of a false success for commands a remote type cannot send (from 3.3.1).
 
 **Web interface**
