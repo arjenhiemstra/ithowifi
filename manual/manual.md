@@ -174,6 +174,8 @@ For CVE's and the HRU ECO 200 there are 2 ways to control the speed: remote comm
 
 What is exactly possible per device is described in the [Device-specific information](#device-specific-information) chapter.
 
+The landing page marks the active mode on the virtual remote buttons and, while a timer runs, shows the remaining time. With PWM2I2C on and *Force medium/auto mode* off, a warning appears as soon as the fan is in a mode other than medium or auto: the slider and buttons have no effect then (see *Common issues* below).
+
 More details about the various options and any limitations can be found on the wiki:
 
 <https://github.com/arjenhiemstra/ithowifi/wiki/Controlling-the-speed-of-a-fan>
@@ -260,11 +262,16 @@ There are two variants:
   - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults` and as Home Assistant entities "Fault" and "Current fault")
   - `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
   - `GET /api/v2/autotemp/rooms` and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration (read-only), see [AutoTemp](#autotemp)
+  - `GET /api/v2/kwhmeters`: the RF kWh meters with their counters, see *RF kWh meters* in the [RF Module](#rf-module) chapter
 - **Legacy API (v1)**: a simple read-only API in query style via `/api.html`, for example:
   - `http://<add-on>/api.html?get=ithostatus`
   - `http://<add-on>/api.html?get=currentspeed` (other values: `lastcmd`, `queue`, `remotesinfo`)
 
   Reading and changing settings has moved to the REST API (`GET`/`PUT /api/v2/settings`).
+
+**Timer with a free duration.** A timer command can carry its own duration in minutes with the field `duration` (1 to 255), on `POST /api/v2/command`, `/api/v2/vremote` and `/api/v2/rfremote/command`, as `duration=` on `api.html`, and in the JSON of MQTT and the websocket. The command `timer` always needs a duration; `timer1`, `timer2` and `timer3` without a duration use the timer 1 to 3 values from the Itho settings.
+
+An RF command that the chosen remote type cannot send (for example `medium` on an RFT AUTO) returns an error with the reason instead of success.
 
 **MQTT API**
 
@@ -274,6 +281,8 @@ If MQTT is configured, the add-on uses the topics below. The *base topic* is con
 - `itho/cmd/response`: the add-on's response to a command.
 - `itho/state`: the add-on publishes a JSON with all status values here.
 - `itho/lwt`: the online/offline status of the add-on (Last Will & Testament).
+- `itho/wpufaults`: heat pump only, the active and reported faults with texts (retained, published on change).
+- `itho/kwhmeter/<id>`: one retained topic per RF kWh meter (id as `77_FC_4D`), published after every poll reply.
 - `itho/debug/rf`: while the RF log is on (*RF Debug log level* 1, 2 or 3 on the **Syslog** page) the add-on publishes every RF log line here (not retained).
 - `itho/debug/i2c`: while the I2C sniffer is on (on the **Debug** page) the add-on publishes every sniffer line here (not retained).
 
@@ -372,7 +381,7 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 
 **Models:** AutoTemp and AutoTemp Basic.
 
-**Control:** via the I2C connection. AutoTemp is a zone control system (per room), for example for underfloor heating; control and read-out via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed, but can be used in the future to control Spider thermostats (probably from firmware 3.3.0).
+**Control:** via the I2C connection. AutoTemp is a zone control system (per room), for example for underfloor heating; control and read-out via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed. With an RF module the add-on reads and sets Itho Spider RF thermostats (from firmware 3.3.0), see the RF chapter.
 
 **What the add-on reads out (among others):** mode, condition and error code, and per room (up to 12 rooms) the measured temperature, the setpoint and the delivered power (% and kW), plus the valve positions per manifold/zone.
 
@@ -388,11 +397,13 @@ The configuration is read from the AutoTemp only when the page is opened for the
 
 The WPU is a heat pump (referred to in the firmware as *Heatpump*), not a ventilation device. It has by far the most extensive set of readable values.
 
-**Control:** via the I2C connection; read-out and settings via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed, but can be used in the future to control Spider thermostats (probably from firmware 3.3.0).
+**Control:** via the I2C connection; read-out and settings via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed. With an RF module the add-on reads and sets Itho Spider RF thermostats (from firmware 3.3.0), see the RF chapter.
 
 **What the add-on reads out (among others):** a large number of temperatures (outside, boiler top/bottom, evaporator, suction and compressed gas, liquid, source in/out, CV supply and return, °C), CV pressure (bar), the current consumption of the compressor and the electric element (A), pump speeds for CV, source and boiler (%), valve positions, the status of compressor/element/trickle heating, various timers and an error code with detailed error bytes.
 
-> The error bytes are shown as raw values; a translation table to descriptions is not included in the add-on. Consult the Itho documentation for their meaning.
+> The error code and error bytes in the status list are raw values. The texts of the faults are on the landing page, on the **Heat pump** page and in the API (see below).
+
+**System overview (landing page):** with a WPU or an air to water heat pump the landing page of the web interface shows a drawing of the installation instead of the fan controls: the source (ground source with pump and flow, or the outdoor unit with fan and air temperature for an air to water heat pump), the heat pump with the compressor, the house with room temperature, setpoint and heat demand, the hot water tank with its temperatures, and the supply and return temperatures. Below the drawing are the refrigerant circuit values and the energy counters. Next to the title a badge shows the current mode (for example heating, hot water, cooling); when a fault is active a red badge shows its text.
 
 **Heat pump page:** when a WPU is connected, the menu shows an extra item **Heat pump** (hidden for all other devices). It shows:
 
@@ -468,7 +479,9 @@ The most commonly sold Itho remotes are supported.
 
 Before an emulated RF remote works, it must be joined to the Itho once, just like a physical remote. Put the Itho in its pairing/learn mode (see your Itho's manual) and start the join with the blue join button next to the relevant remote on the **RF devices** page. After that, the add-on can be used like a real physical remote.
 
-**Older Itho units (old RF protocol).** Older Itho units that only know the RF protocol from before RAMSES (tested on an old CVE ECO 2) do not respond to the regular emulated RF remotes. For these, use a remote of type **RF (old protocol)** on the **RF devices** page, with the *Remote function* set to **Send**. Such a remote can only send: low, medium, high, timer 1, 2 and 3, join and leave. The Itho sends nothing back, so the add-on shows no status for this unit. This type is not available for virtual remotes.
+**Remote types.** On the **RF devices** page you choose which remote the add-on emulates: RFT CVE, RFT AUTO, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT CO2, RFT PIR, RFT Spider, Orcon 15RF, Orcon CO2 and the two old-protocol types. Each type sends the commands of the real remote; the RFT AUTO also sends `away` via the API. The Orcon CO2 sensor type is bidirectional: it joins with a handshake, like the Orcon 15RF, and sends away, low, medium, high, auto and timer 1 to 3 to an Orcon unit.
+
+**Older Itho units (old RF protocol).** Older Itho units that only know the old Itho RF protocol (tested on an old CVE ECO 2) do not respond to the regular emulated RF remotes. For these, use a remote of type **RF (old protocol)** on the **RF devices** page, with the *Remote function* set to **Send**. Such a remote can only send: low, medium, high, timer 1, 2 and 3, join and leave. The Itho sends nothing back, so the add-on shows no status for this unit. This type is not available for virtual remotes.
 
 This feature is only in the beta firmware for now (from 3.3.0-beta10). Update the add-on to the latest beta on the **Update** page first.
 
@@ -498,6 +511,16 @@ Each line of a received RF packet also shows the signal strength (`rssi`, in dBm
 
 Each received frame appears as a line `RF1 rx`, with the decoded content and the raw bytes. Each frame that a remote of type RF (old protocol) sends appears the same way as a line `RF1 tx`. These lines go to the RF log and the system log, and when MQTT is connected also to `<base topic>/debug/rf`.
 
+### RF kWh meters
+
+The add-on can read kWh meters that answer over RF, for example the meters in Klimaatgarant installations. Switch this on under *RF kWh meters* on the **System settings** page (*kWh meter polling*, off by default); the menu then shows the extra page **kWh meters**. On that page:
+
+- enter the id printed on the meter as six hex characters (for example `77FC4D`), give the meter a name and click **Save**; up to 8 meters;
+- set the *Poll interval* (10 to 3600 seconds, default 60); every meter is asked once per interval;
+- meters heard on RF that are not in the list (neighbours' meters included) appear below with an **Add** button.
+
+The counters are available via `GET /api/v2/kwhmeters`, on MQTT as `<base topic>/kwhmeter/<id>` (one retained topic per meter) and, with HA Discovery on, as energy sensors in Home Assistant (one per counter that is not zero, named after the meter).
+
 ---
 
 ## Updating firmware
@@ -505,10 +528,8 @@ Each received frame appears as a line `RF1 rx`, with the decoded content and the
 You can easily update the add-on's firmware via the web interface.
 
 1. Open the web interface and go to the **Update** menu.
-2. Choose which firmware you want to install:
-   - **Stable**: the recommended, stable version.
-   - **Beta**: the newest test version with the latest features (may still contain bugs).
-3. Click the **Install** button.
+2. The page lists the firmware versions from the GitHub releases. Stable versions are shown by default; tick *Show beta firmware version(s)* to see the test versions as well (newest features, may still contain bugs). Pick a version under *Firmware version*; the link to its release notes appears next to it.
+3. Click the **Install** button (only shown when the chosen version differs from the installed one).
 4. The add-on automatically retrieves the chosen firmware from GitHub and installs it. Follow the progress on the page; once the update is done, the add-on automatically reboots.
 
 With a normal update your settings are preserved. Only a factory reset erases the configuration (see [Resetting the module](#resetting-the-module)).

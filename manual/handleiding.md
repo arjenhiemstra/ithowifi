@@ -174,6 +174,8 @@ Voor CVE's en de HRU ECO 200 zijn er 2 manieren om de snelheid te regelen: remot
 
 Wat per apparaat precies mogelijk is, staat in het hoofdstuk [Apparaat-specifieke informatie](#apparaat-specifieke-informatie).
 
+De startpagina markeert de actieve stand op de knoppen van de virtual remote en toont, zolang een timer loopt, de resterende tijd. Staat PWM2I2C aan en *Force medium/auto mode* uit, dan verschijnt een waarschuwing zodra de ventilator in een andere stand dan medium of auto staat: de schuif en de knoppen hebben dan geen effect (zie *Veelvoorkomende problemen* hieronder).
+
 Meer details over de verschillende mogelijkheden en de eventuele beperkingen zijn op de wiki te vinden:
 
 <https://github.com/arjenhiemstra/ithowifi/wiki/Controlling-the-speed-of-a-fan>
@@ -257,11 +259,19 @@ Er zijn twee varianten:
   - `POST /api/v2/command`: een commando sturen (bijvoorbeeld een ventilatiestand)
   - `POST /api/v2/vremote` en `POST /api/v2/rfremote/command`, `/co2`, `/demand`, `/config`: virtual- en RF-remote commando's
   - `POST /api/v2/wpu/outside_temp` en `/api/v2/wpu/manual_control`: WPU-specifiek
+  - `GET /api/v2/wpu/faults`: actieve en gemelde storingen van de WPU met teksten (ook op MQTT `<base>/wpufaults` en als Home Assistant entiteiten "Fault" en "Current fault")
+  - `GET /api/v2/wpu/fault_settings` en `POST /api/v2/wpu/fault_settings/refresh`: storingsinstellingen van de WPU (alleen lezen), zie [WPU (warmtepomp)](#wpu-warmtepomp)
+  - `GET /api/v2/autotemp/rooms` en `POST /api/v2/autotemp/rooms/refresh`: kamerconfiguratie van de Autotemp (alleen lezen), zie [AutoTemp](#autotemp)
+  - `GET /api/v2/kwhmeters`: de RF kWh-meters met hun tellers, zie *RF kWh-meters* in het hoofdstuk [RF-Module](#rf-module)
 - **Legacy API (v1)**: eenvoudige uitlees-API in query-stijl via `/api.html`, bijvoorbeeld:
   - `http://<add-on>/api.html?get=ithostatus`
   - `http://<add-on>/api.html?get=currentspeed` (overige waarden: `lastcmd`, `queue`, `remotesinfo`)
 
   Het uitlezen en wijzigen van instellingen is verplaatst naar de REST API (`GET`/`PUT /api/v2/settings`).
+
+**Timer met een vrije duur.** Een timercommando kan zijn eigen duur in minuten meekrijgen met het veld `duration` (1 tot 255), op `POST /api/v2/command`, `/api/v2/vremote` en `/api/v2/rfremote/command`, als `duration=` op `api.html`, en in de JSON van MQTT en de websocket. Het commando `timer` heeft altijd een duur nodig; `timer1`, `timer2` en `timer3` zonder duur gebruiken de waarden timer 1 tot 3 uit de Itho-instellingen.
+
+Een RF-commando dat het gekozen remote-type niet kan versturen (bijvoorbeeld `medium` op een RFT AUTO) geeft een foutmelding met de reden terug in plaats van success.
 
 **MQTT API**
 
@@ -271,6 +281,8 @@ Als MQTT is geconfigureerd, gebruikt de add-on onderstaande topics. Het *base to
 - `itho/cmd/response`: het antwoord van de add-on op een commando.
 - `itho/state`: hier publiceert de add-on een JSON met alle statuswaarden.
 - `itho/lwt`: de online/offline status van de add-on (Last Will & Testament).
+- `itho/wpufaults`: alleen bij een warmtepomp, de actieve en gemelde storingen met teksten (retained, gepubliceerd bij een wijziging).
+- `itho/kwhmeter/<id>`: één retained topic per RF kWh-meter (id als `77_FC_4D`), gepubliceerd na elk antwoord op een uitvraag.
 - `itho/debug/rf`: zolang de RF-log aan staat (*RF Debug log level* 1, 2 of 3 op de **Syslog** pagina) publiceert de add-on hier elke regel van de RF-log (niet retained).
 - `itho/debug/i2c`: zolang de I2C sniffer aan staat (op de **Debug** pagina) publiceert de add-on hier elke regel van de sniffer (niet retained).
 
@@ -369,21 +381,36 @@ QualityFlow en DemandFlow zijn hetzelfde product: QualityFlow is de combinatie m
 
 **Modellen:** AutoTemp en AutoTemp Basic.
 
-**Aansturing:** via de I2C-verbinding. AutoTemp is een zoneregeling (per kamer), bijvoorbeeld voor vloerverwarming; bediening en uitlezing via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig, maar kan in de toekomst worden gebruikt om Spider-thermostaten te bedienen (waarschijnlijk vanaf firmware 3.3.0).
+**Aansturing:** via de I2C-verbinding. AutoTemp is een zoneregeling (per kamer), bijvoorbeeld voor vloerverwarming; bediening en uitlezing via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig. Met een RF-module leest en bedient de add-on Itho Spider RF-thermostaten (vanaf firmware 3.3.0), zie het RF-hoofdstuk.
 
 **Wat de add-on uitleest (o.a.):** modus, conditie en foutcode, en per ruimte (tot 12 kamers) de gemeten temperatuur, het setpoint en het afgegeven vermogen (% en kW), plus de klepstanden per verdeler/zone.
 
-**Systeemoverzicht (startpagina):** met een AutoTemp toont de startpagina van de webinterface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met de 12 kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen. Een klep is grijs als hij niet aanwezig is, gestreept met een **X** als hij aanwezig is maar niet aan een thermostaat gekoppeld (de AutoTemp regelt deze klep zelf, bijvoorbeeld een badkamer), of gekleurd met de letter van de kamer; het getal in de klep is de actuele klepwaarde. Afwijkingen in de configuratie (een klep in twee kamers, een kamer met een klep die niet aanwezig is, een lege kamer tussen gebruikte kamers) worden in de tekening gemarkeerd en erboven vermeld. De configuratie wordt alleen gelezen bij het openen van de pagina of met **Read from Autotemp**, nooit op de achtergrond; er wordt niets op de AutoTemp gewijzigd. Dezelfde gegevens zijn beschikbaar via `GET /api/v2/autotemp/rooms`.
+**Systeemoverzicht (startpagina):** met een AutoTemp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met de 12 kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen.
+
+- een klep is grijs als hij niet aanwezig is, gestreept met een **X** als hij aanwezig is maar niet aan een thermostaat gekoppeld (de AutoTemp regelt deze klep zelf, bijvoorbeeld een badkamer), of gekleurd met de letter van de kamer; het getal in de klep is de actuele klepwaarde;
+- afwijkingen worden in de tekening gemarkeerd en erboven vermeld: een klep in twee kamers, een kamer met een klep die niet aanwezig is, of een kamer zonder kleppen tussen kamers die ze wel hebben;
+- de stip op een kamerkaartje laat zien hoe lang geleden de thermostaat is gehoord.
+
+De configuratie wordt alleen van de AutoTemp gelezen bij het eerste openen van de pagina sinds de start van de add-on, of als je op **Read from Autotemp** drukt; nooit op de achtergrond. De pagina leest alleen: er wordt niets op de AutoTemp gewijzigd. Dezelfde gegevens zijn beschikbaar via `GET /api/v2/autotemp/rooms`, en met **Download JSON** sla je een kopie op.
 
 ### WPU (warmtepomp)
 
 De WPU is een warmtepomp (in de firmware aangeduid als *Heatpump*), geen ventilatie-apparaat. Het heeft veruit de uitgebreidste set uitleesbare waarden.
 
-**Aansturing:** via de I2C-verbinding; uitlezing en instellingen via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig, maar kan in de toekomst worden gebruikt om Spider-thermostaten te bedienen (waarschijnlijk vanaf firmware 3.3.0).
+**Aansturing:** via de I2C-verbinding; uitlezing en instellingen via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig. Met een RF-module leest en bedient de add-on Itho Spider RF-thermostaten (vanaf firmware 3.3.0), zie het RF-hoofdstuk.
 
 **Wat de add-on uitleest (o.a.):** een groot aantal temperaturen (buiten, boiler boven/onder, verdamper, zuig- en persgas, vloeistof, bron aan/af, CV-aanvoer en -retour, °C), CV-druk (bar), het stroomverbruik van compressor en elektrisch element (A), pompsnelheden voor CV, bron en boiler (%), klepstanden, de status van compressor/element/steunverwarming, diverse timers en een foutcode met gedetailleerde foutbytes.
 
-> De foutbytes worden als ruwe waarden getoond; een vertaaltabel naar omschrijvingen zit niet in de add-on. Raadpleeg voor de betekenis de documentatie van Itho.
+> De foutcode en foutbytes in de statuslijst zijn ruwe waarden. De teksten van de storingen staan op de startpagina, op de pagina **Heat pump** en in de API (zie hieronder).
+
+**Systeemoverzicht (startpagina):** met een WPU of een lucht-water warmtepomp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de bron (bodembron met pomp en flow, of de buitenunit met ventilator en luchttemperatuur bij een lucht-water warmtepomp), de warmtepomp met de compressor, het huis met kamertemperatuur, setpoint en warmtevraag, het tapwatervat met zijn temperaturen, en de aanvoer- en retourtemperatuur. Onder de tekening staan de waarden van het koudemiddelcircuit en de energietellers. Naast de titel toont een badge de actuele modus (bijvoorbeeld verwarmen, tapwater, koelen); bij een actieve storing toont een rode badge de tekst ervan.
+
+**Pagina Heat pump:** als een WPU is aangesloten, staat in het menu een extra item **Heat pump** (verborgen bij alle andere apparaten). Daarop staan:
+
+- de **actuele storingen** (actief, en eerder gemeld maar niet meer actief), met teksten;
+- de **storingsinstellingen**: per storing slaat de warmtepomp op hoe hij erop reageert: prioriteit (welke storing getoond wordt als er meerdere actief zijn), storingstijd (hoe lang de storing aanwezig moet zijn), herhaaltijd, aantal herhalingen, hoe hij gemeld wordt (thermostaat, storingsrelais, onbeperkt herhalen) en welke functies geblokkeerd zijn zolang de storing actief is (CV, boiler, vrije koeling, ontluchten, tapwaterelement, luchtregeneratie, compressor, element).
+
+De storingsinstellingen worden alleen van de warmtepomp gelezen bij het eerste openen van de pagina sinds de start van de add-on, of als je op **Read from heat pump** drukt; nooit op de achtergrond. Het lezen duurt een paar seconden. De pagina leest alleen: er wordt niets op de warmtepomp gewijzigd. De storingstijd en herhaaltijd zijn in seconden. Dezelfde gegevens zijn beschikbaar via `GET /api/v2/wpu/fault_settings`, en met **Download JSON** sla je een kopie op.
 
 ### Overige herkende apparaten
 
@@ -452,7 +479,9 @@ De meest verkochte afstandsbedieningen van Itho worden ondersteund.
 
 Voordat een geëmuleerde RF-remote werkt, moet deze eenmalig aan de Itho gekoppeld (joined) worden, net als een fysieke remote. Zet de Itho daarvoor in zijn koppel-/learn-modus (zie handleiding van je Itho) en start het koppelen met de blauwe join-knop bij de betreffende remote op de **RF devices**-pagina. Daarna is de add-on te gebruiken zoals een echte fysieke remote.
 
-**Oudere Itho units (oud RF-protocol).** Oudere Itho units die alleen het RF-protocol van vóór RAMSES kennen (getest op een oude CVE ECO 2), reageren niet op de gewone geëmuleerde RF-remotes. Gebruik daarvoor op de **RF devices**-pagina een remote van het type **RF (old protocol)** met de *Remote function* op **Send**. Zo'n remote kan alleen versturen: low, medium, high, timer 1, 2 en 3, join en leave. De Itho stuurt niets terug, dus de add-on toont voor deze unit geen status. Dit type is niet beschikbaar voor virtuele remotes.
+**Remote-types.** Op de **RF devices**-pagina kies je welke afstandsbediening de add-on emuleert: RFT CVE, RFT AUTO, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT CO2, RFT PIR, RFT Spider, Orcon 15RF, Orcon CO2 en de twee types voor het oude protocol. Elk type verstuurt de commando's van de echte afstandsbediening; de RFT AUTO verstuurt via de API ook `away`. Het type Orcon CO2-sensor is bidirectioneel: het koppelt met een handshake, net als de Orcon 15RF, en verstuurt away, low, medium, high, auto en timer 1 tot 3 naar een Orcon-unit.
+
+**Oudere Itho units (oud RF-protocol).** Oudere Itho units die alleen het oude Itho RF-protocol kennen (getest op een oude CVE ECO 2), reageren niet op de gewone geëmuleerde RF-remotes. Gebruik daarvoor op de **RF devices**-pagina een remote van het type **RF (old protocol)** met de *Remote function* op **Send**. Zo'n remote kan alleen versturen: low, medium, high, timer 1, 2 en 3, join en leave. De Itho stuurt niets terug, dus de add-on toont voor deze unit geen status. Dit type is niet beschikbaar voor virtuele remotes.
 
 Deze functie zit nog alleen in de beta firmware (vanaf 3.3.0-beta10). Update de add-on daarom eerst naar de laatste beta via de **Update**-pagina.
 
@@ -482,6 +511,16 @@ Elke regel van een ontvangen RF-pakket toont ook de signaalsterkte (`rssi`, in d
 
 Elk ontvangen frame verschijnt als een regel `RF1 rx`, met de gedecodeerde inhoud en de ruwe bytes. Elk frame dat een remote van het type RF (old protocol) verstuurt, verschijnt op dezelfde manier als een regel `RF1 tx`. Deze regels komen in de RF-log en de systeemlog, en als MQTT verbonden is ook op `<base topic>/debug/rf`.
 
+### RF kWh-meters
+
+De add-on kan kWh-meters uitlezen die via RF antwoorden, bijvoorbeeld de meters in Klimaatgarant-installaties. Zet dit aan bij *RF kWh meters* op de **System settings** pagina (*kWh meter polling*, standaard uit); in het menu verschijnt dan de extra pagina **kWh meters**. Op die pagina:
+
+- vul het id in dat op de meter staat, als zes hex-tekens (bijvoorbeeld `77FC4D`), geef de meter een naam en klik op **Save**; maximaal 8 meters;
+- stel de *Poll interval* in (10 tot 3600 seconden, standaard 60); elke meter wordt één keer per interval uitgevraagd;
+- meters die via RF gehoord zijn maar niet in de lijst staan (ook die van de buren) verschijnen eronder met een knop **Add**.
+
+De tellers zijn beschikbaar via `GET /api/v2/kwhmeters`, op MQTT als `<base topic>/kwhmeter/<id>` (één retained topic per meter) en, met HA Discovery aan, als energiesensoren in Home Assistant (één per teller die niet nul is, genoemd naar de meter).
+
 ---
 
 ## Firmware bijwerken
@@ -489,10 +528,8 @@ Elk ontvangen frame verschijnt als een regel `RF1 rx`, met de gedecodeerde inhou
 De firmware van de add-on werk je eenvoudig bij via de web interface.
 
 1. Open de web interface en ga naar het menu **Update**.
-2. Kies welke firmware je wilt installeren:
-   - **Stable**: de aanbevolen, stabiele versie.
-   - **Beta**: de nieuwste testversie met de laatste functies (kan nog fouten bevatten).
-3. Klik op de knop **Install**.
+2. De pagina toont de firmwareversies uit de GitHub releases. Standaard zie je de stabiele versies; vink *Show beta firmware version(s)* aan om ook de testversies te zien (nieuwste functies, kan nog fouten bevatten). Kies een versie bij *Firmware version*; de link naar de release notes verschijnt ernaast.
+3. Klik op de knop **Install** (alleen zichtbaar als de gekozen versie afwijkt van de geïnstalleerde).
 4. De add-on haalt de gekozen firmware automatisch op van GitHub en installeert deze. Volg de voortgang op de pagina; zodra de update klaar is, herstart de add-on automatisch.
 
 Bij een normale update blijven je instellingen behouden. Alleen een factory reset wist de configuratie (zie [Module resetten](#module-resetten)).
