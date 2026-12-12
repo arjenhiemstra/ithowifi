@@ -1055,6 +1055,7 @@ const messageHandlers = {
   },
   wpufaults: function (f) {
     if (typeof wpuShowFaults === 'function') wpuShowFaults(f.wpufaults);
+    if ($id('wpd-fault') && typeof wpudashFaults === 'function') wpudashFaults(f.wpufaults);
   },
   sysmessage: function (f) {
     var x = f.sysmessage;

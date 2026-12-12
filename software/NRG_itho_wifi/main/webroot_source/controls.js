@@ -1056,6 +1056,7 @@ const messageHandlers = {
   },
   wpufaults: function (f) {
     if (typeof wpuShowFaults === 'function') wpuShowFaults(f.wpufaults);
+    if ($id('wpd-fault') && typeof wpudashFaults === 'function') wpudashFaults(f.wpufaults);
   },
   sysmessage: function (f) {
     var x = f.sysmessage;
@@ -7085,6 +7086,7 @@ var html_wpudash = `
 <div class="hd">
   <h1 id="wpd-title">Heat pump</h1>
   <span id="wpd-mode" class="mode off">-</span>
+  <span id="wpd-fault" class="mode alert hidden"></span>
   <span id="wpd-sub" class="sub"></span>
 </div>
 
@@ -7425,6 +7427,19 @@ var html_wpudash = `
     }
     repeat();
   })();
+
+  // Fault badge from the "wpufaults" message (0x4220, polled with the status): the active fault texts,
+  // the earlier reported ones in the tooltip. Hidden while there is no fault or no reply yet.
+  function wpudashFaults(f) {
+    var el = $id('wpd-fault');
+    if (!el || !f) return;
+    var active = f.active || [], reported = f.reported || [];
+    if (f.state !== 'fault' || !active.length) { el.classList.add('hidden'); el.textContent = ''; el.title = ''; return; }
+    var txt = active.map(function (a) { return a.text || ('fault ' + a.code); });
+    el.textContent = 'Fault: ' + txt[0] + (txt.length > 1 ? ' +' + (txt.length - 1) : '');
+    el.title = 'Active: ' + txt.join(', ') + (reported.length ? '. Reported earlier: ' + reported.map(function (r) { return r.text || ('fault ' + r.code); }).join(', ') : '');
+    el.classList.remove('hidden');
+  }
 </script>
 </div>
 
