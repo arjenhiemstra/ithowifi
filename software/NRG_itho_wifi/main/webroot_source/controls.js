@@ -857,7 +857,14 @@ const messageHandlers = {
     processElements(x);
     localStorage.setItem("itho_setlen", x.itho_setlen);
     localStorage.setItem("itho_devtype", x.itho_devtype);
-    if (!wizardActive) showWpuDashIfHeatpump();
+    if (!wizardActive) {
+      // a landing page drawn for the previously stored type is rebuilt when the type turns out different
+      var dt = String(x.itho_devtype || '');
+      if (($id('atdash') && dt.indexOf('AutoTemp') < 0) || ($id('wpudash') && dt.indexOf('Heatpump') < 0 && !wpudashDemo))
+        update_page('index');
+      else
+        showWpuDashIfHeatpump();
+    }
     localStorage.setItem("itho_mfr", x.itho_mfr);
     localStorage.setItem("itho_deviceid", x.itho_deviceid);
     localStorage.setItem("itho_fwversion", x.itho_fwversion);
@@ -2661,14 +2668,7 @@ function atRender() {
 // Returns true when the overview is (now) shown. Called by the index page script and when the device type arrives.
 function showAutotempDashIfAutotemp() {
   var devtype = localStorage.getItem('itho_devtype') || '';
-  if (devtype.indexOf('AutoTemp') < 0) {
-    // the stored type can be stale (first load, add-on rebooted): ask once, the device info handler calls back
-    if ($id('sliderdiv') && !window.atDevInfoRequested) {
-      window.atDevInfoRequested = true;
-      getSettings('ithosetup');
-    }
-    return false;
-  }
+  if (devtype.indexOf('AutoTemp') < 0) return false;
   if ($id('atdash')) return true;
   if (!$id('sliderdiv')) return false; // not on the landing page
   var main = $id('main');
@@ -6782,6 +6782,9 @@ var html_index = `
 </div>
 <script>
   var itho_control_interface = parseInt(localStorage.getItem('itho_control_interface') || '0');
+  // the stored device type can be stale (first load, add-on rebooted, other unit): the device info handler
+  // rebuilds this page when the type turns out different
+  getSettings('ithosetup');
   if (showWpuDashIfHeatpump()) {
     // heat pump: the dashboard replaced this page
   } else if (showAutotempDashIfAutotemp()) {
