@@ -412,7 +412,7 @@ void parseRF31DA(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t sr
   if (dataLength > 3)
     addSingleByteMeasurementTo(t, labels[3], payload, 4 + dataStart, 200, fanSensorErrors, false);
   if (dataLength > 4)
-    addSingleByteMeasurementTo(t, labels[4], payload, 5 + dataStart, 200, fanSensorErrors, true, 2.0f);
+    addSingleByteMeasurementTo(t, labels[4], payload, 5 + dataStart, 200, fanSensorErrors, false);
   if (dataLength > 5)
     addTwoByteMeasurementTo(t, labels[5], payload, 6 + dataStart, true, 0x7F, &fanSensorErrors2, true, 100.0f);
   if (dataLength > 7)
@@ -592,9 +592,9 @@ void sendQuery31DA(bool updateweb)
   if (dataLength > 3)
     addSingleByteMeasurement(labels31DA[3], i2cbuf, 4 + dataStart, 200, fanSensorErrors, false);
 
-  // Field 4: Outdoor humidity (%) - single byte float with error check
+  // Field 4: Outdoor humidity (%) - single byte int with error check (whole percent, like indoor)
   if (dataLength > 4)
-    addSingleByteMeasurement(labels31DA[4], i2cbuf, 5 + dataStart, 200, fanSensorErrors, true, 2.0f);
+    addSingleByteMeasurement(labels31DA[4], i2cbuf, 5 + dataStart, 200, fanSensorErrors, false);
 
   // Field 5: Exhaust temp (°C) - two byte float with error check
   if (dataLength > 5)
