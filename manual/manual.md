@@ -188,6 +188,21 @@ More details about the various options and any limitations can be found on the w
 - **Does my physical remote lose its pairing when I pair the add-on?** No. An Itho remembers multiple remotes, the physical remote keeps working next to the add-on.
 - **An old Itho (for example a CVE ECO 2 with a 9-pin connector) does not react to anything.** It only knows the old RF protocol, see *Older Itho units* in the [RF Module](#rf-module) chapter.
 
+### Itho settings: backup and restore
+
+On the *Itho settings* page of the web interface you read all settings of the Itho and can change them. Always make a backup before you change any setting: the *Download backup* button saves a JSON file (name `itho-settings-<device type>-<date>.json`) with the device type, the Itho firmware and hardware version and all settings. A backup is also useful when you ask for support. The backup and restore buttons only appear after a complete, fresh read from the Itho; settings shown from the browser cache do not count (click *Retrieve settings* in that case).
+
+How to make a backup and restore it later:
+
+1. Click *Retrieve settings*. Failed reads are retried automatically; the status line tells you whether all settings were read, otherwise it lists which ones failed (button *Retry failed settings*).
+2. Click *Download backup* and keep the file.
+3. Restore: pick the backup file at *Choose file*. Older `settings.json` files from previous firmware versions also work. A file from another Itho device type is refused; if the Itho firmware version differs, settings are matched by name and a warning is shown.
+4. Tick the settings you want to restore. Settings that already equal the backup are greyed out and unticked, settings that differ are pre-selected (buttons *Select all*, *Select changed*, *Select none*).
+5. Click *Restore selected* and confirm. Each setting is written one by one and read back from the Itho; failed writes are retried up to 3 times.
+6. Check the *Result* column (for example confirmed, unchanged, value outside the allowed range, failed) and the summary line with the number of confirmed, unchanged and failed settings.
+
+The *Update* button of a single setting also writes the value and reads it back; the result is shown above the table.
+
 ---
 
 ## Connecting to home automation

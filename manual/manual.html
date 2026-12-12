@@ -221,6 +221,18 @@ Werkt dit niet (bijv. op Android)? Ga dan naar <a href="http://192.168.4.1">http
 <li><strong>Verliest mijn fysieke afstandsbediening zijn koppeling als ik de add-on koppel?</strong> Nee. Een Itho onthoudt meerdere remotes, de fysieke remote blijft gewoon werken naast de add-on.</li>
 <li><strong>Een oude Itho (bijvoorbeeld een CVE ECO 2 met 9-polige stekker) reageert nergens op.</strong> Die kent alleen het oude RF-protocol, zie <em>Oudere Itho units</em> in het hoofdstuk <a href="#nl-rf-module">RF-Module</a>.</li>
 </ul>
+<h3 id="nl-itho-instellingen-back-up-en-herstellen">Itho-instellingen: back-up en herstellen</h3>
+<p>Op de pagina <em>Itho settings</em> in de web interface lees je alle instellingen van de Itho uit en kun je ze aanpassen. Maak altijd eerst een back-up voordat je een instelling wijzigt: met de knop <em>Download backup</em> sla je een JSON-bestand op (naam <code>itho-settings-&lt;apparaattype&gt;-&lt;datum&gt;.json</code>) met het apparaattype, de Itho firmware- en hardwareversie en alle instellingen. Een back-up is ook handig als je een vraag stelt voor support. De knoppen voor back-up en herstel verschijnen alleen na een complete, verse uitlezing van de Itho; instellingen uit de browsercache tellen niet mee (klik dan op <em>Retrieve settings</em>).</p>
+<p>Zo maak je een back-up en zet je die later terug:</p>
+<ol>
+<li>Klik op <em>Retrieve settings</em>. Mislukte uitlezingen worden automatisch opnieuw geprobeerd; de statusregel meldt of alle instellingen gelezen zijn, anders staat er welke niet gelukt zijn (knop <em>Retry failed settings</em>).</li>
+<li>Klik op <em>Download backup</em> en bewaar het bestand.</li>
+<li>Terugzetten: kies het back-upbestand bij <em>Choose file</em>. Oudere <code>settings.json</code>-bestanden van vorige firmwareversies werken ook. Een bestand van een ander Itho-apparaattype wordt geweigerd; bij een andere Itho firmwareversie worden de instellingen op naam gekoppeld en krijg je een waarschuwing.</li>
+<li>Vink aan wat je wilt terugzetten. Instellingen die al gelijk zijn aan de back-up staan grijs en zijn niet aangevinkt, afwijkende instellingen zijn vooraf geselecteerd (knoppen <em>Select all</em>, <em>Select changed</em>, <em>Select none</em>).</li>
+<li>Klik op <em>Restore selected</em> en bevestig. Elke instelling wordt een voor een geschreven en teruggelezen van de Itho; mislukte schrijfacties worden tot 3 keer herhaald.</li>
+<li>Controleer de kolom <em>Result</em> (bijvoorbeeld bevestigd, ongewijzigd, waarde buiten het toegestane bereik, mislukt) en de samenvattingsregel met het aantal bevestigde, ongewijzigde en mislukte instellingen.</li>
+</ol>
+<p>De knop <em>Update</em> bij een losse instelling schrijft de waarde ook en leest hem terug; het resultaat staat boven de tabel.</p>
 <hr>
 <h2 id="nl-koppelen-met-domotica">Koppelen met domotica</h2>
 <p>De add-on is eenvoudig te koppelen aan domotica software. Voor Home Assistant en Homey is er een kant-en-klare integratie; andere platforms koppel je via MQTT of de REST API.</p>
@@ -733,6 +745,18 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <li><strong>Does my physical remote lose its pairing when I pair the add-on?</strong> No. An Itho remembers multiple remotes, the physical remote keeps working next to the add-on.</li>
 <li><strong>An old Itho (for example a CVE ECO 2 with a 9-pin connector) does not react to anything.</strong> It only knows the old RF protocol, see <em>Older Itho units</em> in the <a href="#en-rf-module">RF Module</a> chapter.</li>
 </ul>
+<h3 id="en-itho-settings-backup-and-restore">Itho settings: backup and restore</h3>
+<p>On the <em>Itho settings</em> page of the web interface you read all settings of the Itho and can change them. Always make a backup before you change any setting: the <em>Download backup</em> button saves a JSON file (name <code>itho-settings-&lt;device type&gt;-&lt;date&gt;.json</code>) with the device type, the Itho firmware and hardware version and all settings. A backup is also useful when you ask for support. The backup and restore buttons only appear after a complete, fresh read from the Itho; settings shown from the browser cache do not count (click <em>Retrieve settings</em> in that case).</p>
+<p>How to make a backup and restore it later:</p>
+<ol>
+<li>Click <em>Retrieve settings</em>. Failed reads are retried automatically; the status line tells you whether all settings were read, otherwise it lists which ones failed (button <em>Retry failed settings</em>).</li>
+<li>Click <em>Download backup</em> and keep the file.</li>
+<li>Restore: pick the backup file at <em>Choose file</em>. Older <code>settings.json</code> files from previous firmware versions also work. A file from another Itho device type is refused; if the Itho firmware version differs, settings are matched by name and a warning is shown.</li>
+<li>Tick the settings you want to restore. Settings that already equal the backup are greyed out and unticked, settings that differ are pre-selected (buttons <em>Select all</em>, <em>Select changed</em>, <em>Select none</em>).</li>
+<li>Click <em>Restore selected</em> and confirm. Each setting is written one by one and read back from the Itho; failed writes are retried up to 3 times.</li>
+<li>Check the <em>Result</em> column (for example confirmed, unchanged, value outside the allowed range, failed) and the summary line with the number of confirmed, unchanged and failed settings.</li>
+</ol>
+<p>The <em>Update</em> button of a single setting also writes the value and reads it back; the result is shown above the table.</p>
 <hr>
 <h2 id="en-connecting-to-home-automation">Connecting to home automation</h2>
 <p>The add-on is easy to connect to home automation software. For Home Assistant and Homey there is a ready-made integration; other platforms connect via MQTT or the REST API.</p>

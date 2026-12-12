@@ -155,12 +155,9 @@ void getSetting(const uint8_t index, const bool updateState, const bool updatewe
   }
   else if (updateState && !updateweb) // -> 2nd run update setting values of settings page
   {
-    // index2410 = index;
-    // i2c_result_updateweb = false;
     resultPtr2410 = nullptr;
-    // get2410 = true;
     i2cQueueAddCmd([index]()
-                      { resultPtr2410 = sendQuery2410(index, false); });
+                      { resultPtr2410 = sendQuery2410Retry(index); });
     i2cQueueAddCmd([index, loop]()
                       { processSettingResult(index, loop); });
   }
@@ -218,13 +215,125 @@ void processSettingResult(const uint8_t index, const bool loop)
   logMessagejson(root, ITHOSETTINGS);
 }
 
+static bool query2410Failed(const int32_t *ptr)
+{
+  return ptr == nullptr || (*(ptr + 0) == 0x5555AAAA && *(ptr + 1) == 0xAAAA5555 && *(ptr + 2) == 0xFFFFFFFF);
+}
+
+// The Itho misses a 2410 query now and then, retry before reporting an error
+int32_t *sendQuery2410Retry(const uint8_t index)
+{
+  int32_t *res = nullptr;
+  for (int attempt = 0; attempt < 3; attempt++)
+  {
+    if (attempt > 0)
+      vTaskDelay(pdMS_TO_TICKS(50));
+    res = sendQuery2410(index, false);
+    if (!query2410Failed(res))
+      break;
+  }
+  return res;
+}
+
+// Convert a value as shown to the user to the raw value the Itho expects
+int32_t settingValueToRaw(const uint8_t index, const double value)
+{
+  const ithoSettings &entry = ithoSettingsArray[index];
+  if (entry.type == ithoSettings::is_float && (entry.length == 1 || entry.length == 2 || entry.length == 4))
+    return static_cast<int32_t>(lround(value * entry.divider));
+  return static_cast<int32_t>(lround(value));
+}
+
+static bool settingValueEquals(const uint8_t index, const double a, const double b)
+{
+  const ithoSettings &entry = ithoSettingsArray[index];
+  const double tol = (entry.type == ithoSettings::is_float) ? 0.5 / entry.divider : 0.5;
+  return fabs(a - b) < tol;
+}
+
+static bool settingWriteBlocked(const uint8_t index, const int32_t value)
+{
+  // setting index 7 to 1 switches off I2C on these devices
+  return index == 7 && value == 1 && (currentIthoDeviceID() == 0x14 || currentIthoDeviceID() == 0x1B || currentIthoDeviceID() == 0x1D);
+}
+
+// Write a setting and read it back, result goes to the web clients as "ithosetresult".
+// Runs inside the I2C command queue.
+void writeSettingVerified(const uint8_t index, const double value)
+{
+  JsonDocument doc;
+  JsonObject root = doc["ithosetresult"].to<JsonObject>();
+  root["Index"] = index;
+  root["target"] = value;
+
+  if (ithoSettingsArray == nullptr || index >= currentIthoSettingsLength())
+  {
+    root["result"] = "invalid_index";
+    notifyClients(doc.as<JsonObject>());
+    return;
+  }
+
+  double cur = 0.0, min = 0.0, max = 0.0;
+  int32_t *res = sendQuery2410Retry(index);
+  if (query2410Failed(res) || !decodeQuery2410(res, &ithoSettingsArray[index], &cur, &min, &max))
+  {
+    root["result"] = "read_failed";
+    notifyClients(doc.as<JsonObject>());
+    return;
+  }
+  root["Current"] = cur;
+  root["Minimum"] = min;
+  root["Maximum"] = max;
+
+  // min == max (fan constants report 0..0) means the Itho gives no range
+  if (min != max && (value < min || value > max))
+  {
+    root["result"] = "out_of_range";
+    notifyClients(doc.as<JsonObject>());
+    return;
+  }
+  if (settingValueEquals(index, cur, value))
+  {
+    root["result"] = "unchanged";
+    notifyClients(doc.as<JsonObject>());
+    return;
+  }
+
+  const int32_t raw = settingValueToRaw(index, value);
+  if (settingWriteBlocked(index, raw))
+  {
+    root["result"] = "refused";
+    notifyClients(doc.as<JsonObject>());
+    return;
+  }
+
+  bool written = false;
+  for (int attempt = 0; attempt < 2 && !written; attempt++)
+  {
+    if (attempt > 0)
+      vTaskDelay(pdMS_TO_TICKS(50));
+    written = setSetting2410(index, raw, false);
+  }
+
+  // read back in all cases: the Itho may have applied a write it did not confirm
+  vTaskDelay(pdMS_TO_TICKS(50));
+  res = sendQuery2410Retry(index);
+  if (query2410Failed(res) || !decodeQuery2410(res, &ithoSettingsArray[index], &cur, &min, &max))
+  {
+    root["result"] = written ? "readback_failed" : "write_failed";
+    notifyClients(doc.as<JsonObject>());
+    return;
+  }
+  root["Current"] = cur;
+  if (settingValueEquals(index, cur, value))
+    root["result"] = "confirmed";
+  else
+    root["result"] = written ? "mismatch" : "write_failed";
+  notifyClients(doc.as<JsonObject>());
+}
+
 void updateSetting(const uint8_t index, const int32_t value, bool webupdate)
 {
-  // i2c_result_updateweb = webupdate;
-  // index2410 = index;
-  // value2410 = value;
-  // set2410 = true;
-
   if (ithoSettingsArray != nullptr && ithoSettingsArray[index].length == 0)
   { // if settings loaded from browser cache, first retrieve the current value of the setting
     i2cQueueAddCmd([index]()
@@ -498,7 +607,7 @@ bool decodeQuery2410(int32_t *ptr, ithoSettings *setting, double *cur, double *m
 
 bool setSetting2410(uint8_t index, int32_t value, bool updateweb)
 {
-  if (index == 7 && value == 1 && (currentIthoDeviceID() == 0x14 || currentIthoDeviceID() == 0x1B || currentIthoDeviceID() == 0x1D))
+  if (settingWriteBlocked(index, value))
   {
     logMessagejson("<br>!!Warning!! Command ignored!<br>Setting index 7 to value 1 will switch off I2C!", WEBINTERFACE);
     return false;
@@ -554,26 +663,19 @@ bool setSetting2410(uint8_t index, int32_t value, bool updateweb)
   size_t len = i2cSlaveReceive(i2cbuf);
   if (len > 1 && i2cbuf[len - 1] == checksum(i2cbuf, len - 1))
   {
-    if (updateweb)
+    // the Itho echoes the accepted value, that is the confirmation
+    if (len > 23 && command[6] == i2cbuf[6] && command[7] == i2cbuf[7] && command[8] == i2cbuf[8] && command[9] == i2cbuf[9] && command[23] == i2cbuf[23])
     {
-      if (len > 2)
-      {
-        if (command[6] == i2cbuf[6] && command[7] == i2cbuf[7] && command[8] == i2cbuf[8] && command[9] == i2cbuf[9] && command[23] == i2cbuf[23])
-        {
-          jsonSysmessage("itho2410setres", "confirmed");
-          return true;
-        }
-        else
-        {
-          jsonSysmessage("itho2410setres", "confirmation failed");
-        }
-      }
-      else
-      {
-        jsonSysmessage("itho2410setres", "failed");
-      }
+      if (updateweb)
+        jsonSysmessage("itho2410setres", "confirmed");
+      return true;
     }
+    if (updateweb)
+      jsonSysmessage("itho2410setres", len > 2 ? "confirmation failed" : "failed");
+    return false;
   }
 
+  if (updateweb)
+    jsonSysmessage("itho2410setres", "failed");
   return false;
 }
