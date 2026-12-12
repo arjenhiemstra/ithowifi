@@ -551,6 +551,7 @@ const messageHandlers = {
   },
   systemsettings: function (f) {
     var x = f.systemsettings;
+    if ('itho_updatefreq' in x) localStorage.setItem('itho_updatefreq', x.itho_updatefreq);
     if (wizardActive) {
       // Preserve all wizard-controlled form fields before processElements overwrites them
       var wizardFields = {};
@@ -754,7 +755,7 @@ const messageHandlers = {
     else {
       if (st) buildHtmlStatusTable(st, x);
       // Autotemp "Rooms" page shows the live room and valve values
-      if (typeof atShowStatus === 'function' && $id('atRooms')) atShowStatus(x);
+      if (typeof atShowStatus === 'function' && ($id('atRooms') || $id('atDraw'))) atShowStatus(x);
     }
     // Wizard: detect CO2 sensor for CVE-Silent
     if (wizardActive && wizardDevType === 'CVE-Silent') {
@@ -861,6 +862,8 @@ const messageHandlers = {
     localStorage.setItem("itho_hwversion", x.itho_hwversion);
     if (wizardActive) {
       wizardOnDevInfo(x.itho_devtype, x.itho_mfr, x.itho_deviceid);
+    } else {
+      showAutotempDashIfAutotemp();
     }
   },
   ithosettings: function (f) {
@@ -2452,6 +2455,301 @@ function updateFanMode(fanInfo, timerSec) {
     html += (html ? '<br>' : '') + '<span style="color:#df7514;">The slider and buttons only work when the fan is in medium or auto mode. Join a virtual remote to the fan and switch on "Force medium/auto mode" in the system settings.</span>';
   }
   el.innerHTML = html;
+}
+
+
+// ---- Autotemp rooms and system overview: shared by the Rooms page and the Autotemp landing page ----
+var atData = null;
+var atStatusData = null;
+var atColors = ['#9ecae1', '#fdae6b', '#a1d99b', '#fc9fb5', '#bcbddc', '#fdd0a2',
+  '#c7e9c0', '#f2b6d2', '#c6dbef', '#e6c889', '#b3e2cd', '#d9b8a6'];
+
+function atColor(letter) { return atColors[letter.charCodeAt(0) - 65] || '#ddd'; }
+
+function atAge(s) {
+  if (s < 60) return s + ' s ago';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  return Math.round(s / 3600) + ' h ago';
+}
+
+// Status keys are labels ("Room 1 temp") or normalized names ("room-1-temp"), depending on a
+// system setting; compare them with everything but letters and digits removed.
+function atNorm(k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function atVal(names) {
+  if (!atStatusData) return undefined;
+  for (var i = 0; i < names.length; i++) {
+    var v = atStatusData[atNorm(names[i])];
+    if (v !== undefined) return v;
+  }
+  return undefined;
+}
+
+function atShowStatus(x) {
+  atStatusData = {};
+  Object.keys(x).forEach(function (k) { atStatusData[atNorm(k)] = x[k]; });
+  atRender();
+}
+
+function atStatusText(x) {
+  switch (x.state) {
+    case 'reading': return 'Reading...';
+    case 'none': return 'Not read yet.';
+    case 'unsupported': return 'The Autotemp does not answer room-configuration requests.';
+    case 'error': return 'Reading failed, try again.';
+  }
+  var t = x.rooms.length + ' rooms, product version ' + x.product_version + ', list version ' + x.list_version;
+  if ('age' in x) t += ', read ' + atAge(x.age);
+  if (x.state === 'partial') t += ' (fitted valves not answered: every valve in a room is shown as fitted)';
+  return t + '.';
+}
+
+function atShowRooms(x) {
+  if (!$id('atStatus')) return; // page no longer open
+  if (x.state === 'not_autotemp') {
+    var n = $id('atNotAt');
+    n.textContent = 'Only available when an Itho Autotemp is connected' + (x.device ? ' (connected: ' + x.device + ').' : '.');
+    n.classList.remove('hidden');
+    $id('atContent').classList.add('hidden');
+    return;
+  }
+  $id('atStatus').textContent = atStatusText(x);
+  $id('atRefresh').disabled = x.state === 'reading';
+  var w = (x.warnings || []).slice();
+  if (x.stale) w.push('The connected device changed since this read; read again.');
+  var wl = $id('atWarn');
+  wl.innerHTML = '';
+  w.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; wl.appendChild(li); });
+  wl.classList.toggle('hidden', w.length === 0);
+  if (x.state === 'reading') return; // keep the current view until the read is done
+  atData = x;
+  if ($id('atDownload')) $id('atDownload').disabled = !x.rooms;
+  atRender();
+}
+
+function atFmt(v, unit) {
+  if (v === undefined || v === null) return '–';
+  return (typeof v === 'number' ? Math.round(v * 100) / 100 : v) + (unit || '');
+}
+
+// System overview drawing: heat source, flow and return, one manifold per distributor with its
+// twelve ports, the rooms with their thermostat values. Generated from atData, live values from
+// the status. SVG text only: no template literals or backslashes in this file (embedded as JS string).
+function atEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function atDrawSvg() {
+  var box = $id('atDraw');
+  if (!box || !atData || !atData.rooms) return;
+  var dists = atData.distributors || [];
+  var rooms = atData.rooms || [];
+  // manifolds on top, below them the heat source with the room cards next to it
+  var portW = 52, portGap = 6, portX0 = 110, manH = 118, manY0 = 10;
+  var W = Math.max(900, portX0 + 12 * (portW + portGap) + 30);
+  var hsX = 20, hsW = 150, hsGap = 16;
+  var roomW = 150, roomH = 82, roomGap = 10;
+  var roomsX = hsX + hsW + hsGap;
+  var perRow = Math.max(1, Math.floor((W - roomsX - 10) / (roomW + roomGap)));
+  var roomRows = rooms.length ? Math.ceil(rooms.length / perRow) : 0;
+  var manBottom = manY0 + dists.length * manH;
+  var lowerY = manBottom + 24;
+  var lowerH = Math.max(roomH, roomRows * (roomH + roomGap) - roomGap);
+  var H = lowerY + lowerH + 10;
+  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
+  var flowX = hsX + 30, retX = hsX + 62;
+  // heat source block, risers go up from its top edge to the manifolds
+  var hs = atVal(['Heat source']), pw = atVal(['Desired power %', 'Desired power perc']), mode = atVal(['Mode']);
+  var hsH = Math.max(roomH, lowerH);
+  o += '<rect x="' + hsX + '" y="' + lowerY + '" width="' + hsW + '" height="' + hsH + '" rx="8" fill="#f4f4f4" stroke="#888"/>';
+  o += '<text x="' + (hsX + hsW / 2) + '" y="' + (lowerY + 22) + '" text-anchor="middle" font-size="14" font-weight="bold">Heat source</text>';
+  var hsLines = [];
+  if (hs !== undefined) hsLines.push('type ' + hs);
+  if (pw !== undefined) hsLines.push('power ' + pw + ' %');
+  if (mode !== undefined) hsLines.push('mode ' + mode);
+  hsLines.forEach(function (t, i) {
+    o += '<text x="' + (hsX + hsW / 2) + '" y="' + (lowerY + 42 + i * 17) + '" text-anchor="middle" font-size="12" fill="#555">' + atEsc(t) + '</text>';
+  });
+  var firstY = manY0 + 40;
+  o += '<line x1="' + flowX + '" y1="' + lowerY + '" x2="' + flowX + '" y2="' + firstY + '" stroke="#d9534f" stroke-width="6"/>';
+  o += '<line x1="' + retX + '" y1="' + lowerY + '" x2="' + retX + '" y2="' + (firstY + 22) + '" stroke="#5b9bd5" stroke-width="6"/>';
+  o += '<text x="' + (flowX - 8) + '" y="' + (lowerY - 6) + '" text-anchor="end" font-size="10" fill="#d9534f">flow</text>';
+  o += '<text x="' + (retX + 8) + '" y="' + (lowerY - 6) + '" font-size="10" fill="#5b9bd5">return</text>';
+  dists.forEach(function (d, di) {
+    var y = manY0 + di * manH;
+    var manX1 = portX0 - 14, manX2 = portX0 + 12 * (portW + portGap) - portGap + 10;
+    var fail = atVal(['Valve failure distributor ' + d.n]);
+    // supply and return bars, fed from the risers
+    o += '<line x1="' + flowX + '" y1="' + (y + 40) + '" x2="' + manX1 + '" y2="' + (y + 40) + '" stroke="#d9534f" stroke-width="6"/>';
+    o += '<line x1="' + retX + '" y1="' + (y + 62) + '" x2="' + manX1 + '" y2="' + (y + 62) + '" stroke="#5b9bd5" stroke-width="6"/>';
+    o += '<rect x="' + manX1 + '" y="' + (y + 34) + '" width="' + (manX2 - manX1) + '" height="12" rx="4" fill="#d9534f"/>';
+    o += '<rect x="' + manX1 + '" y="' + (y + 56) + '" width="' + (manX2 - manX1) + '" height="12" rx="4" fill="#5b9bd5"/>';
+    o += '<text x="' + (portX0 + 70) + '" y="' + (y + 24) + '" font-size="14" font-weight="bold">Distributor ' + d.n + ' (' + atEsc(d.name) + ')</text>';
+    if (fail !== undefined && fail != 0)
+      o += '<text x="' + manX2 + '" y="' + (y + 24) + '" text-anchor="end" font-size="13" fill="#c62828" font-weight="bold">valve failure ' + atEsc(fail) + '</text>';
+    d.valves.forEach(function (v, vi) {
+      var x = portX0 + vi * (portW + portGap);
+      var py = y + 72;
+      var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
+      var title = 'Distributor ' + d.n + ' valve ' + v.valve + ': ';
+      var fill = '#f3f3f3', stroke = '#ccc', dash = '', label = '', labelColor = '#bbb', used = v.fitted || v.rooms.length;
+      if (v.rooms.length) {
+        fill = atColor(v.rooms[0]); stroke = '#555'; label = v.rooms.join('+'); labelColor = '#222';
+        title += 'room ' + v.rooms.join(' and ') + (v.fitted ? '' : ', not fitted');
+        if (!v.fitted) { stroke = '#c62828'; dash = ' stroke-dasharray="4 3"'; }
+      } else if (v.fitted) {
+        fill = '#fff'; stroke = '#888'; dash = ' stroke-dasharray="4 3"'; label = 'X'; labelColor = '#555';
+        title += 'fitted, not linked to a thermostat';
+      } else title += 'not fitted';
+      if (live !== undefined) title += ', value ' + live;
+      o += '<line x1="' + (x + portW / 2) + '" y1="' + (y + 68) + '" x2="' + (x + portW / 2) + '" y2="' + py + '" stroke="' + (used ? '#888' : '#e3e3e3') + '" stroke-width="3"/>';
+      o += '<g><title>' + atEsc(title) + '</title>';
+      o += '<rect x="' + x + '" y="' + py + '" width="' + portW + '" height="34" rx="5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"' + dash + '/>';
+      if (v.rooms.length > 1) o += '<rect x="' + (x + portW / 2) + '" y="' + py + '" width="' + (portW / 2) + '" height="34" rx="5" fill="' + atColor(v.rooms[1]) + '" stroke="' + stroke + '" stroke-width="1.5"/>';
+      o += '<text x="' + (x + portW / 2) + '" y="' + (py + 14) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + labelColor + '">' + atEsc(label || v.valve) + '</text>';
+      if (used) o += '<text x="' + (x + portW / 2) + '" y="' + (py + 29) + '" text-anchor="middle" font-size="11" fill="#333">' + (live !== undefined ? atEsc(live) : v.valve) + '</text>';
+      if (v.rooms.length > 1 || (v.rooms.length && !v.fitted))
+        o += '<circle cx="' + (x + portW - 4) + '" cy="' + (py + 4) + '" r="7" fill="#c62828"/><text x="' + (x + portW - 4) + '" y="' + (py + 8) + '" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">!</text>';
+      o += '</g>';
+    });
+  });
+  // room cards next to the heat source
+  rooms.forEach(function (r, i) {
+    var x = roomsX + (i % perRow) * (roomW + roomGap), y = lowerY + Math.floor(i / perRow) * (roomH + roomGap);
+    var p = 'Room ' + r.n + ' ';
+    var t = atVal([p + 'temp']), sp = atVal([p + 'setp']), pct = atVal([p + 'power %', p + 'power perc']);
+    var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
+    var vl = r.valves.map(function (v) { return v.distributor + '.' + v.valve; }).join(' ');
+    o += '<g><title>' + atEsc('Room ' + r.letter + ', valves (distributor.valve): ' + vl) + '</title>';
+    o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="' + roomH + '" rx="6" fill="#fff" stroke="#bbb"/>';
+    o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="22" rx="6" fill="' + atColor(r.letter) + '"/>';
+    o += '<text x="' + (x + 10) + '" y="' + (y + 16) + '" font-size="13" font-weight="bold" fill="#222">Room ' + r.letter + '</text>';
+    if (comm !== undefined) o += '<circle cx="' + (x + roomW - 12) + '" cy="' + (y + 11) + '" r="5" fill="' + (comm >= 3600 ? '#c62828' : comm > 900 ? '#c77700' : '#2a7d2a') + '"/>';
+    o += '<text x="' + (x + 10) + '" y="' + (y + 42) + '" font-size="13">' + atEsc(atFmt(t, ' °C')) + ' <tspan fill="#777">/ ' + atEsc(atFmt(sp, ' °C')) + '</tspan></text>';
+    o += '<text x="' + (x + 10) + '" y="' + (y + 60) + '" font-size="12" fill="#555">power ' + atEsc(atFmt(pct, ' %')) + '</text>';
+    o += '<text x="' + (x + 10) + '" y="' + (y + 76) + '" font-size="11" fill="#777">valves ' + atEsc(vl || '–') + '</text>';
+    o += '</g>';
+  });
+  o += '</svg>';
+  box.innerHTML = o;
+}
+
+function atRender() {
+  atDrawSvg();
+  var box = $id('atRooms');
+  var tbl = $id('atDist');
+  if (!box || !tbl || !atData || !atData.rooms) return;
+  var dname = {};
+  (atData.distributors || []).forEach(function (d) { dname[d.n] = d.name; });
+
+  box.innerHTML = '';
+  atData.rooms.forEach(function (r) {
+    var div = document.createElement('div');
+    div.className = 'at-room';
+    div.style.borderLeft = '8px solid ' + atColor(r.letter);
+    var h = document.createElement('h3');
+    h.textContent = 'Room ' + r.letter;
+    div.appendChild(h);
+    var t = document.createElement('table');
+    var p = 'Room ' + r.n + ' ';
+    var rows = [
+      ['Temperature', atFmt(atVal([p + 'temp']), ' °C')],
+      ['Setpoint', atFmt(atVal([p + 'setp']), ' °C')],
+      ['Power', atFmt(atVal([p + 'power %', p + 'power perc']), ' %') + ' · ' + atFmt(atVal([p + 'power kW kW', p + 'power kw']), ' kW')]
+    ];
+    var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
+    if (comm !== undefined)
+      rows.push(['Communication', comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok', 'at-' + (comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok'),
+        'last message from the thermostat ' + comm + ' s ago']);
+    var byDist = {};
+    r.valves.forEach(function (v) { (byDist[v.distributor] = byDist[v.distributor] || []).push(v.valve); });
+    Object.keys(byDist).forEach(function (d) { rows.push(['Valves ' + (dname[d] || d), byDist[d].join(', ')]); });
+    rows.forEach(function (row) {
+      var tr = t.insertRow();
+      tr.insertCell().textContent = row[0];
+      var c = tr.insertCell();
+      c.textContent = row[1];
+      if (row[2]) c.className = row[2];
+      if (row[3]) c.title = row[3];
+    });
+    div.appendChild(t);
+    box.appendChild(div);
+  });
+
+  tbl.innerHTML = '';
+  var head = tbl.createTHead().insertRow();
+  var th = document.createElement('th');
+  th.textContent = 'Distributor';
+  head.appendChild(th);
+  for (var v = 1; v <= 12; v++) {
+    th = document.createElement('th');
+    th.textContent = v;
+    head.appendChild(th);
+  }
+  var body = tbl.createTBody();
+  (atData.distributors || []).forEach(function (d) {
+    var tr = body.insertRow();
+    var c0 = tr.insertCell();
+    c0.textContent = d.n + ' (' + d.name + ')';
+    c0.style.textAlign = 'left';
+    d.valves.forEach(function (v) {
+      var c = tr.insertCell();
+      c.className = 'at-cell';
+      var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
+      var label, title;
+      if (!v.fitted && !v.rooms.length) {
+        c.style.background = '#eee';
+        c.style.color = '#999';
+        c.textContent = '–';
+        c.title = 'not fitted';
+        return;
+      }
+      if (v.rooms.length) {
+        label = v.rooms.join('+');
+        c.style.background = atColor(v.rooms[0]);
+        title = 'room ' + v.rooms.join(' and ') + (v.fitted ? '' : ' (valve not fitted)');
+      } else {
+        label = 'X';
+        c.style.border = '1px dashed #888';
+        title = 'fitted, not linked to a thermostat: the Autotemp controls this valve itself (for example a bathroom)';
+      }
+      c.title = title + (live !== undefined ? ', valve value ' + live : '');
+      var b = document.createElement('b');
+      b.textContent = label;
+      c.appendChild(b);
+      if (live !== undefined) {
+        var s = document.createElement('small');
+        s.textContent = live;
+        c.appendChild(s);
+      }
+    });
+  });
+}
+
+
+// Status pages refresh at the configured update frequency (the rate the firmware polls the Itho), at least 1 s, default 5 s
+function statusRefreshMs() {
+  var s = parseInt(localStorage.getItem('itho_updatefreq') || '5');
+  if (isNaN(s) || s < 1) s = 5;
+  return s * 1000;
+}
+
+// An Autotemp gets the system overview instead of the fan controls on the landing page.
+// Returns true when the overview is (now) shown. Called by the index page script and when the device type arrives.
+function showAutotempDashIfAutotemp() {
+  var devtype = localStorage.getItem('itho_devtype') || '';
+  if (devtype.indexOf('AutoTemp') < 0) {
+    // the stored type can be stale (first load, add-on rebooted): ask once, the device info handler calls back
+    if ($id('sliderdiv') && !window.atDevInfoRequested) {
+      window.atDevInfoRequested = true;
+      getSettings('ithosetup');
+    }
+    return false;
+  }
+  if ($id('atdash')) return true;
+  if (!$id('sliderdiv')) return false; // not on the landing page
+  var main = $id('main');
+  main.innerHTML = '';
+  main.style.maxWidth = '1200px';
+  main.insertAdjacentHTML('beforeend', html_autotempdash);
+  execScripts(main);
+  return true;
 }
 
 function addvRemoteInterface(remtype) {
@@ -6230,6 +6528,45 @@ var html_reboot_script = `
 </script>
 `;
 
+var html_autotempdash = `
+<div class="header">
+  <h1>Autotemp</h1>
+</div>
+<div id="atdash">
+  <p>
+    <span id="atStatus"></span>
+    &nbsp;<button id="atRefresh" type="button" class="pure-button" style="font-size:85%;">Read from Autotemp</button>
+    &nbsp;<a href="#" id="atToRooms" style="font-size:90%;">Rooms page</a>
+  </p>
+  <p id="atNotAt" class="hidden" style="color:#a00;"></p>
+  <div id="atContent">
+    <ul id="atWarn" class="hidden" style="color:#a60;"></ul>
+    <div id="atDraw"></div>
+  </div>
+</div>
+<script>
+  var atTimer = null;
+  $id('atRefresh').addEventListener('click', function () {
+    $id('atRefresh').disabled = true;
+    websock_send('{"autotemp_rooms":"refresh"}');
+  });
+  $id('atToRooms').addEventListener('click', function (e) {
+    e.preventDefault();
+    var m = $id('autotempmenu');
+    if (m) m.click(); else location.hash = '#rooms';
+  });
+  function atPoll() {
+    if (!$id('atdash')) { clearInterval(atTimer); return; }
+    websock_send('{"ithostatus":true}');
+  }
+  clearInterval(window.atTimerGlobal);
+  atTimer = window.atTimerGlobal = setInterval(atPoll, statusRefreshMs());
+  atPoll();
+  websock_send('{"autotemp_rooms":"open"}');
+</script>
+
+`;
+
 var html_wpu = `
 <div class="header">
   <h1>Heat pump</h1>
@@ -6508,7 +6845,9 @@ var html_index = `
 </div>
 <script>
   var itho_control_interface = parseInt(localStorage.getItem('itho_control_interface') || '0');
-  if (itho_control_interface === 1) {
+  if (showAutotempDashIfAutotemp()) {
+    // Autotemp: the system overview replaced this page
+  } else if (itho_control_interface === 1) {
     // RF CO2 mode: show demand slider and RF buttons
     $id('sliderdiv').classList.add('hidden');
     $id('reminterface').classList.add('hidden');
@@ -6665,270 +7004,7 @@ var html_autotemp = `
   .at-legend { display: inline-block; min-width: 18px; padding: 0 4px; text-align: center; border-radius: 3px; }
 </style>
 <script>
-  var atData = null;
-  var atStatusData = null;
   var atTimer = null;
-  var atColors = ['#9ecae1', '#fdae6b', '#a1d99b', '#fc9fb5', '#bcbddc', '#fdd0a2',
-    '#c7e9c0', '#f2b6d2', '#c6dbef', '#e6c889', '#b3e2cd', '#d9b8a6'];
-
-  function atColor(letter) { return atColors[letter.charCodeAt(0) - 65] || '#ddd'; }
-
-  function atAge(s) {
-    if (s < 60) return s + ' s ago';
-    if (s < 3600) return Math.round(s / 60) + ' min ago';
-    return Math.round(s / 3600) + ' h ago';
-  }
-
-  // Status keys are labels ("Room 1 temp") or normalized names ("room-1-temp"), depending on a
-  // system setting; compare them with everything but letters and digits removed.
-  function atNorm(k) { return String(k).toLowerCase().replace(/[^a-z0-9]/g, ''); }
-  function atVal(names) {
-    if (!atStatusData) return undefined;
-    for (var i = 0; i < names.length; i++) {
-      var v = atStatusData[atNorm(names[i])];
-      if (v !== undefined) return v;
-    }
-    return undefined;
-  }
-
-  function atShowStatus(x) {
-    atStatusData = {};
-    Object.keys(x).forEach(function (k) { atStatusData[atNorm(k)] = x[k]; });
-    atRender();
-  }
-
-  function atStatusText(x) {
-    switch (x.state) {
-      case 'reading': return 'Reading...';
-      case 'none': return 'Not read yet.';
-      case 'unsupported': return 'The Autotemp does not answer room-configuration requests.';
-      case 'error': return 'Reading failed, try again.';
-    }
-    var t = x.rooms.length + ' rooms, product version ' + x.product_version + ', list version ' + x.list_version;
-    if ('age' in x) t += ', read ' + atAge(x.age);
-    if (x.state === 'partial') t += ' (fitted valves not answered: every valve in a room is shown as fitted)';
-    return t + '.';
-  }
-
-  function atShowRooms(x) {
-    if (!$id('atRooms')) return; // page no longer open
-    if (x.state === 'not_autotemp') {
-      var n = $id('atNotAt');
-      n.textContent = 'Only available when an Itho Autotemp is connected' + (x.device ? ' (connected: ' + x.device + ').' : '.');
-      n.classList.remove('hidden');
-      $id('atContent').classList.add('hidden');
-      return;
-    }
-    $id('atStatus').textContent = atStatusText(x);
-    $id('atRefresh').disabled = x.state === 'reading';
-    var w = (x.warnings || []).slice();
-    if (x.stale) w.push('The connected device changed since this read; read again.');
-    var wl = $id('atWarn');
-    wl.innerHTML = '';
-    w.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; wl.appendChild(li); });
-    wl.classList.toggle('hidden', w.length === 0);
-    if (x.state === 'reading') return; // keep the current view until the read is done
-    atData = x;
-    $id('atDownload').disabled = !x.rooms;
-    atRender();
-  }
-
-  function atFmt(v, unit) {
-    if (v === undefined || v === null) return '–';
-    return (typeof v === 'number' ? Math.round(v * 100) / 100 : v) + (unit || '');
-  }
-
-  // System overview drawing: heat source, flow and return, one manifold per distributor with its
-  // twelve ports, the rooms with their thermostat values. Generated from atData, live values from
-  // the status. SVG text only: no template literals or backslashes in this file (embedded as JS string).
-  function atEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
-  function atDrawSvg() {
-    var box = $id('atDraw');
-    if (!box || !atData || !atData.rooms) return;
-    var dists = atData.distributors || [];
-    var rooms = atData.rooms || [];
-    // manifolds on top, below them the heat source with the room cards next to it
-    var portW = 52, portGap = 6, portX0 = 110, manH = 118, manY0 = 10;
-    var W = Math.max(900, portX0 + 12 * (portW + portGap) + 30);
-    var hsX = 20, hsW = 150, hsGap = 16;
-    var roomW = 150, roomH = 82, roomGap = 10;
-    var roomsX = hsX + hsW + hsGap;
-    var perRow = Math.max(1, Math.floor((W - roomsX - 10) / (roomW + roomGap)));
-    var roomRows = rooms.length ? Math.ceil(rooms.length / perRow) : 0;
-    var manBottom = manY0 + dists.length * manH;
-    var lowerY = manBottom + 24;
-    var lowerH = Math.max(roomH, roomRows * (roomH + roomGap) - roomGap);
-    var H = lowerY + lowerH + 10;
-    var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
-    var flowX = hsX + 30, retX = hsX + 62;
-    // heat source block, risers go up from its top edge to the manifolds
-    var hs = atVal(['Heat source']), pw = atVal(['Desired power %', 'Desired power perc']), mode = atVal(['Mode']);
-    var hsH = Math.max(roomH, lowerH);
-    o += '<rect x="' + hsX + '" y="' + lowerY + '" width="' + hsW + '" height="' + hsH + '" rx="8" fill="#f4f4f4" stroke="#888"/>';
-    o += '<text x="' + (hsX + hsW / 2) + '" y="' + (lowerY + 22) + '" text-anchor="middle" font-size="14" font-weight="bold">Heat source</text>';
-    var hsLines = [];
-    if (hs !== undefined) hsLines.push('type ' + hs);
-    if (pw !== undefined) hsLines.push('power ' + pw + ' %');
-    if (mode !== undefined) hsLines.push('mode ' + mode);
-    hsLines.forEach(function (t, i) {
-      o += '<text x="' + (hsX + hsW / 2) + '" y="' + (lowerY + 42 + i * 17) + '" text-anchor="middle" font-size="12" fill="#555">' + atEsc(t) + '</text>';
-    });
-    var firstY = manY0 + 40;
-    o += '<line x1="' + flowX + '" y1="' + lowerY + '" x2="' + flowX + '" y2="' + firstY + '" stroke="#d9534f" stroke-width="6"/>';
-    o += '<line x1="' + retX + '" y1="' + lowerY + '" x2="' + retX + '" y2="' + (firstY + 22) + '" stroke="#5b9bd5" stroke-width="6"/>';
-    o += '<text x="' + (flowX - 8) + '" y="' + (lowerY - 6) + '" text-anchor="end" font-size="10" fill="#d9534f">flow</text>';
-    o += '<text x="' + (retX + 8) + '" y="' + (lowerY - 6) + '" font-size="10" fill="#5b9bd5">return</text>';
-    dists.forEach(function (d, di) {
-      var y = manY0 + di * manH;
-      var manX1 = portX0 - 14, manX2 = portX0 + 12 * (portW + portGap) - portGap + 10;
-      var fail = atVal(['Valve failure distributor ' + d.n]);
-      // supply and return bars, fed from the risers
-      o += '<line x1="' + flowX + '" y1="' + (y + 40) + '" x2="' + manX1 + '" y2="' + (y + 40) + '" stroke="#d9534f" stroke-width="6"/>';
-      o += '<line x1="' + retX + '" y1="' + (y + 62) + '" x2="' + manX1 + '" y2="' + (y + 62) + '" stroke="#5b9bd5" stroke-width="6"/>';
-      o += '<rect x="' + manX1 + '" y="' + (y + 34) + '" width="' + (manX2 - manX1) + '" height="12" rx="4" fill="#d9534f"/>';
-      o += '<rect x="' + manX1 + '" y="' + (y + 56) + '" width="' + (manX2 - manX1) + '" height="12" rx="4" fill="#5b9bd5"/>';
-      o += '<text x="' + (portX0 + 70) + '" y="' + (y + 24) + '" font-size="14" font-weight="bold">Distributor ' + d.n + ' (' + atEsc(d.name) + ')</text>';
-      if (fail !== undefined && fail != 0)
-        o += '<text x="' + manX2 + '" y="' + (y + 24) + '" text-anchor="end" font-size="13" fill="#c62828" font-weight="bold">valve failure ' + atEsc(fail) + '</text>';
-      d.valves.forEach(function (v, vi) {
-        var x = portX0 + vi * (portW + portGap);
-        var py = y + 72;
-        var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
-        var title = 'Distributor ' + d.n + ' valve ' + v.valve + ': ';
-        var fill = '#f3f3f3', stroke = '#ccc', dash = '', label = '', labelColor = '#bbb', used = v.fitted || v.rooms.length;
-        if (v.rooms.length) {
-          fill = atColor(v.rooms[0]); stroke = '#555'; label = v.rooms.join('+'); labelColor = '#222';
-          title += 'room ' + v.rooms.join(' and ') + (v.fitted ? '' : ', not fitted');
-          if (!v.fitted) { stroke = '#c62828'; dash = ' stroke-dasharray="4 3"'; }
-        } else if (v.fitted) {
-          fill = '#fff'; stroke = '#888'; dash = ' stroke-dasharray="4 3"'; label = 'X'; labelColor = '#555';
-          title += 'fitted, not linked to a thermostat';
-        } else title += 'not fitted';
-        if (live !== undefined) title += ', value ' + live;
-        o += '<line x1="' + (x + portW / 2) + '" y1="' + (y + 68) + '" x2="' + (x + portW / 2) + '" y2="' + py + '" stroke="' + (used ? '#888' : '#e3e3e3') + '" stroke-width="3"/>';
-        o += '<g><title>' + atEsc(title) + '</title>';
-        o += '<rect x="' + x + '" y="' + py + '" width="' + portW + '" height="34" rx="5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"' + dash + '/>';
-        if (v.rooms.length > 1) o += '<rect x="' + (x + portW / 2) + '" y="' + py + '" width="' + (portW / 2) + '" height="34" rx="5" fill="' + atColor(v.rooms[1]) + '" stroke="' + stroke + '" stroke-width="1.5"/>';
-        o += '<text x="' + (x + portW / 2) + '" y="' + (py + 14) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + labelColor + '">' + atEsc(label || v.valve) + '</text>';
-        if (used) o += '<text x="' + (x + portW / 2) + '" y="' + (py + 29) + '" text-anchor="middle" font-size="11" fill="#333">' + (live !== undefined ? atEsc(live) : v.valve) + '</text>';
-        if (v.rooms.length > 1 || (v.rooms.length && !v.fitted))
-          o += '<circle cx="' + (x + portW - 4) + '" cy="' + (py + 4) + '" r="7" fill="#c62828"/><text x="' + (x + portW - 4) + '" y="' + (py + 8) + '" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">!</text>';
-        o += '</g>';
-      });
-    });
-    // room cards next to the heat source
-    rooms.forEach(function (r, i) {
-      var x = roomsX + (i % perRow) * (roomW + roomGap), y = lowerY + Math.floor(i / perRow) * (roomH + roomGap);
-      var p = 'Room ' + r.n + ' ';
-      var t = atVal([p + 'temp']), sp = atVal([p + 'setp']), pct = atVal([p + 'power %', p + 'power perc']);
-      var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
-      var vl = r.valves.map(function (v) { return v.distributor + '.' + v.valve; }).join(' ');
-      o += '<g><title>' + atEsc('Room ' + r.letter + ', valves (distributor.valve): ' + vl) + '</title>';
-      o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="' + roomH + '" rx="6" fill="#fff" stroke="#bbb"/>';
-      o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="22" rx="6" fill="' + atColor(r.letter) + '"/>';
-      o += '<text x="' + (x + 10) + '" y="' + (y + 16) + '" font-size="13" font-weight="bold" fill="#222">Room ' + r.letter + '</text>';
-      if (comm !== undefined) o += '<circle cx="' + (x + roomW - 12) + '" cy="' + (y + 11) + '" r="5" fill="' + (comm >= 3600 ? '#c62828' : comm > 900 ? '#c77700' : '#2a7d2a') + '"/>';
-      o += '<text x="' + (x + 10) + '" y="' + (y + 42) + '" font-size="13">' + atEsc(atFmt(t, ' °C')) + ' <tspan fill="#777">/ ' + atEsc(atFmt(sp, ' °C')) + '</tspan></text>';
-      o += '<text x="' + (x + 10) + '" y="' + (y + 60) + '" font-size="12" fill="#555">power ' + atEsc(atFmt(pct, ' %')) + '</text>';
-      o += '<text x="' + (x + 10) + '" y="' + (y + 76) + '" font-size="11" fill="#777">valves ' + atEsc(vl || '–') + '</text>';
-      o += '</g>';
-    });
-    o += '</svg>';
-    box.innerHTML = o;
-  }
-
-  function atRender() {
-    atDrawSvg();
-    var box = $id('atRooms');
-    var tbl = $id('atDist');
-    if (!box || !tbl || !atData || !atData.rooms) return;
-    var dname = {};
-    (atData.distributors || []).forEach(function (d) { dname[d.n] = d.name; });
-
-    box.innerHTML = '';
-    atData.rooms.forEach(function (r) {
-      var div = document.createElement('div');
-      div.className = 'at-room';
-      div.style.borderLeft = '8px solid ' + atColor(r.letter);
-      var h = document.createElement('h3');
-      h.textContent = 'Room ' + r.letter;
-      div.appendChild(h);
-      var t = document.createElement('table');
-      var p = 'Room ' + r.n + ' ';
-      var rows = [
-        ['Temperature', atFmt(atVal([p + 'temp']), ' °C')],
-        ['Setpoint', atFmt(atVal([p + 'setp']), ' °C')],
-        ['Power', atFmt(atVal([p + 'power %', p + 'power perc']), ' %') + ' · ' + atFmt(atVal([p + 'power kW kW', p + 'power kw']), ' kW')]
-      ];
-      var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
-      if (comm !== undefined)
-        rows.push(['Communication', comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok', 'at-' + (comm >= 3600 ? 'bad' : comm > 900 ? 'weak' : 'ok'),
-          'last message from the thermostat ' + comm + ' s ago']);
-      var byDist = {};
-      r.valves.forEach(function (v) { (byDist[v.distributor] = byDist[v.distributor] || []).push(v.valve); });
-      Object.keys(byDist).forEach(function (d) { rows.push(['Valves ' + (dname[d] || d), byDist[d].join(', ')]); });
-      rows.forEach(function (row) {
-        var tr = t.insertRow();
-        tr.insertCell().textContent = row[0];
-        var c = tr.insertCell();
-        c.textContent = row[1];
-        if (row[2]) c.className = row[2];
-        if (row[3]) c.title = row[3];
-      });
-      div.appendChild(t);
-      box.appendChild(div);
-    });
-
-    tbl.innerHTML = '';
-    var head = tbl.createTHead().insertRow();
-    var th = document.createElement('th');
-    th.textContent = 'Distributor';
-    head.appendChild(th);
-    for (var v = 1; v <= 12; v++) {
-      th = document.createElement('th');
-      th.textContent = v;
-      head.appendChild(th);
-    }
-    var body = tbl.createTBody();
-    (atData.distributors || []).forEach(function (d) {
-      var tr = body.insertRow();
-      var c0 = tr.insertCell();
-      c0.textContent = d.n + ' (' + d.name + ')';
-      c0.style.textAlign = 'left';
-      d.valves.forEach(function (v) {
-        var c = tr.insertCell();
-        c.className = 'at-cell';
-        var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
-        var label, title;
-        if (!v.fitted && !v.rooms.length) {
-          c.style.background = '#eee';
-          c.style.color = '#999';
-          c.textContent = '–';
-          c.title = 'not fitted';
-          return;
-        }
-        if (v.rooms.length) {
-          label = v.rooms.join('+');
-          c.style.background = atColor(v.rooms[0]);
-          title = 'room ' + v.rooms.join(' and ') + (v.fitted ? '' : ' (valve not fitted)');
-        } else {
-          label = 'X';
-          c.style.border = '1px dashed #888';
-          title = 'fitted, not linked to a thermostat: the Autotemp controls this valve itself (for example a bathroom)';
-        }
-        c.title = title + (live !== undefined ? ', valve value ' + live : '');
-        var b = document.createElement('b');
-        b.textContent = label;
-        c.appendChild(b);
-        if (live !== undefined) {
-          var s = document.createElement('small');
-          s.textContent = live;
-          c.appendChild(s);
-        }
-      });
-    });
-  }
-
   $id('atViewToggle').addEventListener('click', function () {
     var grid = $id('atGrid'), draw = $id('atDraw');
     var showGrid = grid.classList.contains('hidden');
@@ -6951,13 +7027,13 @@ var html_autotemp = `
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
 
-  // Live values: ask for the Itho status now and every 10 s while the page is open
+  // Live values: ask for the Itho status now and at the update frequency while the page is open
   function atPoll() {
     if (!$id('atRooms')) { clearInterval(atTimer); return; }
     websock_send('{"ithostatus":true}');
   }
   clearInterval(window.atTimerGlobal);
-  atTimer = window.atTimerGlobal = setInterval(atPoll, 10000);
+  atTimer = window.atTimerGlobal = setInterval(atPoll, statusRefreshMs());
   atPoll();
   // Sends what the module has; it starts a read by itself when there is no data yet
   websock_send('{"autotemp_rooms":"open"}');

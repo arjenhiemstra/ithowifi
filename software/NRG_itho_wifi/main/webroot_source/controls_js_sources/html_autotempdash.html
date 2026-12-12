@@ -1,0 +1,35 @@
+<div class="header">
+  <h1>Autotemp</h1>
+</div>
+<div id="atdash">
+  <p>
+    <span id="atStatus"></span>
+    &nbsp;<button id="atRefresh" type="button" class="pure-button" style="font-size:85%;">Read from Autotemp</button>
+    &nbsp;<a href="#" id="atToRooms" style="font-size:90%;">Rooms page</a>
+  </p>
+  <p id="atNotAt" class="hidden" style="color:#a00;"></p>
+  <div id="atContent">
+    <ul id="atWarn" class="hidden" style="color:#a60;"></ul>
+    <div id="atDraw"></div>
+  </div>
+</div>
+<script>
+  var atTimer = null;
+  $id('atRefresh').addEventListener('click', function () {
+    $id('atRefresh').disabled = true;
+    websock_send('{"autotemp_rooms":"refresh"}');
+  });
+  $id('atToRooms').addEventListener('click', function (e) {
+    e.preventDefault();
+    var m = $id('autotempmenu');
+    if (m) m.click(); else location.hash = '#rooms';
+  });
+  function atPoll() {
+    if (!$id('atdash')) { clearInterval(atTimer); return; }
+    websock_send('{"ithostatus":true}');
+  }
+  clearInterval(window.atTimerGlobal);
+  atTimer = window.atTimerGlobal = setInterval(atPoll, statusRefreshMs());
+  atPoll();
+  websock_send('{"autotemp_rooms":"open"}');
+</script>
