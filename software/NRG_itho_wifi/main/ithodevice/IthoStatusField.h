@@ -25,8 +25,9 @@ struct ithoDeviceStatus
   uint32_t divider;
   uint8_t updated;
   bool is_signed;
+  bool ieee_float;   // datatype 0xF0: the 4 bytes are an IEEE 754 float
   const char *error; // set while the Itho reports this field's sensor as unavailable
-  ithoDeviceStatus() : name(nullptr), updated(0), error(nullptr) {};
+  ithoDeviceStatus() : name(nullptr), updated(0), is_signed(false), ieee_float(false), error(nullptr) {};
 };
 
 inline int castToSignedInt(int val, int length)
@@ -99,7 +100,15 @@ inline void ithoStatusUpdateField(ithoDeviceStatus &ithoStat, int tempVal, const
       ithoStat.value.intval = tempVal;
     }
   }
-  if (ithoStat.type == ithoDeviceStatus::is_float)
+  if (ithoStat.type == ithoDeviceStatus::is_float && ithoStat.ieee_float)
+  {
+    float f;
+    uint32_t raw = static_cast<uint32_t>(tempVal);
+    memcpy(&f, &raw, sizeof(f));
+    ithoStat.updated = (ithoStat.value.floatval == f) ? 0 : 1;
+    ithoStat.value.floatval = f;
+  }
+  else if (ithoStat.type == ithoDeviceStatus::is_float)
   {
     float t = ithoStat.value.floatval * ithoStat.divider;
     if (static_cast<uint32_t>(t) == tempVal) // better compare needed of float val, worst case this will result in an extra update of the value, so limited impact

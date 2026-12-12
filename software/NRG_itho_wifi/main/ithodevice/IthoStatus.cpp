@@ -125,6 +125,15 @@ void sendQueryStatusFormat(bool updateweb)
       parsed.back().type = ithoDeviceStatus::is_float;
     }
     // special cases
+    if (i2cbuf[6 + i] == 0xF0)
+    {
+      // IEEE 754 float
+      parsed.back().type = ithoDeviceStatus::is_float;
+      parsed.back().length = 4;
+      parsed.back().divider = 1;
+      parsed.back().is_signed = false;
+      parsed.back().ieee_float = true;
+    }
     if (i2cbuf[6 + i] == 0x5B)
     {
       // legacy itho: 0x5B -> 0x10

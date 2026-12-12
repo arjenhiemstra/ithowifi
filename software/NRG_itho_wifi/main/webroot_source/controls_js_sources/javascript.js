@@ -755,6 +755,7 @@ const messageHandlers = {
       if (st) buildHtmlStatusTable(st, x);
       // Autotemp "Rooms" page shows the live room and valve values
       if (typeof atShowStatus === 'function' && $id('atDraw')) atShowStatus(x);
+      if ($id('wpudash') && typeof wpudashUpdate === 'function') wpudashUpdate(x);
     }
     // Wizard: detect CO2 sensor for CVE-Silent
     if (wizardActive && wizardDevType === 'CVE-Silent') {
@@ -855,6 +856,7 @@ const messageHandlers = {
     processElements(x);
     localStorage.setItem("itho_setlen", x.itho_setlen);
     localStorage.setItem("itho_devtype", x.itho_devtype);
+    if (!wizardActive) showWpuDashIfHeatpump();
     localStorage.setItem("itho_mfr", x.itho_mfr);
     localStorage.setItem("itho_deviceid", x.itho_deviceid);
     localStorage.setItem("itho_fwversion", x.itho_fwversion);
@@ -2208,6 +2210,29 @@ function updateSlider(value) {
   websock_send(JSON.stringify({ 'itho': val }));
 }
 
+// Status pages refresh at the configured update frequency (the rate the firmware polls the Itho), at least 1 s, default 5 s
+function statusRefreshMs() {
+  var s = parseInt(localStorage.getItem('itho_updatefreq') || '5');
+  if (isNaN(s) || s < 1) s = 5;
+  return s * 1000;
+}
+
+// Heat pumps (WPU, air to water) get the dashboard instead of the fan controls on the landing page.
+// Returns true when the dashboard is (now) shown. Called by the index page script and when the device type arrives.
+var wpudashDemo = false; // '#wpudemo' shows the WPU demo data, '#wpudemoaw' the air to water demo
+function showWpuDashIfHeatpump() {
+  var devtype = localStorage.getItem('itho_devtype') || '';
+  wpudashDemo = location.hash === '#wpudemoaw' ? 'aw' : location.hash === '#wpudemo' ? 'wpu' : false;
+  if (devtype.indexOf('Heatpump') < 0 && !wpudashDemo) return false;
+  if ($id('wpudash')) return true;
+  if (!$id('sliderdiv')) return false; // not on the landing page
+  var main = $id('main');
+  main.innerHTML = '';
+  main.insertAdjacentHTML('beforeend', html_wpudash);
+  execScripts(main);
+  return true;
+}
+
 //function to load html main content
 var lastPageReq = "";
 function update_page(page) {
@@ -2630,13 +2655,6 @@ function atRender() {
   atDrawSvg();
 }
 
-
-// Status pages refresh at the configured update frequency (the rate the firmware polls the Itho), at least 1 s, default 5 s
-function statusRefreshMs() {
-  var s = parseInt(localStorage.getItem('itho_updatefreq') || '5');
-  if (isNaN(s) || s < 1) s = 5;
-  return s * 1000;
-}
 
 // An Autotemp gets the system overview instead of the fan controls on the landing page.
 // Returns true when the overview is (now) shown. Called by the index page script and when the device type arrives.
