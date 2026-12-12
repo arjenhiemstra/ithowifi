@@ -6463,9 +6463,10 @@ var html_reboot_script = `
 
 var html_autotempdash = `
 <div class="header">
-  <h1>Autotemp</h1>
+  <h1>WiFi controller for Itho</h1>
 </div>
 <div id="atdash">
+  <h2 style="font-weight:300;font-size:1.5em;margin:.6em 0 .3em 0;">Autotemp</h2>
   <p>
     <span id="atStatus"></span>
     &nbsp;<button id="atRefresh" type="button" class="pure-button" style="font-size:85%;">Read from Autotemp</button>
@@ -7042,11 +7043,13 @@ var html_vremotessetup = `
 `;
 
 var html_wpudash = `
+<div class="header">
+  <h1>WiFi controller for Itho</h1>
+</div>
 <div id="wpudash">
 <style>
-  #wpudash .hd { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1em; margin: 0 0 .6em 0; }
-  #wpudash .hd h1 { margin: 0; font-size: 1.5em; }
-  @media (max-width: 48em) { #wpudash .hd { padding-left: 2.8em; } } /* keep clear of the menu button */
+  #wpudash .hd { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1em; margin: .6em 0; }
+  #wpudash .hd h2 { margin: 0; font-size: 1.5em; font-weight: 300; }
   #wpudash .mode { display: inline-block; padding: .2em .8em; border-radius: 1em; background: #e5e7eb; color: #222; font-weight: 600; }
   #wpudash .mode.heat { background: #f9c7a8; } #wpudash .mode.dhw { background: #fde68a; }
   #wpudash .mode.cool { background: #bfdbfe; } #wpudash .mode.off { background: #e5e7eb; } #wpudash .mode.alert { background: #fca5a5; }
@@ -7084,7 +7087,7 @@ var html_wpudash = `
 </style>
 
 <div class="hd">
-  <h1 id="wpd-title">Heat pump</h1>
+  <h2 id="wpd-title">Heat pump</h2>
   <span id="wpd-mode" class="mode off">-</span>
   <span id="wpd-fault" class="mode alert hidden"></span>
   <span id="wpd-sub" class="sub"></span>
