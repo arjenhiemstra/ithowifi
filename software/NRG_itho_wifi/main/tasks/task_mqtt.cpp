@@ -5,6 +5,8 @@
 #include <new>
 #include "api/MqttAPI.h"
 #include "ithodevice/IthoDevice.h"
+#include "ithodevice/RFKwhMeters.h"
+#include "config/KwhMeterConfig.h"
 #include "generic_functions.h"
 #include "mqtt_debug.h"
 
@@ -21,6 +23,7 @@ StackType_t xTaskMQTTStack[STACK_SIZE_MEDIUM];
 bool sendHomeAssistantDiscovery = false;
 bool updateIthoMQTT = false;
 bool updateMQTTRFStatus = false;
+bool updateMQTTKwhMeters = false;
 bool updateMQTTRemotesInfo = false;
 
 Ticker TaskMQTTTimeout;
@@ -222,6 +225,12 @@ void execMQTTTasks()
       if (mqttClient.connected())
         mqttSendRFStatus();
     }
+    if (updateMQTTKwhMeters)
+    {
+      updateMQTTKwhMeters = false;
+      if (mqttClient.connected())
+        mqttSendKwhMeters();
+    }
     if (updateMQTTRemotesInfo)
     {
       updateMQTTRemotesInfo = false;
@@ -276,7 +285,7 @@ void mqttInit()
   {
     if (!setupMQTTClient())
     {
-      E_LOG("API: mqtt connection failed, System config: %d", systemConfig.mqtt_active);
+      E_LOG("API: mqtt connection failed, state %d (4 bad credentials, 5 not authorised, -2 no connection), System config: %d", mqttClient.state(), systemConfig.mqtt_active);
     }
     else
     {
@@ -300,6 +309,33 @@ void mqttSendStatus()
   if (doc.overflowed())
   {
     E_LOG("API: JsonDocument overflowed (itho status)");
+  }
+}
+
+// One retained topic per configured meter: <base>/kwhmeter/77_FC_4D, after every poll reply.
+void mqttSendKwhMeters()
+{
+  if (systemConfig.itho_rf_kwh != 1)
+    return;
+  for (int i = 0; i < rfkwh::MAX_METERS; i++)
+  {
+    JsonDocument doc;
+    char topicId[12];
+    if (xSemaphoreTake(rfStatusMutex, pdMS_TO_TICKS(100)) != pdTRUE)
+      return;
+    const rfkwh::Meter &m = rfKwhMeters.at(i);
+    const bool used = m.used && kwhMeterConfig.find(m.id) >= 0;
+    if (used)
+    {
+      rfkwh::formatTopicId(m.id, topicId, sizeof(topicId));
+      getRFKwhMeterJSON(m, doc.to<JsonObject>());
+    }
+    xSemaphoreGive(rfStatusMutex);
+    if (!used)
+      continue;
+    char topic[180];
+    snprintf(topic, sizeof(topic), "%s/kwhmeter/%s", systemConfig.mqtt_base_topic, topicId);
+    MQTTPublishJson(doc, topic);
   }
 }
 

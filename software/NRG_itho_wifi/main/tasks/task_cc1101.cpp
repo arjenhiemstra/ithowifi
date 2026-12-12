@@ -2,6 +2,7 @@
 #include "tasks/boot_phases.h"
 #include "cc1101/spider_protocol.h"
 #include "cc1101/spider_discovery.h"
+#include "ithodevice/RFKwhMeters.h"
 #include "mqtt_debug.h"
 
 extern bool updateMQTTRemotesInfo; // task_mqtt.cpp
@@ -137,7 +138,7 @@ bool legacyRFRequest(uint8_t cmd, const uint8_t *data, uint8_t len, uint8_t repe
 {
   if (legacyCmd != 0 || len > sizeof(legacyTxBuf))
     return false;
-  if (cmd == 3)
+  if (cmd == 3 || cmd == 6)
   {
     memcpy(legacyTxBuf, data, len);
     legacyTxLen = len;
@@ -934,6 +935,7 @@ void TaskCC1101(void *pvParameters)
     rfManager.radio.init();
     IthoCC1101::setRF31DACallback(parseRF31DA);
     IthoCC1101::setRF31D9Callback(parseRF31D9);
+    IthoCC1101::setRFKwhCallback(parseRFKwhMeter);
     if (systemConfig.module_rf_id[0] == 0 && systemConfig.module_rf_id[1] == 0 && systemConfig.module_rf_id[2] == 0)
     {
       systemConfig.module_rf_id[0] = sys.getMac(3);
@@ -1039,6 +1041,11 @@ void TaskCC1101(void *pvParameters)
         disableRF_ISR();
         if (cmd == 3)
           rfManager.radio.sendLegacyRaw(legacyTxBuf, legacyTxBuf, legacyTxLen, legacyTxRepeats);
+        else if (cmd == 6) // buf: src id(3), dest id(3), opcode(2), len, payload
+        {
+          for (uint8_t r = 0; r < legacyTxRepeats; r++)
+            rfManager.radio.sendRQ(legacyTxBuf, legacyTxBuf + 3, legacyTxBuf + 6);
+        }
         else if (cmd == 4)
           legacyRssiScan(legacyTxRepeats);
         else
@@ -1046,6 +1053,8 @@ void TaskCC1101(void *pvParameters)
         enableRF_ISR();
         if (cmd == 3)
           legacyLogTx("raw", legacyTxBuf, legacyTxLen);
+        else if (cmd == 6)
+          legacyLogTx("RQ", legacyTxBuf, legacyTxLen);
         else if (cmd == 1 || cmd == 5)
         {
           legacyRxSince = millis();

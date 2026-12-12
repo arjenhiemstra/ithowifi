@@ -11,6 +11,8 @@
 #include "ithodevice/AutotempRooms.h"
 #include "simulation/SimulatedDevice.h"
 #include "tasks/task_syscontrol.h"
+#include "ithodevice/RFKwhMeters.h"
+#include "config/KwhMeterConfig.h"
 
 #include <ESPAsyncWebServer.h>
 #include <new>
@@ -343,6 +345,18 @@ static void handleGetRFStatus(AsyncWebServerRequest *request)
 }
 
 // GET /api/v2/settings?index=N
+// GET /api/v2/kwhmeters: RF kWh meters (configured and heard), keyed by id (hex bytes), plus the poll settings
+static void handleGetKwhMeters(AsyncWebServerRequest *request)
+{
+  if (!checkRestAuth(request))
+    return;
+  JsonDocument data;
+  data["enabled"] = systemConfig.itho_rf_kwh;
+  data["interval"] = kwhMeterConfig.interval;
+  getRFKwhMetersJSON(data["kwhmeters"].to<JsonObject>());
+  sendSuccess(request, data);
+}
+
 static void handleGetSettings(AsyncWebServerRequest *request)
 {
   if (!checkRestAuth(request))
@@ -832,6 +846,9 @@ static void handlePostDebug(AsyncWebServerRequest *request, JsonVariant &json)
   params["debug"] = body["action"];
   params["data"] = body["data"];
   params["repeats"] = body["repeats"];
+  params["dest"] = body["dest"];
+  params["opcode"] = body["opcode"];
+  params["src"] = body["src"];
 
   JsonDocument responseDoc;
   auto status = processDebugCommands(params.as<JsonObject>(), responseDoc);
@@ -1170,6 +1187,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/remotes", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/vremotes", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/rfstatus", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/kwhmeters", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/settings", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/command", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/vremote", HTTP_OPTIONS, handleOptions);
@@ -1205,6 +1223,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/autotemp/rooms", HTTP_GET, handleGetAutotempRooms);
   server.on("/api/v2/autotemp/rooms/refresh", HTTP_POST, handlePostAutotempRoomsRefresh);
   server.on("/api/v2/rfstatus", HTTP_GET, handleGetRFStatus);
+  server.on("/api/v2/kwhmeters", HTTP_GET, handleGetKwhMeters);
   server.on("/api/v2/settings", HTTP_GET, handleGetSettings);
 #ifdef SIM_DEVICE
   server.on("/api/v2/simulation", HTTP_GET, handleGetSimulation);

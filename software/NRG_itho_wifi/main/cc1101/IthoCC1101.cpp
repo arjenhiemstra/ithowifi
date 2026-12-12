@@ -6,11 +6,13 @@
 #include "IthoPacket.h"
 #include "spider_protocol.h"
 #include "legacy_protocol.h"
+#include "rf_kwh_meter.h"
 #include "sys_log.h" // Spider bind/TX logging
 #include <string>
 
 RFStatusCallback_t IthoCC1101::rf31DACallback = nullptr;
 RFStatusCallback_t IthoCC1101::rf31D9Callback = nullptr;
+RFStatusCallback_t IthoCC1101::rfKwhCallback = nullptr;
 #include <Arduino.h>
 #include <SPI.h>
 
@@ -693,6 +695,9 @@ bool IthoCC1101::parseMessage(IthoPacket *packetPtr)
   case IthoPacket::Type::RELAYDEMAND:
     handleRelayDemand(packetPtr);
     break;
+  case IthoPacket::Type::KWHMETER:
+    handleKwhMeter(packetPtr);
+    break;
     // default:
     //   return false;
   }
@@ -1113,6 +1118,20 @@ void IthoCC1101::sendRQ31DA(uint8_t remote_index)
 
   message.command = &command[0];
   sendRFMessage(&message);
+}
+
+void IthoCC1101::sendRQ(const uint8_t src[3], const uint8_t dest[3], const uint8_t *command)
+{
+  RFmessage message;
+  message.header = HEADER_RQ_BIDIRECTIONAL;
+  memcpy(message.deviceid0, src != nullptr ? src : defaultID, 3);
+  memcpy(message.deviceid1, dest, 3);
+  message.command = command;
+  // one frame only: the reply comes within tens of ms and would be lost during the repeats
+  const uint8_t tries = sendTries;
+  sendTries = 1;
+  sendRFMessage(&message);
+  sendTries = tries;
 }
 
 void IthoCC1101::sendRQ31D9(uint8_t remote_index)
@@ -2601,6 +2620,22 @@ void IthoCC1101::handle31DA(IthoPacket *packetPtr)
       return;
     }
   }
+}
+
+// RP 2401 of a kWh meter (reply to our poll or push to its WPU). The 13 byte length separates it from other
+// 2401 traffic; the callback decides by device type and configured ids.
+void IthoCC1101::handleKwhMeter(IthoPacket *packetPtr)
+{
+  const uint8_t verb = (packetPtr->header >> 4) & 0x3; // 0 RQ, 1 I, 2 W, 3 RP
+  if (verb != 3 && verb != 1)
+    return;
+  if (packetPtr->deviceId0 == 0 || packetPtr->len != rfkwh::PAYLOAD_LEN)
+    return;
+  const uint8_t byte0 = packetPtr->deviceId0 >> 16 & 0xFF;
+  const uint8_t byte1 = packetPtr->deviceId0 >> 8 & 0xFF;
+  const uint8_t byte2 = packetPtr->deviceId0 & 0xFF;
+  if (rfKwhCallback)
+    rfKwhCallback(&packetPtr->dataDecoded[packetPtr->payloadPos], packetPtr->len, byte0, byte1, byte2);
 }
 
 void IthoCC1101::handleRemotestatus(IthoPacket *packetPtr)
