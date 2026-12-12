@@ -144,7 +144,7 @@ inline const SimField simFieldsWPU[] = {
     {32, 0x92, 0, 0, 0, SIM_ROLE_TEMP},          // Room temp (degC)
     {33, 0x92, 2050, 0, 0, SIM_ROLE_STATIC},     // Requested room temp (degC)
     {34, 0x00, 35, 10, 3600, SIM_ROLE_DRIFT},    // Heat demand thermost. (%)
-    {35, 0x00, 3, 0, 0, SIM_ROLE_STATIC},        // Status
+    {35, 0x00, 2, 0, 0, SIM_ROLE_STATIC},        // Status: heating, matches the CV pump running
 };
 
 // --- Autotemp (0x0F) fw 12: 119 fields (itho_AutoTempstatus6_12). Positions 0-2 Mode, Condition,

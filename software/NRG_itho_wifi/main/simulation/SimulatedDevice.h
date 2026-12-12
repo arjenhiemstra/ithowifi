@@ -107,6 +107,16 @@ private:
     float humidity_{45.0f};
     float co2_{650.0f};
 
+    // heat pump reactions to the WPU setters (CE30 outside temperature, 4030 manual operation)
+    bool outsideOverride_{false};
+    int16_t outsideTempRaw_{0}; // degC * 100
+    bool tariffLow_{false};     // 4030 index 15
+    bool heatBlocked_{false};   // 4030 index 30, heat demand 0 with checked
+    bool coolBlocked_{false};   // 4030 index 34, cooling 0 with checked
+    bool manualActive() const { return tariffLow_ || heatBlocked_ || coolBlocked_; }
+    int32_t wpuOverride(uint8_t index, int32_t base) const;
+    void handleManualControl(const uint8_t *buf, size_t len);
+
     // 2410 settings store
     int32_t settingValues_[256]{};
     uint8_t settingSet_[32]{}; // bitmap: value explicitly written

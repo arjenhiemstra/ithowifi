@@ -216,10 +216,58 @@ const SimField *SimulatedDevice::findField(uint8_t index) const
     return nullptr;
 }
 
+// Heat pump profile: the values the WPU setters change, on top of the profile's own value
+int32_t SimulatedDevice::wpuOverride(uint8_t index, int32_t base) const
+{
+    if (profile_->id != 0x0D)
+        return base;
+    switch (index)
+    {
+    case 0: // Outside temp (degC * 100)
+        return outsideOverride_ ? outsideTempRaw_ : base;
+    case 15: // Tariff
+        return tariffLow_ ? 1 : 0;
+    case 21: // Cv pump (%)
+        return heatBlocked_ ? 0 : base;
+    case 23: // Boiler pump (%)
+        return tariffLow_ ? 50 : base;
+    case 35: // Status: 1 off, 2 heating, 3 hot water
+        return heatBlocked_ ? 1 : (tariffLow_ ? 3 : base);
+    case 45: // Manual operation
+        return manualActive() ? 1 : 0;
+    default:
+        return base;
+    }
+}
+
+// 4030 write: [82 80 40 30 06 07][bank 01][index hi lo][datatype][value hi lo][checked][crc]
+void SimulatedDevice::handleManualControl(const uint8_t *buf, size_t len)
+{
+    if (len < 14 || profile_->id != 0x0D)
+        return;
+    const uint16_t index = (static_cast<uint16_t>(buf[7]) << 8) | buf[8];
+    const uint16_t value = (static_cast<uint16_t>(buf[10]) << 8) | buf[11];
+    const bool checked = buf[12] != 0;
+    switch (index)
+    {
+    case 15:
+        tariffLow_ = checked && value != 0;
+        break;
+    case 30:
+        heatBlocked_ = checked && value == 0;
+        break;
+    case 34:
+        coolBlocked_ = checked && value == 0;
+        break;
+    default:
+        break;
+    }
+}
+
 int32_t SimulatedDevice::fieldValue(const SimField *f, uint8_t index, uint8_t datatype) const
 {
     if (f == nullptr)
-        return 0;
+        return wpuOverride(index, 0);
 
     const uint32_t divider = fieldDivider(datatype);
     const float t = (lastEvolve_ - t0_) / 1000.0f;
@@ -249,11 +297,11 @@ int32_t SimulatedDevice::fieldValue(const SimField *f, uint8_t index, uint8_t da
         if (f->period_s > 0)
             v += f->amplitude * sinf(2.0f * SIM_PI * t / f->period_s);
         v += noise(slot, 100u + index) * f->amplitude * 0.05f;
-        return static_cast<int32_t>(lroundf(v));
+        return wpuOverride(index, static_cast<int32_t>(lroundf(v)));
     }
     case SIM_ROLE_STATIC:
     default:
-        return f->baseline;
+        return wpuOverride(index, f->baseline);
     }
 }
 
@@ -474,8 +522,8 @@ void SimulatedDevice::render4220()
     uint8_t *p = beginResponse(0x42, 0x20, 16);
     std::memset(p, 0, 16);
     p[28 / 8] |= 1 << (28 % 8);
-    if (scenario_ == SIM_SCENARIO_FAULT)
-        p[8 + 16 / 8] |= 1 << (16 % 8);
+    if (scenario_ == SIM_SCENARIO_FAULT || manualActive())
+        p[8 + 16 / 8] |= 1 << (16 % 8); // 16 = manual operation active
     endResponse(16);
 }
 
@@ -681,6 +729,8 @@ bool SimulatedDevice::handleFrame(const uint8_t *buf, size_t len, uint32_t now_m
             // read request: type 04, data [bank][index hi][index lo][count]
             if (len >= 11 && buf[4] == 0x04)
                 render4030(buf, len);
+            else if (buf[4] == 0x06)
+                handleManualControl(buf, len);
             break;
         case 0x2410:
             if (len >= 26 && buf[4] == 0x04)
@@ -701,6 +751,20 @@ bool SimulatedDevice::handleFrame(const uint8_t *buf, size_t len, uint32_t now_m
         default:
             // 0x4030 / 0xCE30 (WPU setters), CO2 frames etc.: accept without reply
             break;
+        }
+        return true;
+    }
+
+    if (buf[0] == 0x00 && len >= 15 && buf[1] == 0x3E && buf[2] == 0xCE && buf[3] == 0x30 && profile_->id == 0x0D)
+    {
+        // CE30 outside temperature: [timestamp 4][temporary 2][fallback 2], 0x7FFF = not set
+        const int16_t temporary = static_cast<int16_t>((buf[10] << 8) | buf[11]);
+        const int16_t fallback = static_cast<int16_t>((buf[12] << 8) | buf[13]);
+        const int16_t value = temporary != 0x7FFF ? temporary : fallback;
+        if (value != 0x7FFF)
+        {
+            outsideOverride_ = true;
+            outsideTempRaw_ = value;
         }
         return true;
     }
