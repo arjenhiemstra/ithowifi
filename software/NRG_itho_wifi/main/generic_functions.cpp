@@ -49,6 +49,18 @@ static bool get31DAMeasurement(const char *labelFull, const char *labelNorm, ith
         return true;
       }
     }
+    // Orcon fans send no 31DA, their mode comes from the short 31D9
+    for (const auto &m : rfStatusSources[i].measurements31D9)
+    {
+      if (m.type == ithoDeviceMeasurements::is_string &&
+          (strcmp(m.name, "Fan mode") == 0 || strcmp(m.name, "fan-mode") == 0) &&
+          m.value.stringval != nullptr)
+      {
+        const char *v = m.value.stringval;
+        xSemaphoreGive(rfStatusMutex);
+        return v;
+      }
+    }
     xSemaphoreGive(rfStatusMutex);
   }
   return false;

@@ -866,7 +866,8 @@ void handle_ws_message(JsonObject root)
     // bidirectional - derived from remote type
     bool bidir = (rtype == RemoteTypes::RFTAUTON || rtype == RemoteTypes::RFTN ||
                   rtype == RemoteTypes::RFTCO2 || rtype == RemoteTypes::RFTRV ||
-                  rtype == RemoteTypes::RFTSPIDER);
+                  rtype == RemoteTypes::RFTSPIDER || rtype == RemoteTypes::ORCON15LF01 ||
+                  rtype == RemoteTypes::ORCONCO2);
     remotes.updateRemoteBidirectional(idx, bidir);
 
     // id array

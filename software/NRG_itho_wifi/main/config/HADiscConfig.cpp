@@ -16,6 +16,8 @@ const char* HADiscConfig::getAvailableSensorsForType(uint16_t remoteType)
     {
     case RFTCO2:
         return "lastcmd,temp,co2";
+    case ORCONCO2:
+        return "lastcmd,co2";
     case RFTRV:
         return "lastcmd,temp,hum,dewpoint,battery";
     case RFTPIR:
@@ -64,6 +66,7 @@ const char* HADiscConfig::getPresetsForType(uint16_t remoteType)
     case RFTSPIDER:
         return "Low,Medium,High,Auto,AutoNight,Timer 10min,Timer 20min,Timer 30min";
     case ORCON15LF01:
+    case ORCONCO2:
         return "Away,Auto,Low,Medium,High,Timer 10min,Timer 20min,Timer 30min";
     case RFLEGACY:
     case RFLEGACY2:
@@ -99,6 +102,7 @@ const char* HADiscConfig::getWirePresetsForType(uint16_t remoteType)
     case RFTSPIDER:
         return "low,medium,high,auto,autonight,timer1,timer2,timer3";
     case ORCON15LF01:
+    case ORCONCO2:
         return "away,auto,low,medium,high,timer1,timer2,timer3";
     case RFLEGACY:
     case RFLEGACY2:

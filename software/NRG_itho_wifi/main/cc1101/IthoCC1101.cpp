@@ -132,11 +132,11 @@ const uint8_t *RFTPIR_Remote_Map[] = {nullptr, ithoMessagePIRJoinCommandBytes, i
 const uint8_t *RFTSpider_Remote_Map[] = {nullptr, ithoMessageSpiderJoinCommandBytes, ithoMessageLeaveCommandBytes, nullptr, ithoMessageSpiderLowCommandBytes, ithoMessageRV_CO2MediumCommandBytes, ithoMessageSpiderHighCommandBytes, nullptr, ithoMessageRV_CO2Timer1CommandBytes, ithoMessageRV_CO2Timer2CommandBytes, ithoMessageRV_CO2Timer3CommandBytes, ithoMessageRV_CO2AutoCommandBytes, ithoMessageRV_CO2AutoNightCommandBytes, nullptr, nullptr, nullptr, ithoMessageJoinReplyCommandBytes, nullptr, nullptr}; // auto night might be wrong
 
 //                                         { IthoUnknown, IthoJoin, IthoLeave, IthoAway, IthoLow, IthoMedium, IthoHigh, IthoFull, IthoTimer1, IthoTimer2, IthoTimer3, IthoAuto, IthoAutoNight, IthoCook30, IthoCook60, IthoTimerUser, IthoJoinReply, IthoPIRmotionOn, IthoPIRmotionOff }
-const uint8_t *ORCON15LF01_Remote_Map[] = {nullptr, orconMessageJoinCommandBytes, ithoMessageLeaveCommandBytes, orconMessageAwayCommandBytes, orconMessageButton1CommandBytes, orconMessageButton2CommandBytes, orconMessageButton3CommandBytes, nullptr, orconMessageTimer1CommandBytes, orconMessageTimer2CommandBytes, orconMessageTimer3CommandBytes, orconMessageAutoCommandBytes, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+const uint8_t *ORCON15LF01_Remote_Map[] = {nullptr, orconMessageJoinCommandBytes, ithoMessageLeaveCommandBytes, orconMessageAwayCommandBytes, orconMessageButton1CommandBytes, orconMessageButton2CommandBytes, orconMessageButton3CommandBytes, nullptr, orconMessageTimer1CommandBytes, orconMessageTimer2CommandBytes, orconMessageTimer3CommandBytes, orconMessageAutoCommandBytes, nullptr, nullptr, nullptr, nullptr, orconMessageJoinReplyCommandBytes, nullptr, nullptr};
 
 // 22F1 fan-mode buttons use scheme 04 (this MVS/VMC-15 family only accepts scheme 04;
 // scheme 07 is ignored). The CO2-sensor join + 31E0 demand are independent of this.
-const uint8_t *ORCONCO2_Remote_Map[] = {nullptr, orconCO2MessageJoinCommandBytes, ithoMessageLeaveCommandBytes, orconMessageAwayCommandBytes, orconMessageButton1CommandBytes, orconMessageButton2CommandBytes, orconMessageButton3CommandBytes, nullptr, orconMessageTimer1CommandBytes, orconMessageTimer2CommandBytes, orconMessageTimer3CommandBytes, orconMessageAutoCommandBytes, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+const uint8_t *ORCONCO2_Remote_Map[] = {nullptr, orconCO2MessageJoinCommandBytes, ithoMessageLeaveCommandBytes, orconCO2MessageAwayCommandBytes, orconCO2MessageButton1CommandBytes, orconCO2MessageButton2CommandBytes, orconCO2MessageButton3CommandBytes, nullptr, orconCO2MessageTimer1CommandBytes, orconCO2MessageTimer2CommandBytes, orconCO2MessageTimer3CommandBytes, orconMessageAutoCommandBytes, nullptr, nullptr, nullptr, nullptr, orconMessageJoinReplyCommandBytes, nullptr, nullptr};
 
 struct ihtoRemoteCmdMap
 {
@@ -1067,7 +1067,10 @@ void IthoCC1101::send31E0(uint8_t remote_index, uint8_t zone, uint8_t demand, ui
     sourceId[2] = ithoRF.device[remote_index].sourceID[2];
   }
 
-  uint8_t command[] = {0x31, 0xE0, 0x04, zone, 0x00, demand, flags};
+  // Orcon CO2 sensor format: zone 0 block followed by the constant zone 1 block it always sends
+  uint8_t command[] = {0x31, 0xE0, 0x08, zone, 0x00, demand, flags, 0x01, 0x00, 0xAA, 0x00};
+  if (ithoRF.device[remote_index].remType != RemoteTypes::ORCONCO2)
+    command[2] = 0x04;
 
   RFmessage message;
   message.header = HEADER_RFT_BIDIRECTIONAL;
@@ -1132,6 +1135,47 @@ void IthoCC1101::sendRQ(const uint8_t src[3], const uint8_t dest[3], const uint8
   sendTries = 1;
   sendRFMessage(&message);
   sendTries = tries;
+}
+
+// 10E0 identity of the emulated Orcon CO2 sensor, broadcast like the real one (I, addr0 + addr1 FF:FF:FE)
+void IthoCC1101::sendOrconCO2DeviceInfo(uint8_t remote_index)
+{
+  if (remote_index > MAX_NUM_OF_REMOTES - 1)
+    return;
+
+  const uint8_t *s = ithoRF.device[remote_index].sourceID;
+  const bool noSource = s[0] == 0 && s[1] == 0 && s[2] == 0;
+
+  RFmessage message;
+  message.header = HEADER_RFT_BIDIRECTIONAL;
+  for (uint8_t i = 0; i < 3; i++)
+    message.deviceid0[i] = noSource ? defaultID[i] : s[i];
+  message.deviceid1[0] = 0xFF;
+  message.deviceid1[1] = 0xFF;
+  message.deviceid1[2] = 0xFE;
+  message.command = orconCO2MessageDeviceInfoBytes;
+  sendRFMessage(&message);
+}
+
+// Orcon short fan status: 31D9 003 00 00 <mode>. to == nullptr broadcasts it (I, addr0 + addr2), otherwise RP or I to one device
+void IthoCC1101::send31D9Orcon(uint8_t mode, const uint8_t to[3], bool reply)
+{
+  uint8_t command[] = {0x31, 0xD9, 0x03, 0x00, 0x00, mode};
+  if (to != nullptr)
+  {
+    send31DATo(command, to, reply);
+    return;
+  }
+  // as captured from an MVS-15: I <fan> --:------ <fan> 31D9 003, no sequence byte
+  RFmessage message;
+  message.header = HEADER_10E0; // 0x18: I, addr0 + addr2
+  for (uint8_t i = 0; i < 3; i++)
+  {
+    message.deviceid0[i] = defaultID[i];
+    message.deviceid2[i] = defaultID[i];
+  }
+  message.command = command;
+  sendRFMessage(&message);
 }
 
 void IthoCC1101::sendRQ31D9(uint8_t remote_index)
@@ -2346,9 +2390,17 @@ void IthoCC1101::handleBind(IthoPacket *packetPtr)
     packetPtr->remType = RemoteTypes::ORCON15LF01;
     if (bindAllowed)
     {
-      addRFDevice(byte0, byte1, byte2, RemoteTypes::ORCON15LF01);
+      addRFDevice(byte0, byte1, byte2, RemoteTypes::ORCON15LF01, true);
     }
-    // TODO: handle join handshake
+  }
+  else if (checkIthoCommand(packetPtr, orconCO2MessageJoinCommandBytes))
+  {
+    packetPtr->command = IthoJoin;
+    packetPtr->remType = RemoteTypes::ORCONCO2;
+    if (bindAllowed)
+    {
+      addRFDevice(byte0, byte1, byte2, RemoteTypes::ORCONCO2, true);
+    }
   }
 
   for (auto &item : ithoRF.device)
@@ -2396,7 +2448,7 @@ void IthoCC1101::handleLevel(IthoPacket *packetPtr)
     }
   }
 
-  if (remtype == RemoteTypes::ORCON15LF01)
+  if (remtype == RemoteTypes::ORCON15LF01 || remtype == RemoteTypes::ORCONCO2)
   {
     if (checkIthoCommand(packetPtr, orconMessageAwayCommandBytes))
     {
@@ -2496,7 +2548,12 @@ void IthoCC1101::handleTimer(IthoPacket *packetPtr)
       remtype = item.remType;
     }
   }
-  if (remtype == RemoteTypes::ORCON15LF01)
+  if (remtype == RemoteTypes::ORCONCO2)
+  {
+    // the CO2 sensor's buttons are timed 22F3 frames, the mode byte tells which button
+    packetPtr->command = orconCO2TimerToCommand(&packetPtr->dataDecoded[packetPtr->payloadPos], packetPtr->len);
+  }
+  else if (remtype == RemoteTypes::ORCON15LF01)
   {
     if (checkIthoCommand(packetPtr, orconMessageTimer1CommandBytes))
     {
@@ -2673,10 +2730,10 @@ void IthoCC1101::handleRemotestatus(IthoPacket *packetPtr)
   {
     if (item.destinationID[0] == byte0 && item.destinationID[1] == byte1 && item.destinationID[2] == byte2)
     {
-      // store last command
-      // item.timestamp = now;
-      if (packetPtr->len == 4)
+      // 4 bytes (Itho RFT CO2/RV) or 8 bytes (Orcon CO2 sensor: zone 0 block, then a constant zone 1 block)
+      if (packetPtr->len == 4 || packetPtr->len == 8)
       {
+        item.timestamp = now;
         const uint8_t v = packetPtr->dataDecoded[packetPtr->payloadPos + 2];
         if (v <= 200)
         {
