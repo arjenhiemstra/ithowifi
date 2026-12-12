@@ -1,4 +1,5 @@
 #include "api/MqttAPI.h"
+#include "api/WebAPIv2.h"
 #include "tasks/task_mqtt.h"
 #include "generic_functions.h"
 
@@ -27,6 +28,9 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
   if (topic == NULL)
     return;
   if (payload == NULL)
+    return;
+  // the empty retained payload that clears the cmd topic after a command comes back here
+  if (length == 0)
     return;
 
   if (length > 1023)
@@ -282,11 +286,11 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
       if (!(const char *)root["outside_temp"].isNull())
       {
         jsonCmd = true;
-        float outside_temp = root["outside_temp"].as<float>();
-        float temporary_outside_temp = root["temporary_outside_temp"].as<float>();
-        uint32_t valid_until = root["valid_until"].as<uint32_t>();
-        setSettingCE30(static_cast<int16_t>(temporary_outside_temp * 100), static_cast<int16_t>(outside_temp * 100), valid_until, false);
-        mqttSendResponse("success", "outside_temp", nullptr);
+        JsonDocument responseDoc;
+        if (processSetOutsideTemperature(root.as<JsonObject>(), responseDoc, false) == ApiResponse::status::SUCCESS)
+          mqttSendResponse("success", "outside_temp", nullptr);
+        else
+          mqttSendResponse("fail", "outside_temp", responseDoc["failreason"] | "invalid outside_temp");
         clean_cmd_topic = true;
       }
       if (!(const char *)root["manual_operation_index"].isNull())

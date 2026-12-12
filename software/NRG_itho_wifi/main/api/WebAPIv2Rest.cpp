@@ -859,12 +859,17 @@ static void handlePostDebug(AsyncWebServerRequest *request, JsonVariant &json)
     sendFail(request, responseDoc["failreason"] | "invalid action");
 }
 
-// POST /api/v2/outside_temp
-// Body: {"temp":15.5}
+// POST /api/v2/wpu/outside_temp
+// Body: {"temp": 12.5} or {"temp": 4, "temporary_temp": 10.5, "valid_until": 1677936000}
 static void handlePostOutsideTemp(AsyncWebServerRequest *request, JsonVariant &json)
 {
   if (!checkRestAuth(request))
     return;
+  if (systemConfig.api_settings == 0)
+  {
+    sendFail(request, "The settings API is disabled", 403);
+    return;
+  }
 
   JsonObject body = json.as<JsonObject>();
   if (body["temp"].isNull())
@@ -874,9 +879,12 @@ static void handlePostOutsideTemp(AsyncWebServerRequest *request, JsonVariant &j
   }
 
   JsonDocument params;
-  char tempStr[12];
-  snprintf(tempStr, sizeof(tempStr), "%d", body["temp"].as<int>());
-  params["outside_temp"] = tempStr;
+  params["outside_temp"] = body["temp"];
+  if (!body["temporary_temp"].isNull())
+  {
+    params["temporary_outside_temp"] = body["temporary_temp"];
+    params["valid_until"] = body["valid_until"];
+  }
 
   JsonDocument responseDoc;
   auto status = processSetOutsideTemperature(params.as<JsonObject>(), responseDoc);
@@ -885,11 +893,16 @@ static void handlePostOutsideTemp(AsyncWebServerRequest *request, JsonVariant &j
   {
     JsonDocument data;
     data["result"] = "outside temperature set";
-    data["temp"] = body["temp"].as<int>();
+    data["temp"] = responseDoc["cmdvalue"];
+    if (!responseDoc["valid_until"].isNull())
+    {
+      data["temporary_temp"] = responseDoc["temporary_outside_temp"];
+      data["valid_until"] = responseDoc["valid_until"];
+    }
     sendSuccess(request, data);
   }
   else if (status == ApiResponse::status::FAIL)
-    sendFail(request, responseDoc["failreason"] | "temperature set failed");
+    sendFail(request, responseDoc["failreason"] | "temperature set failed", responseDoc["code"] | 400);
   else
     sendError(request, responseDoc["message"] | "internal error");
 }

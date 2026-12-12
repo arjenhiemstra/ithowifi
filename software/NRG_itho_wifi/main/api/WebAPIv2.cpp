@@ -1,4 +1,5 @@
 #include "api/WebAPIv2.h"
+#include <cmath>
 #include "tasks/task_web.h"
 
 // Process functions for the REST API v2 endpoints.
@@ -1024,59 +1025,72 @@ ApiResponse::api_response_status_t processDebugCommands(JsonObject params, JsonD
   return ApiResponse::status::FAIL;
 }
 
-ApiResponse::api_response_status_t processSetOutsideTemperature(JsonObject params, JsonDocument &response)
+// Parses a temperature given as number or string, in degrees C with decimals.
+// Values outside -100..100 are rejected: they are more likely a mistake than weather.
+static bool parseOutsideTemp(JsonVariant v, const char *name, float &out, JsonDocument &response)
 {
-  const char *value = params["outside_temp"];
+  bool ok = false;
+  if (v.is<const char *>())
+  {
+    const char *str = v.as<const char *>();
+    char *end = nullptr;
+    out = strtof(str, &end);
+    ok = str != nullptr && end != str && *end == '\0';
+  }
+  else if (v.is<float>())
+  {
+    out = v.as<float>();
+    ok = true;
+  }
+  if (!ok)
+  {
+    response["code"] = 400;
+    response["failreason"] = std::string("invalid ") + name + ", give a temperature in degrees C";
+    return false;
+  }
+  if (out <= -100.0f || out >= 100.0f)
+  {
+    response["code"] = 400;
+    response["failreason"] = std::string(name) + " must be between -100 and 100 C";
+    return false;
+  }
+  return true;
+}
 
-  if (value == nullptr)
+// Sends the outside temperature to a heat pump (CE30). "outside_temp" is the value the unit
+// keeps; "temporary_outside_temp" with "valid_until" (unix time) overrides it until that time.
+// Without a temporary value the message says "not set" for it. Shared by REST and MQTT.
+ApiResponse::api_response_status_t processSetOutsideTemperature(JsonObject params, JsonDocument &response, bool updateweb)
+{
+  if (params["outside_temp"].isNull())
     return ApiResponse::status::CONTINUE;
 
-  if (systemConfig.api_settings == 0)
-  {
-    response["code"] = 403;
-    response["failreason"] = "The settings API is disabled";
-    return ApiResponse::status::FAIL;
-  }
-
   response["cmdkey"] = "outside_temp";
-  response["cmdvalue"] = value;
 
-  const std::string str = value;
-  int temp;
-  try
+  float temp = 0;
+  if (!parseOutsideTemp(params["outside_temp"], "outside_temp", temp, response))
+    return ApiResponse::status::FAIL;
+  response["cmdvalue"] = temp;
+
+  uint16_t temporary = 0x7FFF; // not set
+  uint32_t valid_until = 0;
+  if (!params["temporary_outside_temp"].isNull())
   {
-    size_t pos;
-    temp = std::stoi(str, &pos);
-
-    if (pos != str.size())
+    float temporary_temp = 0;
+    if (!parseOutsideTemp(params["temporary_outside_temp"], "temporary_outside_temp", temporary_temp, response))
+      return ApiResponse::status::FAIL;
+    valid_until = params["valid_until"].as<uint32_t>();
+    if (valid_until == 0)
     {
-      throw std::invalid_argument("extra characters after the temperature");
+      response["code"] = 400;
+      response["failreason"] = "valid_until (unix time) is required with temporary_outside_temp";
+      return ApiResponse::status::FAIL;
     }
-  }
-  catch (const std::invalid_argument &ia)
-  {
-    response["code"] = 400;
-    std::string err = "Invalid temperature value: ";
-    err += ia.what();
-    response["failreason"] = err;
-    return ApiResponse::status::FAIL;
-  }
-  catch (const std::out_of_range &oor)
-  {
-    response["code"] = 400;
-    response["failreason"] = "Temperature value out of range";
-    return ApiResponse::status::FAIL;
+    temporary = static_cast<uint16_t>(static_cast<int16_t>(lroundf(temporary_temp * 100)));
+    response["temporary_outside_temp"] = temporary_temp;
+    response["valid_until"] = valid_until;
   }
 
-  // Temperature values outside of this range are likely to be wrong, so we
-  // check for this just to be safe.
-  if (temp <= -100 || temp >= 100)
-  {
-    response["code"] = 400;
-    response["failreason"] = "The temperature must be between -100 and 100C";
-    return ApiResponse::status::FAIL;
-  }
-
-  setSettingCE30(0, static_cast<uint16_t>(temp * 100), 0, true);
+  setSettingCE30(temporary, static_cast<uint16_t>(static_cast<int16_t>(lroundf(temp * 100))), valid_until, updateweb);
   return ApiResponse::status::SUCCESS;
 }

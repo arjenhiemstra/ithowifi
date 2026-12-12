@@ -16,4 +16,4 @@ ApiResponse::api_response_status_t processVremoteCommands(JsonObject params, Jso
 ApiResponse::api_response_status_t processPWMSpeedTimerCommands(JsonObject params, JsonDocument &response);
 ApiResponse::api_response_status_t processi2csnifferCommands(JsonObject params, JsonDocument &response);
 ApiResponse::api_response_status_t processDebugCommands(JsonObject params, JsonDocument &response);
-ApiResponse::api_response_status_t processSetOutsideTemperature(JsonObject params, JsonDocument &response);
+ApiResponse::api_response_status_t processSetOutsideTemperature(JsonObject params, JsonDocument &response, bool updateweb = true);

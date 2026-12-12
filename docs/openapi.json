@@ -804,7 +804,7 @@
     },
     "/api/v2/wpu/outside_temp": {
       "post": {
-        "summary": "Set outside temperature",
+        "summary": "Set the outside temperature of a heat pump (CE30), decimals allowed, optional temporary value with an expiry time. Needs the settings API enabled (403 otherwise); 400 on a value outside -100..100 or a temporary value without valid_until.",
         "tags": [
           "REST API v2"
         ],
@@ -1427,11 +1427,25 @@
       },
       "OutsideTempRequest": {
         "type": "object",
-        "description": "Set outside temperature",
+        "required": [
+          "temp"
+        ],
+        "description": "Outside temperature for a heat pump (CE30 message). The unit keeps temp; a temporary value overrides it until valid_until. Needs the settings API enabled.",
         "properties": {
           "temp": {
             "type": "number",
-            "description": "Temperature in Celsius (-100 to 100)"
+            "description": "Outside temperature in degrees C, decimals allowed (-100 to 100)",
+            "example": 12.5
+          },
+          "temporary_temp": {
+            "type": "number",
+            "description": "Temporary outside temperature in degrees C, used until valid_until, then temp applies",
+            "example": 10.5
+          },
+          "valid_until": {
+            "type": "integer",
+            "description": "Unix time until which temporary_temp is valid; required with temporary_temp",
+            "example": 1677936000
           }
         }
       },
