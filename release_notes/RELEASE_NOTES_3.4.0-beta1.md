@@ -37,6 +37,8 @@ First beta of the 3.4 line, on top of 3.3.1. New landing pages for heat pumps an
 
 ### Bug fixes
 
+- **Outdoor humidity was shown at half its value** in the 31DA status, over RF and over I2C. The byte is a whole percent, like the indoor humidity. Thanks to Joolee (#437).
+
 All fixes of 3.3.1 are included: Home Assistant fan presets, fan state and turn_on, update entity, RF sensor templates (#427, #433, #434), away for the RFT AUTO remote (#436), the settings write hang, the wifi reconnect and the 32 character credential fields.
 
 ### API
