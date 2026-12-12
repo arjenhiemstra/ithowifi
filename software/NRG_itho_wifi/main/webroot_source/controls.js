@@ -6631,6 +6631,10 @@ var html_autotemp = `
   </p>
   <ul id="atWarn" class="hidden" style="color:#a60;"></ul>
 
+  <h2>System overview <button id="atViewToggle" type="button" class="pure-button" style="font-size:80%;margin-left:12px;">Show grid</button></h2>
+  <div id="atDraw" style="max-width:1000px;"></div>
+
+  <div id="atGrid" class="hidden">
   <h2>Rooms</h2>
   <div id="atRooms"></div>
 
@@ -6644,6 +6648,7 @@ var html_autotemp = `
     controls this valve itself (for example a bathroom) &nbsp;
     <span class="at-legend" style="background:#9ecae1;">A</span> valve of room A. The number below is the live valve value.
   </p>
+  </div>
 </div>
 <style>
   /* equal columns, so the cards line up in rows and columns; cards in a row get the same height */
@@ -6733,7 +6738,99 @@ var html_autotemp = `
     return (typeof v === 'number' ? Math.round(v * 100) / 100 : v) + (unit || '');
   }
 
+  // System overview drawing: heat source, flow and return, one manifold per distributor with its
+  // twelve ports, the rooms with their thermostat values. Generated from atData, live values from
+  // the status. SVG text only: no template literals or backslashes in this file (embedded as JS string).
+  function atEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function atDrawSvg() {
+    var box = $id('atDraw');
+    if (!box || !atData || !atData.rooms) return;
+    var dists = atData.distributors || [];
+    var rooms = atData.rooms || [];
+    var portW = 52, portGap = 6, portX0 = 230, manH = 118;
+    var W = Math.max(900, portX0 + 12 * (portW + portGap) + 30);
+    var roomW = 150, roomH = 82, roomGap = 10, perRow = Math.floor((W - 40) / (roomW + roomGap));
+    var roomRows = rooms.length ? Math.ceil(rooms.length / perRow) : 0;
+    var manY0 = 30, roomsY = manY0 + Math.max(1, dists.length) * manH + 30;
+    var H = roomsY + roomRows * (roomH + roomGap) + 10;
+    var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
+    var srcTop = manY0 + 10, srcBottom = manY0 + dists.length * manH - 30;
+    // heat source
+    var hs = atVal(['Heat source']), pw = atVal(['Desired power %', 'Desired power perc']), mode = atVal(['Mode']);
+    o += '<rect x="20" y="' + srcTop + '" width="120" height="' + Math.max(70, srcBottom - srcTop) + '" rx="8" fill="#f4f4f4" stroke="#888"/>';
+    o += '<text x="80" y="' + (srcTop + 24) + '" text-anchor="middle" font-size="14" font-weight="bold">Heat source</text>';
+    o += '<text x="80" y="' + (srcTop + 44) + '" text-anchor="middle" font-size="12" fill="#555">' + (hs !== undefined ? 'type ' + atEsc(hs) : '') + '</text>';
+    o += '<text x="80" y="' + (srcTop + 62) + '" text-anchor="middle" font-size="12" fill="#555">' + (pw !== undefined ? 'power ' + atEsc(pw) + ' %' : '') + '</text>';
+    if (mode !== undefined) o += '<text x="80" y="' + (srcTop + 80) + '" text-anchor="middle" font-size="12" fill="#555">mode ' + atEsc(mode) + '</text>';
+    // riser pipes: flow (red) and return (blue)
+    var flowX = 165, retX = 185;
+    var lastY = manY0 + (dists.length ? (dists.length - 1) * manH : 0) + 40;
+    o += '<line x1="140" y1="' + (srcTop + 30) + '" x2="' + flowX + '" y2="' + (srcTop + 30) + '" stroke="#d9534f" stroke-width="6"/>';
+    o += '<line x1="' + flowX + '" y1="' + (srcTop + 30) + '" x2="' + flowX + '" y2="' + lastY + '" stroke="#d9534f" stroke-width="6"/>';
+    o += '<line x1="140" y1="' + (srcTop + 50) + '" x2="' + retX + '" y2="' + (srcTop + 50) + '" stroke="#5b9bd5" stroke-width="6"/>';
+    o += '<line x1="' + retX + '" y1="' + (srcTop + 50) + '" x2="' + retX + '" y2="' + (lastY + 22) + '" stroke="#5b9bd5" stroke-width="6"/>';
+    dists.forEach(function (d, di) {
+      var y = manY0 + di * manH;
+      var manX1 = portX0 - 10, manX2 = portX0 + 12 * (portW + portGap) - portGap + 10;
+      var fail = atVal(['Valve failure distributor ' + d.n]);
+      // supply and return bars
+      o += '<line x1="' + flowX + '" y1="' + (y + 40) + '" x2="' + manX1 + '" y2="' + (y + 40) + '" stroke="#d9534f" stroke-width="6"/>';
+      o += '<line x1="' + retX + '" y1="' + (y + 62) + '" x2="' + manX1 + '" y2="' + (y + 62) + '" stroke="#5b9bd5" stroke-width="6"/>';
+      o += '<rect x="' + manX1 + '" y="' + (y + 34) + '" width="' + (manX2 - manX1) + '" height="12" rx="4" fill="#d9534f"/>';
+      o += '<rect x="' + manX1 + '" y="' + (y + 56) + '" width="' + (manX2 - manX1) + '" height="12" rx="4" fill="#5b9bd5"/>';
+      o += '<text x="' + manX1 + '" y="' + (y + 24) + '" font-size="14" font-weight="bold">Distributor ' + d.n + ' (' + atEsc(d.name) + ')</text>';
+      if (fail !== undefined && fail != 0)
+        o += '<text x="' + manX2 + '" y="' + (y + 24) + '" text-anchor="end" font-size="13" fill="#c62828" font-weight="bold">valve failure ' + atEsc(fail) + '</text>';
+      d.valves.forEach(function (v, vi) {
+        var x = portX0 + vi * (portW + portGap);
+        var py = y + 72;
+        var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
+        var title = 'Distributor ' + d.n + ' valve ' + v.valve + ': ';
+        var fill = '#eee', stroke = '#bbb', dash = '', label = '', labelColor = '#999';
+        if (v.rooms.length) {
+          fill = atColor(v.rooms[0]); stroke = '#555'; label = v.rooms.join('+'); labelColor = '#222';
+          title += 'room ' + v.rooms.join(' and ') + (v.fitted ? '' : ', not fitted');
+          if (!v.fitted) { stroke = '#c62828'; dash = ' stroke-dasharray="4 3"'; }
+        } else if (v.fitted) {
+          fill = '#fff'; stroke = '#888'; dash = ' stroke-dasharray="4 3"'; label = 'X'; labelColor = '#555';
+          title += 'fitted, not linked to a thermostat';
+        } else title += 'not fitted';
+        if (live !== undefined) title += ', value ' + live;
+        // stub from the bars to the port
+        o += '<line x1="' + (x + portW / 2) + '" y1="' + (y + 68) + '" x2="' + (x + portW / 2) + '" y2="' + py + '" stroke="' + (v.fitted || v.rooms.length ? '#888' : '#ddd') + '" stroke-width="3"/>';
+        o += '<g><title>' + atEsc(title) + '</title>';
+        o += '<rect x="' + x + '" y="' + py + '" width="' + portW + '" height="34" rx="5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"' + dash + '/>';
+        if (v.rooms.length > 1) o += '<rect x="' + (x + portW / 2) + '" y="' + py + '" width="' + (portW / 2) + '" height="34" rx="5" fill="' + atColor(v.rooms[1]) + '" stroke="' + stroke + '" stroke-width="1.5"/>';
+        o += '<text x="' + (x + portW / 2) + '" y="' + (py + 14) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + labelColor + '">' + atEsc(label || v.valve) + '</text>';
+        o += '<text x="' + (x + portW / 2) + '" y="' + (py + 29) + '" text-anchor="middle" font-size="11" fill="#333">' + (live !== undefined ? atEsc(live) : (label ? v.valve : '')) + '</text>';
+        if (v.rooms.length > 1 || (v.rooms.length && !v.fitted))
+          o += '<circle cx="' + (x + portW - 4) + '" cy="' + (py + 4) + '" r="7" fill="#c62828"/><text x="' + (x + portW - 4) + '" y="' + (py + 8) + '" text-anchor="middle" font-size="11" fill="#fff" font-weight="bold">!</text>';
+        o += '</g>';
+      });
+    });
+    // rooms
+    rooms.forEach(function (r, i) {
+      var x = 20 + (i % perRow) * (roomW + roomGap), y = roomsY + Math.floor(i / perRow) * (roomH + roomGap);
+      var p = 'Room ' + r.n + ' ';
+      var t = atVal([p + 'temp']), sp = atVal([p + 'setp']), pct = atVal([p + 'power %', p + 'power perc']);
+      var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
+      var vl = r.valves.map(function (v) { return v.distributor + '.' + v.valve; }).join(' ');
+      o += '<g><title>' + atEsc('Room ' + r.letter + ', valves (distributor.valve): ' + vl) + '</title>';
+      o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="' + roomH + '" rx="6" fill="#fff" stroke="#bbb"/>';
+      o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="22" rx="6" fill="' + atColor(r.letter) + '"/>';
+      o += '<text x="' + (x + 10) + '" y="' + (y + 16) + '" font-size="13" font-weight="bold" fill="#222">Room ' + r.letter + '</text>';
+      if (comm !== undefined) o += '<circle cx="' + (x + roomW - 12) + '" cy="' + (y + 11) + '" r="5" fill="' + (comm >= 3600 ? '#c62828' : comm > 900 ? '#c77700' : '#2a7d2a') + '"/>';
+      o += '<text x="' + (x + 10) + '" y="' + (y + 42) + '" font-size="13">' + atEsc(atFmt(t, ' °C')) + ' <tspan fill="#777">/ ' + atEsc(atFmt(sp, ' °C')) + '</tspan></text>';
+      o += '<text x="' + (x + 10) + '" y="' + (y + 60) + '" font-size="12" fill="#555">power ' + atEsc(atFmt(pct, ' %')) + '</text>';
+      o += '<text x="' + (x + 10) + '" y="' + (y + 76) + '" font-size="11" fill="#777">valves ' + atEsc(vl || '–') + '</text>';
+      o += '</g>';
+    });
+    o += '</svg>';
+    box.innerHTML = o;
+  }
+
   function atRender() {
+    atDrawSvg();
     var box = $id('atRooms');
     var tbl = $id('atDist');
     if (!box || !tbl || !atData || !atData.rooms) return;
@@ -6824,6 +6921,13 @@ var html_autotemp = `
     });
   }
 
+  $id('atViewToggle').addEventListener('click', function () {
+    var grid = $id('atGrid'), draw = $id('atDraw');
+    var showGrid = grid.classList.contains('hidden');
+    grid.classList.toggle('hidden', !showGrid);
+    draw.classList.toggle('hidden', showGrid);
+    this.textContent = showGrid ? 'Show drawing' : 'Show grid';
+  });
   $id('atRefresh').addEventListener('click', function () {
     $id('atRefresh').disabled = true;
     websock_send('{"autotemp_rooms":"refresh"}');
