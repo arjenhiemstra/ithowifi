@@ -71,6 +71,7 @@ Hieronder volgt een genummerde lijst met handelingen, om de installatie van de a
 6. Het plaatsen van de add-on, benodigd geen speciaal gereedschap of andere materialen.
    U kunt, de add-on plaatsen door deze op de 2×4 pin interface aan te brengen.
    Zie Installatievoorbeeld, in het rood omcirkeld, waar de 2×4 pin interface zich bevindt op de basisprint;
+   > **CVE-S Optima Inside (met ingebouwde CO2-sensor):** bij deze modellen zit op de 2×4 pin interface al een klein opsteekbordje met de CO2-sensor. Haal dit bordje van de basisprint af en plaats de add-on op de vrijgekomen header. De add-on wordt met extra lange headers geleverd: het CO2-bordje steek je daarna bovenop de add-on, zodat het gewoon blijft werken. De meegeleverde afstandshouder hoort tussen de basisprint en de add-on; tussen de add-on en het CO2-bordje hergebruik je een van de afstandshoudertjes die bij het losnemen van het CO2-bordje vrijkomen. Stel de add-on na de installatie in op virtual remote-aansturing: PWM2I2C werkt niet op deze modellen, zie [CVE-familie](#cve-familie-cve-cve-silent-hru-eco-200);
 7. Breng nu de spanning van de Itho terug door de stekker in de wandcontactdoos te plaatsen.
 8. Als de initialisatie succesvol is, licht de Itho status led (zie Hardware revisies) kort op. Vervolgens blijft deze uit. Dit is een teken dat de communicatie, tussen de Itho basis/hoofdprint en add-on succesvol is gestart. De wifi status led zal knipperen als indicatie dat er een access point gestart is.
 9. Nu is de add-on geïnstalleerd, sluit het kastje van de basisprint en plaatst u de deksel terug op de unit.
@@ -333,7 +334,7 @@ Het artikelnummer staat op het typeplaatje/sticker van je Itho. x is een willeke
 
 Standaard staat de add-on in PWM2I2C-modus; de remote-modus kun je instellen via *System settings*.
 
-> **Let op (modellen met ingebouwde CO2-sensor):** bij CVE-S Optima Inside-modellen met een ingebouwde CO2-sensor werkt PWM2I2C niet: de PWM2I2C-commando's worden overruled door de interne CO2-sensor. Gebruik bij deze modellen virtual remote-aansturing.
+> **Let op (modellen met ingebouwde CO2-sensor):** bij CVE-S Optima Inside-modellen met een ingebouwde CO2-sensor werkt PWM2I2C niet: de PWM2I2C-commando's worden overruled door de interne CO2-sensor. Gebruik bij deze modellen virtual remote-aansturing. Het ingebouwde CO2-bordje komt bovenop de add-on, zie de stappen bij [Fysieke Installatie CVE Add-on](#fysieke-installatie-cve-add-on).
 
 **Wat de add-on uitleest (o.a.):** ventilatieniveau/-setpoint (%), gevraagd en actueel toerental (rpm), gekozen stand, foutcode, opstartteller, bedrijfsuren, **CO2-waarde (ppm)**, klepstand en aanwezigheidstimer. Nieuwere CVE's hebben een ingebouwde vochtsensor; zie het hoofdstuk [Temperatuur/Vochtsensor](#temperatuurvochtsensor).
 

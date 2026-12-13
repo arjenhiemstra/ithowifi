@@ -71,6 +71,7 @@ Below is a numbered list of steps to complete the installation of the add-on.
 6. Placing the add-on requires no special tools or other materials.
    You can place the add-on by mounting it onto the 2×4 pin interface.
    See Installation example, circled in red, for where the 2×4 pin interface is located on the main board;
+   > **CVE-S Optima Inside (with built-in CO2 sensor):** on these models a small plug-on board with the CO2 sensor already sits on the 2×4 pin interface. Take this board off the main board and place the add-on on the freed header. The add-on comes with extra long headers: plug the CO2 board on top of the add-on afterwards, so it keeps working. The supplied spacer goes between the main board and the add-on; between the add-on and the CO2 board reuse one of the small spacers that come free when you take the CO2 board off. After the installation set the add-on to virtual remote control: PWM2I2C does not work on these models, see [CVE family](#cve-family-cve-cve-silent-hru-eco-200);
 7. Now restore power to the Itho by inserting the plug into the wall socket.
 8. If initialization is successful, the Itho status LED (see Hardware revisions) lights up briefly. After that it stays off. This indicates that communication between the Itho main board and the add-on has started successfully. The WiFi status LED will blink to indicate that an access point has been started.
 9. The add-on is now installed; close the main board housing and place the cover back on the unit.
@@ -333,7 +334,7 @@ The article number is on the nameplate/sticker of your Itho. x is any digit. A l
 
 By default the add-on is in PWM2I2C mode; the remote mode can be set via *System settings*.
 
-> **Note (models with a built-in CO2 sensor):** on CVE-S Optima Inside models with a built-in CO2 sensor, PWM2I2C does not work: the PWM2I2C commands are overruled by the internal CO2 sensor. Use virtual remote control on these models.
+> **Note (models with a built-in CO2 sensor):** on CVE-S Optima Inside models with a built-in CO2 sensor, PWM2I2C does not work: the PWM2I2C commands are overruled by the internal CO2 sensor. Use virtual remote control on these models. The built-in CO2 board goes on top of the add-on, see the steps under [Physical Installation CVE Add-on](#physical-installation-cve-add-on).
 
 **What the add-on reads out (among others):** ventilation level/setpoint (%), requested and actual speed (rpm), selected mode, error code, startup counter, operating hours, **CO2 value (ppm)**, valve position and presence timer. Newer CVE's have a built-in humidity sensor; see the [Temperature/Humidity sensor](#temperaturehumidity-sensor) chapter.
 
