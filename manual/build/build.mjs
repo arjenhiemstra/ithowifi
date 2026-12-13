@@ -228,6 +228,7 @@ function buildWordpress() {
 .itho-manual .im-chapter:target{display:block;}
 .itho-manual .im-chapter.im-default{display:block;}
 .itho-manual .im-chapter.im-open{display:block;}
+.itho-manual h2,.itho-manual h3{scroll-margin-top:80px;}
 .itho-manual .im-content:not(:has(.im-chapter:target)) > .im-chapter:first-child{display:block;}
 .itho-manual .im-chapter > h1:first-child,.itho-manual .im-chapter > h2:first-child{margin-top:0;}
 .itho-manual img{max-width:100%;height:auto;}
