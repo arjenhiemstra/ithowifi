@@ -5,6 +5,7 @@
 #include "ithodevice/AutotempRooms.h"
 #include "ithodevice/RFKwhMeters.h"
 #include "config/KwhMeterConfig.h"
+#include "config/AutotempConfig.h"
 
 static std::unordered_map<uint32_t, std::string> g_wsBuffers;
 static SemaphoreHandle_t g_wsBuffersMutex = xSemaphoreCreateMutex();
@@ -931,6 +932,16 @@ void handle_ws_message(JsonObject root)
                          (strcmp(action, "open") == 0 && autotempRoomsNeedRead());
     if (refresh)
       autotempRoomsRefresh(); // does nothing for another device type or while busy
+    JsonDocument doc;
+    if (getAutotempRoomsJSON(doc["autotemprooms"].to<JsonObject>()))
+      notifyClients(doc.as<JsonObject>());
+  }
+
+  // Autotemp room names from the landing page: {"autotemp_room_names":{"names":{"A":"Living room"}}}
+  if (root["autotemp_room_names"].is<JsonObject>())
+  {
+    if (autotempConfig.set(root["autotemp_room_names"].as<JsonObject>()))
+      saveAutotempConfigflag = true;
     JsonDocument doc;
     if (getAutotempRoomsJSON(doc["autotemprooms"].to<JsonObject>()))
       notifyClients(doc.as<JsonObject>());

@@ -29,6 +29,9 @@ bool resetHADiscConfig();
 bool loadKwhMeterConfig(const char *location);
 bool saveKwhMeterConfig(const char *location);
 bool resetKwhMeterConfig();
+bool loadAutotempConfig(const char *location);
+bool saveAutotempConfig(const char *location);
+bool resetAutotempConfig();
 
 template <typename TDst>
 uint16_t serializeRemotes(const char *filename, const IthoRemote &remotes, TDst &dst);

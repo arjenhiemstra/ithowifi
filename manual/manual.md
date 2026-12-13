@@ -261,7 +261,7 @@ There are two variants:
   - `POST /api/v2/wpu/outside_temp` and `/api/v2/wpu/manual_control`: WPU-specific
   - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults` and as Home Assistant entities "Fault" and "Current fault")
   - `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
-  - `GET /api/v2/autotemp/rooms` and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration (read-only), see [AutoTemp](#autotemp)
+  - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (room names) and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration, see [AutoTemp](#autotemp)
   - `GET /api/v2/kwhmeters`: the RF kWh meters with their counters, see *RF kWh meters* in the [RF Module](#rf-module) chapter
 - **Legacy API (v1)**: a simple read-only API in query style via `/api.html`, for example:
   - `http://<add-on>/api.html?get=ithostatus`
@@ -390,6 +390,8 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 - a valve is grey when not fitted, dashed with an **X** when fitted but not linked to a thermostat (the AutoTemp controls this valve itself, for example a bathroom), or coloured with the letter of its room; the number in the valve is the live valve value;
 - warnings are marked in the drawing and listed above it: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them;
 - the dot on a room card shows how long ago its thermostat was heard.
+
+Under the drawing, **Room names** lets you give every room a name of your own (for example "Living room" for thermostat A). The names are stored on the add-on, shown on the room cards, returned per room by the API and used by the Home Assistant integration for the room devices; nothing is written to the AutoTemp.
 
 The configuration is read from the AutoTemp only when the page is opened for the first time since the add-on started, or when you press **Read from Autotemp**; never in the background. The page only reads: nothing is changed on the AutoTemp. The same data is available via `GET /api/v2/autotemp/rooms`, and **Download JSON** saves a copy.
 

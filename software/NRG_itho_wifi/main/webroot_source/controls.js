@@ -2925,8 +2925,27 @@ function atShowRooms(x) {
   if (x.state === 'reading') return; // keep the current view until the read is done
   atData = x;
   if ($id('atDownload')) $id('atDownload').disabled = !x.rooms;
+  atNamesForm(x.rooms || []);
   atRender();
 }
+
+// The room names form: one input per room the Autotemp has; typing is kept across status refreshes
+function atNamesForm(rooms) {
+  var box = $id('atNames');
+  if (!box) return;
+  var current = {};
+  box.querySelectorAll('input').forEach(function (inp) { current[inp.getAttribute('data-letter')] = inp.value; });
+  var h = '';
+  rooms.forEach(function (r) {
+    var v = (r.letter in current) ? current[r.letter] : (r.name || '');
+    h += '<label style="display:flex;align-items:center;gap:.4em;"><span style="display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;text-align:center;border-radius:4px;background:' + atColor(r.letter) + ';font-weight:bold;">' + r.letter + '</span>' +
+      '<input type="text" maxlength="23" data-letter="' + r.letter + '" value="' + atEsc(v) + '" style="flex:1;" placeholder="Room ' + r.letter + '"></label>';
+  });
+  box.innerHTML = h;
+  $id('atNamesBox').classList.toggle('hidden', rooms.length === 0);
+}
+
+function atRoomTitle(r) { return r.name ? r.name : 'Room ' + r.letter; }
 
 function atFmt(v, unit) {
   if (v === undefined || v === null) return '–';
@@ -3018,10 +3037,10 @@ function atDrawSvg() {
     var t = atVal([p + 'temp']), sp = atVal([p + 'setp']), pct = atVal([p + 'power %', p + 'power perc']);
     var comm = atVal(['Comm space ' + r.letter + ' sec', 'comm space ' + r.letter]);
     var vl = r.valves.map(function (v) { return v.distributor + '.' + v.valve; }).join(' ');
-    o += '<g><title>' + atEsc('Room ' + r.letter + ', valves (distributor.valve): ' + vl) + '</title>';
+    o += '<g><title>' + atEsc(atRoomTitle(r) + ' (thermostat ' + r.letter + '), valves (distributor.valve): ' + vl) + '</title>';
     o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="' + roomH + '" rx="6" fill="#fff" stroke="#bbb"/>';
     o += '<rect x="' + x + '" y="' + y + '" width="' + roomW + '" height="22" rx="6" fill="' + atColor(r.letter) + '"/>';
-    o += '<text x="' + (x + 10) + '" y="' + (y + 16) + '" font-size="13" font-weight="bold" fill="#222">Room ' + r.letter + '</text>';
+    o += '<text x="' + (x + 10) + '" y="' + (y + 16) + '" font-size="13" font-weight="bold" fill="#222">' + atEsc(r.name ? r.letter + ' ' + r.name : 'Room ' + r.letter) + '</text>';
     if (comm !== undefined) o += '<circle cx="' + (x + roomW - 12) + '" cy="' + (y + 11) + '" r="5" fill="' + (comm >= 3600 ? '#c62828' : comm > 900 ? '#c77700' : '#2a7d2a') + '"/>';
     o += '<text x="' + (x + 10) + '" y="' + (y + 42) + '" font-size="13">' + atEsc(atFmt(t, ' °C')) + ' <tspan fill="#777">/ ' + atEsc(atFmt(sp, ' °C')) + '</tspan></text>';
     o += '<text x="' + (x + 10) + '" y="' + (y + 60) + '" font-size="12" fill="#555">power ' + atEsc(atFmt(pct, ' %')) + '</text>';
@@ -6985,6 +7004,12 @@ var html_autotempdash = `
   <div id="atContent">
     <ul id="atWarn" class="hidden" style="color:#a60;"></ul>
     <div id="atDraw"></div>
+    <details id="atNamesBox" class="hidden" style="margin:.6em 0;">
+      <summary style="cursor:pointer;color:#555;">Room names</summary>
+      <p style="color:#777;font-size:.9em;margin:.4em 0;">A name per thermostat, shown on the cards and in the API. Leave empty for the letter only.</p>
+      <div id="atNames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.4em .8em;"></div>
+      <p><button id="atNamesSave" type="button" class="pure-button pure-button-primary" style="font-size:85%;">Save names</button> <span id="atNamesResult" style="color:#2a7d2a;"></span></p>
+    </details>
   </div>
 </div>
 <script>
@@ -7002,6 +7027,13 @@ var html_autotempdash = `
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  $id('atNamesSave').addEventListener('click', function () {
+    var names = {};
+    document.querySelectorAll('#atNames input').forEach(function (inp) { names[inp.getAttribute('data-letter')] = inp.value.trim(); });
+    websock_send(JSON.stringify({ autotemp_room_names: { names: names } }));
+    $id('atNamesResult').textContent = 'saved';
+    setTimeout(function () { var r = $id('atNamesResult'); if (r) r.textContent = ''; }, 2500);
   });
   function atPoll() {
     if (!$id('atdash')) { clearInterval(atTimer); return; }

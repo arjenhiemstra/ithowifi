@@ -12,6 +12,7 @@ volatile bool saveRemotesflag = false;
 volatile bool saveVremotesflag = false;
 volatile bool saveRFTrackedConfigflag = false;
 volatile bool saveKwhMeterConfigflag = false;
+volatile bool saveAutotempConfigflag = false;
 bool chkpartition = false;
 int chk_partition_res = -1;
 bool formatFileSystem = false;
@@ -86,6 +87,7 @@ void TaskConfigAndLog(void *pvParameters)
 
   loadRFTrackedSources();
   loadKwhMeterConfig("flash");
+  loadAutotempConfig("flash");
 
   setPhase(PHASE_CONFIG); // filesystem mounted + config loaded + logging up
   syslogQueueWorker();
@@ -227,6 +229,14 @@ void execLogAndConfigTasks()
       logMessagejson("kWh meter settings saved", WEBINTERFACE);
     else
       logMessagejson("Failed saving kWh meter settings: Unable to write config file", WEBINTERFACE);
+  }
+  if (saveAutotempConfigflag)
+  {
+    saveAutotempConfigflag = false;
+    if (saveAutotempConfig("flash"))
+      logMessagejson("Autotemp room names saved", WEBINTERFACE);
+    else
+      logMessagejson("Failed saving Autotemp room names: Unable to write config file", WEBINTERFACE);
   }
   if (resetWifiConfigflag)
   {

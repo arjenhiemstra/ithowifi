@@ -12,6 +12,12 @@
   <div id="atContent">
     <ul id="atWarn" class="hidden" style="color:#a60;"></ul>
     <div id="atDraw"></div>
+    <details id="atNamesBox" class="hidden" style="margin:.6em 0;">
+      <summary style="cursor:pointer;color:#555;">Room names</summary>
+      <p style="color:#777;font-size:.9em;margin:.4em 0;">A name per thermostat, shown on the cards and in the API. Leave empty for the letter only.</p>
+      <div id="atNames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.4em .8em;"></div>
+      <p><button id="atNamesSave" type="button" class="pure-button pure-button-primary" style="font-size:85%;">Save names</button> <span id="atNamesResult" style="color:#2a7d2a;"></span></p>
+    </details>
   </div>
 </div>
 <script>
@@ -29,6 +35,13 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  $id('atNamesSave').addEventListener('click', function () {
+    var names = {};
+    document.querySelectorAll('#atNames input').forEach(function (inp) { names[inp.getAttribute('data-letter')] = inp.value.trim(); });
+    websock_send(JSON.stringify({ autotemp_room_names: { names: names } }));
+    $id('atNamesResult').textContent = 'saved';
+    setTimeout(function () { var r = $id('atNamesResult'); if (r) r.textContent = ''; }, 2500);
   });
   function atPoll() {
     if (!$id('atdash')) { clearInterval(atTimer); return; }

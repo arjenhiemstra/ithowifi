@@ -6,6 +6,7 @@
 // every valve that is in a room counted as fitted ("partial").
 
 #include "AutotempRooms.h"
+#include "config/AutotempConfig.h"
 
 #include "IthoDevice.h"
 #include "autotemp_rooms.h"
@@ -197,6 +198,7 @@ namespace
       // std::string: ArduinoJson keeps a char array by pointer, this makes it copy the text
       jr["letter"] = std::string(1, atrooms::roomLetter(r));
       jr["n"] = r + 1;
+      jr["name"] = autotempConfig.nameOf(r); // "" without a user given name
       JsonArray valves = jr["valves"].to<JsonArray>();
       for (uint8_t d = 0; d < atrooms::DISTRIBUTORS; d++)
         for (uint8_t v = 0; v < atrooms::VALVES; v++)

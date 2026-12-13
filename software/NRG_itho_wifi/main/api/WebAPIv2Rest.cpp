@@ -9,6 +9,8 @@
 #include "ithodevice/IthoDevice.h"
 #include "ithodevice/WpuFaultSettings.h"
 #include "ithodevice/AutotempRooms.h"
+#include "config/AutotempConfig.h"
+#include "tasks/task_configandlog.h"
 #include "simulation/SimulatedDevice.h"
 #include "tasks/task_syscontrol.h"
 #include "ithodevice/RFKwhMeters.h"
@@ -963,6 +965,30 @@ static void handleGetWpuFaultSettings(AsyncWebServerRequest *request)
   sendSuccess(request, data);
 }
 
+// PUT /api/v2/autotemp/rooms
+// Body: {"names":{"A":"Living room","C":"Kitchen"}}: the user given room names (letter -> name, max 23
+// characters, a missing or empty letter clears the name). Nothing is written to the Autotemp.
+static void handlePutAutotempRooms(AsyncWebServerRequest *request, JsonVariant &json)
+{
+  if (!checkRestAuth(request))
+    return;
+  JsonObject body = json.as<JsonObject>();
+  if (!body["names"].is<JsonObject>())
+  {
+    sendFail(request, "missing required field: names (object letter -> name)");
+    return;
+  }
+  autotempConfig.set(body);
+  saveAutotempConfigflag = true;
+  JsonDocument data;
+  autotempConfig.get(data.to<JsonObject>());
+  data["result"] = "room names saved";
+  sendSuccess(request, data);
+  JsonDocument doc;
+  if (getAutotempRoomsJSON(doc["autotemprooms"].to<JsonObject>()))
+    notifyClients(doc.as<JsonObject>());
+}
+
 // GET /api/v2/autotemp/rooms
 // Returns the room configuration from the last read (no I2C traffic): which room uses which
 // valves on which distributor, and which valves are fitted. Start a read with
@@ -1490,6 +1516,25 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
 #endif
 
   // PUT endpoint
+  server.on(
+      "/api/v2/autotemp/rooms", HTTP_PUT,
+      [](AsyncWebServerRequest *request) {},
+      nullptr,
+      [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+      {
+        if (index + len == total)
+        {
+          JsonDocument json;
+          if (deserializeJson(json, data, len))
+          {
+            sendFail(request, "invalid JSON body");
+            return;
+          }
+          JsonVariant v = json.as<JsonVariant>();
+          handlePutAutotempRooms(request, v);
+        }
+      });
+
   server.on(
       "/api/v2/settings", HTTP_PUT,
       [](AsyncWebServerRequest *request) {},

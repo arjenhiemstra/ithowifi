@@ -941,7 +941,7 @@
     },
     "/api/v2/autotemp/rooms": {
       "get": {
-        "summary": "Autotemp room configuration from the last read (read-only, no I2C traffic): which room (thermostat A-L) uses which valves on which distributor (master, sub 1, sub 2), which valves are fitted, and warnings (valve in two rooms, room valve not fitted, gap in the rooms). Fitted valves in no room are not linked to a thermostat (for example a bathroom). state is none (not read yet), reading, ok, partial, unsupported or error. Start a read with POST /api/v2/autotemp/rooms/refresh. Fails on devices that are not an Autotemp.",
+        "summary": "Autotemp room configuration from the last read (read-only, no I2C traffic): which room (thermostat A-L, with the user given name when set) uses which valves on which distributor (master, sub 1, sub 2), which valves are fitted, and warnings (valve in two rooms, room valve not fitted, gap in the rooms). Fitted valves in no room are not linked to a thermostat (for example a bathroom). state is none (not read yet), reading, ok, partial, unsupported or error. Start a read with POST /api/v2/autotemp/rooms/refresh. Fails on devices that are not an Autotemp.",
         "tags": [
           "REST API v2"
         ],
@@ -955,6 +955,46 @@
                 }
               }
             }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set the user given names of the Autotemp rooms: {\"names\":{\"A\":\"Living room\",\"C\":\"Kitchen\"}}, letter to name, max 23 characters; a missing or empty letter clears the name. Stored on the add-on, nothing is written to the Autotemp. The names appear in GET /api/v2/autotemp/rooms (\"name\" per room), on the landing page and in the Home Assistant integration.",
+        "tags": [
+          "REST API v2"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "names"
+                ],
+                "properties": {
+                  "names": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 23
+                    },
+                    "example": {
+                      "A": "Living room",
+                      "C": "Kitchen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSend success, the stored names"
+          },
+          "400": {
+            "description": "JSend fail, names missing"
           }
         }
       }

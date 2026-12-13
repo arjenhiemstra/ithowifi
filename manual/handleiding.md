@@ -261,7 +261,7 @@ Er zijn twee varianten:
   - `POST /api/v2/wpu/outside_temp` en `/api/v2/wpu/manual_control`: WPU-specifiek
   - `GET /api/v2/wpu/faults`: actieve en gemelde storingen van de WPU met teksten (ook op MQTT `<base>/wpufaults` en als Home Assistant entiteiten "Fault" en "Current fault")
   - `GET /api/v2/wpu/fault_settings` en `POST /api/v2/wpu/fault_settings/refresh`: storingsinstellingen van de WPU (alleen lezen), zie [WPU (warmtepomp)](#wpu-warmtepomp)
-  - `GET /api/v2/autotemp/rooms` en `POST /api/v2/autotemp/rooms/refresh`: kamerconfiguratie van de Autotemp (alleen lezen), zie [AutoTemp](#autotemp)
+  - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (kamernamen) en `POST /api/v2/autotemp/rooms/refresh`: kamerconfiguratie van de Autotemp, zie [AutoTemp](#autotemp)
   - `GET /api/v2/kwhmeters`: de RF kWh-meters met hun tellers, zie *RF kWh-meters* in het hoofdstuk [RF-Module](#rf-module)
 - **Legacy API (v1)**: eenvoudige uitlees-API in query-stijl via `/api.html`, bijvoorbeeld:
   - `http://<add-on>/api.html?get=ithostatus`
@@ -390,6 +390,8 @@ QualityFlow en DemandFlow zijn hetzelfde product: QualityFlow is de combinatie m
 - een klep is grijs als hij niet aanwezig is, gestreept met een **X** als hij aanwezig is maar niet aan een thermostaat gekoppeld (de AutoTemp regelt deze klep zelf, bijvoorbeeld een badkamer), of gekleurd met de letter van de kamer; het getal in de klep is de actuele klepwaarde;
 - afwijkingen worden in de tekening gemarkeerd en erboven vermeld: een klep in twee kamers, een kamer met een klep die niet aanwezig is, of een kamer zonder kleppen tussen kamers die ze wel hebben;
 - de stip op een kamerkaartje laat zien hoe lang geleden de thermostaat is gehoord.
+
+Onder de tekening kun je bij **Room names** elke kamer een eigen naam geven (bijvoorbeeld "Woonkamer" voor thermostaat A). De namen worden op de add-on bewaard, op de kamerkaartjes getoond, per kamer door de API teruggegeven en door de Home Assistant integratie gebruikt voor de kamer-apparaten; er wordt niets naar de AutoTemp geschreven.
 
 De configuratie wordt alleen van de AutoTemp gelezen bij het eerste openen van de pagina sinds de start van de add-on, of als je op **Read from Autotemp** drukt; nooit op de achtergrond. De pagina leest alleen: er wordt niets op de AutoTemp gewijzigd. Dezelfde gegevens zijn beschikbaar via `GET /api/v2/autotemp/rooms`, en met **Download JSON** sla je een kopie op.
 
