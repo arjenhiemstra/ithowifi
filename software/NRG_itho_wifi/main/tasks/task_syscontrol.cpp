@@ -5,6 +5,7 @@
 #include "../sys_log.h"
 #include "generic_functions.h"
 #include "ithodevice/RFKwhMeters.h"
+#include "cc1101/rf_filter_status.h"
 #include <esp_heap_caps.h>
 #include "simulation/SimulatedDevice.h"
 
@@ -226,6 +227,21 @@ void execSystemControlTasks()
         sendRFStatusRequest(static_cast<uint8_t>(idx));
     }
     pollRFKwhMeters();
+  }
+
+  // RF filter status of the monitored fans
+  {
+    static rffilter::Schedule filterSchedule;
+    const uint8_t idx = systemConfig.itho_rf_filter_poll_idx;
+    if (systemConfig.rfInitOK && filterPollRemoteValid(idx))
+    {
+      const unsigned long now = millis();
+      const rffilter::Action action = filterSchedule.next(now, systemConfig.itho_rf_filter_poll);
+      if (action == rffilter::Action::Round)
+        filterSchedule.done(action, now, requestRFFilterStatus(idx));
+      else if (action == rffilter::Action::Retry)
+        filterSchedule.done(action, now, requestRFFilterStatus(idx, filterSchedule.roundStart));
+    }
   }
 
   if (systemConfig.itho_rf_standalone != 1)

@@ -5,6 +5,8 @@
 
 #include "ithodevice/IthoDevice.h"
 #include "ithodevice/RFKwhMeters.h"
+#include "ithodevice/devices/error_info_labels.h"
+#include "cc1101/rf_filter_status.h"
 #include "config/KwhMeterConfig.h"
 #include "notifyClients.h"
 #include "sys_log.h"
@@ -512,6 +514,45 @@ void addHADiscoveryKwhMeters(JsonObject components, const char *deviceName, cons
     xSemaphoreGive(rfStatusMutex);
 }
 
+// Filter status sensors for the monitored fans that answered a filter request (<base>/rfstatus/<name>/10D0)
+void addHADiscoveryRFFilter(JsonObject components, const char *deviceName, const char *mqttBaseTopic)
+{
+    if (xSemaphoreTake(rfStatusMutex, pdMS_TO_TICKS(100)) != pdTRUE)
+        return;
+    for (int i = 0; i < MAX_RF_STATUS_SOURCES; i++)
+    {
+        const rfStatusSource &src = rfStatusSources[i];
+        if (!src.active || !src.tracked || src.measurements10D0.empty())
+            continue;
+        char srcName[sizeof(src.name)];
+        if (src.name[0] != '\0')
+            snprintf(srcName, sizeof(srcName), "%s", src.name);
+        else
+            snprintf(srcName, sizeof(srcName), "%02X_%02X_%02X", src.id[0], src.id[1], src.id[2]);
+        char topic[180];
+        snprintf(topic, sizeof(topic), "%s/rfstatus/%s/10D0", mqttBaseTopic, srcName);
+        for (int f = 0; f < rffilter::FIELDS; f++)
+        {
+            const rffilter::HaSensor &hs = rffilter::HA_SENSORS[f];
+            const char *key = systemConfig.api_normalize == 0 ? itho10D0Labels[f].labelFull : itho10D0Labels[f].labelNormalized;
+            char tpl[160];
+            rffilter::valueTemplate(key, tpl, sizeof(tpl));
+            std::string uniqueId = normalizeUniqueId(std::string(deviceName) + "_rf_" + srcName + "_" + hs.idSuffix);
+            JsonObject componentJson = components[uniqueId].to<JsonObject>();
+            componentJson["p"] = "sensor";
+            componentJson["uniq_id"] = uniqueId;
+            componentJson["name"] = (std::string(srcName) + " " + hs.nameSuffix).c_str();
+            componentJson["stat_t"] = topic;
+            componentJson["val_tpl"] = tpl;
+            componentJson["unit_of_meas"] = hs.unit;
+            if (hs.devClass)
+                componentJson["dev_cla"] = hs.devClass;
+            componentJson["stat_cla"] = "measurement";
+        }
+    }
+    xSemaphoreGive(rfStatusMutex);
+}
+
 // Generic helper for creating fan entities from remote device arrays (RF or virtual)
 // arrayKey: "rf" or "vr" (key in compactJson)
 // cmdKey: "rfremotecmd" or "vremotecmd" (MQTT command key)
@@ -789,4 +830,7 @@ void generateHADiscoveryJson(JsonObject compactJson, JsonObject outputJson)
 
     // RF kWh meters heard since boot
     addHADiscoveryKwhMeters(components, devIds, systemConfig.mqtt_base_topic);
+
+    // RF filter status of monitored fans
+    addHADiscoveryRFFilter(components, devIds, systemConfig.mqtt_base_topic);
 }

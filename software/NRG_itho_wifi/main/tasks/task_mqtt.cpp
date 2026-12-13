@@ -407,6 +407,29 @@ void mqttSendRFStatus()
       }
       MQTTPublishJson(doc, topic);
     }
+
+    if (!rfStatusSources[i].measurements10D0.empty())
+    {
+      char topic[180];
+      snprintf(topic, sizeof(topic), "%s/rfstatus/%s/10D0", systemConfig.mqtt_base_topic, srcName);
+
+      JsonDocument doc;
+      JsonObject root = doc.to<JsonObject>();
+      if (xSemaphoreTake(rfStatusMutex, pdMS_TO_TICKS(100)) == pdTRUE)
+      {
+        for (const auto &m : rfStatusSources[i].measurements10D0)
+        {
+          if (m.type == ithoDeviceMeasurements::is_int)
+            root[m.name] = m.value.intval;
+          else if (m.type == ithoDeviceMeasurements::is_float)
+            root[m.name] = round(m.value.floatval, 2);
+          else if (m.type == ithoDeviceMeasurements::is_string)
+            root[m.name] = m.value.stringval;
+        }
+        xSemaphoreGive(rfStatusMutex);
+      }
+      MQTTPublishJson(doc, topic);
+    }
   }
 }
 

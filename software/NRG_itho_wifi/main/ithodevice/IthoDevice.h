@@ -103,6 +103,7 @@ struct rfStatusSource
   time_t lastSeen{};
   std::vector<ithoDeviceMeasurements> measurements31DA;
   std::vector<ithoDeviceMeasurements> measurements31D9;
+  std::vector<ithoDeviceMeasurements> measurements10D0;
   // Domain byte from the last 31DA / 31D9 frame's first payload byte.
   // 0 on plain single-zone units; on multi-zone HRUs (Itho DuoZone) the
   // unit broadcasts the same opcode once per zone with the zone ID in
@@ -114,6 +115,7 @@ struct rfStatusSource
   uint8_t lastZone31D9{0};
   uint8_t zoneMeasurements31DA{0}; // zone of measurements31DA, set with it under rfStatusMutex (#383)
   uint8_t zoneMeasurements31D9{0}; // same for measurements31D9
+  unsigned long last10D0Ms{0}; // 0 = no reply yet
   bool active{false};
   bool tracked{false};
   char name[32]{};
@@ -205,6 +207,7 @@ void i2cDebugCommand(const std::string &cmd);
 void i2cServiceRaw(uint8_t dest, uint16_t msgClass, uint8_t type, const std::vector<uint8_t> &data);
 void parseRF31DA(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t srcId1, uint8_t srcId2);
 void parseRF31D9(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t srcId1, uint8_t srcId2);
+void parseRF10D0(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t srcId1, uint8_t srcId2);
 bool saveRFTrackedSources();
 bool loadRFTrackedSources();
 void filterReset();

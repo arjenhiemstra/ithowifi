@@ -159,6 +159,23 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
           mqttSendResponse("fail", "rfco2", "failed - remote must be RFT CO2 type");
         clean_cmd_topic = true;
       }
+      if (!root["rfstatusreq"].isNull())
+      {
+        jsonCmd = true;
+        uint8_t idx = systemConfig.itho_rf_filter_poll_idx;
+        if (!root["rfremoteindex"].isNull())
+          idx = root["rfremoteindex"].as<uint8_t>();
+        const char *what = root["rfstatusreq"] | "";
+        if (strcmp(what, "10D0") != 0)
+          mqttSendResponse("fail", "rfstatusreq", "unsupported request, options: 10D0");
+        else if (!filterPollRemoteValid(idx))
+          mqttSendResponse("fail", "rfstatusreq", "remote must be a send remote");
+        else if (requestRFFilterStatus(idx) == 0)
+          mqttSendResponse("fail", "rfstatusreq", "no tracked fan with RF status data");
+        else
+          mqttSendResponse("success", "rfstatusreq", "10D0 request sent");
+        clean_cmd_topic = true;
+      }
       if (!root["rfdemand"].isNull())
       {
         uint8_t idx = 0;

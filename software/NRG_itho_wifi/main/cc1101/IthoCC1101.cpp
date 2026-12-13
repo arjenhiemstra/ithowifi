@@ -13,6 +13,7 @@
 RFStatusCallback_t IthoCC1101::rf31DACallback = nullptr;
 RFStatusCallback_t IthoCC1101::rf31D9Callback = nullptr;
 RFStatusCallback_t IthoCC1101::rfKwhCallback = nullptr;
+RFStatusCallback_t IthoCC1101::rf10D0Callback = nullptr;
 #include <Arduino.h>
 #include <SPI.h>
 
@@ -662,6 +663,9 @@ bool IthoCC1101::parseMessage(IthoPacket *packetPtr)
   case IthoPacket::Type::FAN31D9:
     handle31D9(packetPtr);
     break;
+  case IthoPacket::Type::FILTER10D0:
+    handle10D0(packetPtr);
+    break;
   case IthoPacket::Type::REMOTESTATUS:
     handleRemotestatus(packetPtr);
     break;
@@ -1198,6 +1202,42 @@ void IthoCC1101::sendRQ31D9(uint8_t remote_index)
   }
 
   const uint8_t command[] = {0x31, 0xD9, 0x01, 0x00};
+
+  RFmessage message;
+  message.header = HEADER_RQ_BIDIRECTIONAL;
+
+  message.deviceid0[0] = sourceId[0];
+  message.deviceid0[1] = sourceId[1];
+  message.deviceid0[2] = sourceId[2];
+
+  message.deviceid1[0] = ithoRF.device[remote_index].destinationID[0];
+  message.deviceid1[1] = ithoRF.device[remote_index].destinationID[1];
+  message.deviceid1[2] = ithoRF.device[remote_index].destinationID[2];
+
+  message.command = &command[0];
+  sendRFMessage(&message);
+}
+
+void IthoCC1101::sendRQ10D0(uint8_t remote_index)
+{
+  if (remote_index > MAX_NUM_OF_REMOTES - 1)
+    return;
+
+  uint8_t sourceId[3]{};
+  if (ithoRF.device[remote_index].sourceID[0] == 0 && ithoRF.device[remote_index].sourceID[1] == 0 && ithoRF.device[remote_index].sourceID[2] == 0)
+  {
+    sourceId[0] = defaultID[0];
+    sourceId[1] = defaultID[1];
+    sourceId[2] = defaultID[2];
+  }
+  else
+  {
+    sourceId[0] = ithoRF.device[remote_index].sourceID[0];
+    sourceId[1] = ithoRF.device[remote_index].sourceID[1];
+    sourceId[2] = ithoRF.device[remote_index].sourceID[2];
+  }
+
+  const uint8_t command[] = {0x10, 0xD0, 0x01, 0x00};
 
   RFmessage message;
   message.header = HEADER_RQ_BIDIRECTIONAL;
@@ -2693,6 +2733,16 @@ void IthoCC1101::handleKwhMeter(IthoPacket *packetPtr)
   const uint8_t byte2 = packetPtr->deviceId0 & 0xFF;
   if (rfKwhCallback)
     rfKwhCallback(&packetPtr->dataDecoded[packetPtr->payloadPos], packetPtr->len, byte0, byte1, byte2);
+}
+
+void IthoCC1101::handle10D0(IthoPacket *packetPtr)
+{
+  const uint32_t tempID = ithoStatusSourceId(packetPtr->deviceId0, packetPtr->deviceId2);
+  if (tempID == 0)
+    return;
+
+  if (packetPtr->len >= 4 && rf10D0Callback)
+    rf10D0Callback(&packetPtr->dataDecoded[packetPtr->payloadPos], packetPtr->len, tempID >> 16 & 0xFF, tempID >> 8 & 0xFF, tempID & 0xFF);
 }
 
 void IthoCC1101::handleRemotestatus(IthoPacket *packetPtr)

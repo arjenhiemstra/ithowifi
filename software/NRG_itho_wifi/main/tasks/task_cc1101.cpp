@@ -991,6 +991,7 @@ void TaskCC1101(void *pvParameters)
     IthoCC1101::setRF31DACallback(parseRF31DA);
     IthoCC1101::setRF31D9Callback(parseRF31D9);
     IthoCC1101::setRFKwhCallback(parseRFKwhMeter);
+    IthoCC1101::setRF10D0Callback(parseRF10D0);
     if (systemConfig.module_rf_id[0] == 0 && systemConfig.module_rf_id[1] == 0 && systemConfig.module_rf_id[2] == 0)
     {
       systemConfig.module_rf_id[0] = sys.getMac(3);

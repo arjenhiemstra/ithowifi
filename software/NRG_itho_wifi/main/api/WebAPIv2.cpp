@@ -96,6 +96,15 @@ ApiResponse::api_response_status_t processGetCommands(JsonObject params, JsonDoc
             else if (m.type == ithoDeviceMeasurements::is_string)
               data[m.name] = m.value.stringval;
           }
+          for (const auto &m : rfStatusSources[i].measurements10D0)
+          {
+            if (m.type == ithoDeviceMeasurements::is_int)
+              data[m.name] = m.value.intval;
+            else if (m.type == ithoDeviceMeasurements::is_float)
+              data[m.name] = m.value.floatval;
+            else if (m.type == ithoDeviceMeasurements::is_string)
+              data[m.name] = m.value.stringval;
+          }
           xSemaphoreGive(rfStatusMutex);
         }
         response.add(obj);
