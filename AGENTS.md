@@ -58,6 +58,7 @@ Two-tier testing detail: [.ai/testing-strategy.md](.ai/testing-strategy.md).
 - Assuming `main/ithodevice` is a class hierarchy — it's a data table (`ithoDevices[]`); add a device via a new row + label header, not a subclass.
 - Inlining REST business logic in an `AsyncWebServer` route lambda — breaks the logic/routing split that makes native testing possible ([ADR-0006](docs/adr/ADR-0006-rest-api-v2-logic-routing-split.md)).
 - Renaming/removing an MQTT topic or REST path without treating it as a breaking change for HA/Homey/Domoticz integrations ([ADR-0005](docs/adr/ADR-0005-mqtt-integration-design.md)).
+- Adding new entities or features to the Home Assistant MQTT discovery (`HADiscovery.cpp`, `HADiscConfig.cpp`). It is frozen since 2026-12-13: bug fixes only. Building the discovery payload for all WPU status items pushes the heap to its limit; new features go to the REST API, which the HA integration, the Homey app and the Domoticz plugin use. Keep the `HADiscConfig` preset and sensor tables, the REST API uses them.
 
 ## Coding guidelines
 
