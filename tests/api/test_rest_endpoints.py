@@ -145,9 +145,14 @@ class TestGetSettings:
             assert "minimum" in data
             assert "maximum" in data
 
-    def test_missing_index(self):
+    def test_without_index_lists_activated(self):
+        # since 3.4.0-beta2: no index = the settings API state and the activated indexes
         resp = requests.get(f"{REST_URL}/settings", timeout=10)
-        jsend_fail(resp)
+        data = jsend_success(resp)
+        assert data["settings_api"] in (0, 1)
+        assert isinstance(data["activated"], list)
+        for item in data["activated"]:
+            assert "index" in item and "label" in item
 
     def test_invalid_index(self):
         resp = requests.get(f"{REST_URL}/settings", params={"index": "abc"}, timeout=10)
