@@ -1041,6 +1041,91 @@
           }
         }
       }
+    },
+    "/api/v2/demandflow/zones": {
+      "get": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "The twelve zones of a DemandFlow / QualityFlow from the status (read-only, no I2C traffic): per zone the number, the unit's zone name, the user given name, calculated CO2 (ppm), valve position, flow (m3/h) and RH (%), null when the unit does not report a field. Plus status, setting and fault with their texts, exhaust and supply fan (%), plenum CO2 and CO2 sum. Fails on devices that are not a DemandFlow.",
+        "responses": {
+          "200": {
+            "description": "Zones",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "success",
+                  "data": {
+                    "device": "DemandFlow",
+                    "status": 1,
+                    "status_text": "High kitchen",
+                    "setting": 2,
+                    "setting_text": "Standard",
+                    "fault": 0,
+                    "fault_text": "none",
+                    "exhaust_fan": 55,
+                    "supply_fan": null,
+                    "plenum_co2": 653,
+                    "co2_sum": 9100,
+                    "co2_measurement_zone": 0,
+                    "zones": [
+                      {
+                        "zone": 1,
+                        "unit_name": "Extractor hood",
+                        "name": "",
+                        "co2": 701,
+                        "valve": 100,
+                        "flow": 75,
+                        "rh": null
+                      },
+                      {
+                        "zone": 2,
+                        "unit_name": "Kitchen",
+                        "name": "Keuken",
+                        "co2": 826,
+                        "valve": 60,
+                        "flow": 40,
+                        "rh": null
+                      }
+                    ],
+                    "timestamp": 1797160000
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a DemandFlow"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "Set the user given zone names of a DemandFlow / QualityFlow: {\"names\":{\"1\":\"Kitchen\",\"4\":\"Living room\"}}, zone number (1 to 12) or letter (A to L) to name, max 23 characters; a missing or empty zone clears the name. Stored on the add-on, nothing is written to the unit. The names appear in GET /api/v2/demandflow/zones, on the landing page and in the Home Assistant integration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "names": {
+                  "2": "Keuken",
+                  "4": "Woonkamer"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "names missing"
+          }
+        }
+      }
     }
   },
   "components": {

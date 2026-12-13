@@ -9,6 +9,7 @@
 #include "ithodevice/IthoDevice.h"
 #include "ithodevice/WpuFaultSettings.h"
 #include "ithodevice/AutotempRooms.h"
+#include "ithodevice/DemandFlowZones.h"
 #include "config/AutotempConfig.h"
 #include "tasks/task_configandlog.h"
 #include "simulation/SimulatedDevice.h"
@@ -1011,6 +1012,49 @@ static void handleGetAutotempRooms(AsyncWebServerRequest *request)
   sendSuccess(request, data);
 }
 
+// GET /api/v2/demandflow/zones
+// The twelve zones of a DemandFlow / QualityFlow with their values from the status (no I2C traffic):
+// calculated CO2, valve position, flow and RH per zone, the user given zone name, fan and plenum
+// values and the unit's status, setting and fault with their texts. Fails on other devices.
+static void handleGetDemandFlowZones(AsyncWebServerRequest *request)
+{
+  if (!checkRestAuth(request))
+    return;
+  if (!isDemandFlowDevice())
+  {
+    sendFail(request, "connected device is not a DemandFlow");
+    return;
+  }
+  JsonDocument data;
+  if (!getDemandFlowZonesJSON(data.to<JsonObject>()))
+  {
+    sendError(request, "busy, try again");
+    return;
+  }
+  sendSuccess(request, data);
+}
+
+// PUT /api/v2/demandflow/zones
+// Body: {"names":{"1":"Kitchen","4":"Living room"}}: the user given zone names (zone number 1 to 12 or
+// letter A to L -> name, max 23 characters, a missing or empty zone clears the name).
+static void handlePutDemandFlowZones(AsyncWebServerRequest *request, JsonVariant &json)
+{
+  if (!checkRestAuth(request))
+    return;
+  if (!setDemandFlowZoneNames(json.as<JsonObject>()))
+  {
+    sendFail(request, "missing required field: names (object zone -> name)");
+    return;
+  }
+  JsonDocument data;
+  autotempConfig.get(data.to<JsonObject>());
+  data["result"] = "zone names saved";
+  sendSuccess(request, data);
+  JsonDocument doc;
+  autotempConfig.get(doc["roomnames"].to<JsonObject>());
+  notifyClients(doc.as<JsonObject>());
+}
+
 // POST /api/v2/autotemp/rooms/refresh (no body)
 // Reads the room configuration from the Autotemp again, in the background (about a second).
 // 202 + {"state":"reading"} when started, 409 when a read is already running.
@@ -1258,6 +1302,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/wpu/fault_settings/refresh", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/autotemp/rooms", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/autotemp/rooms/refresh", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/demandflow/zones", HTTP_OPTIONS, handleOptions);
 #ifdef SIM_DEVICE
   server.on("/api/v2/simulation", HTTP_OPTIONS, handleOptions);
 #endif
@@ -1276,6 +1321,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/wpu/fault_settings/refresh", HTTP_POST, handlePostWpuFaultSettingsRefresh);
   server.on("/api/v2/autotemp/rooms", HTTP_GET, handleGetAutotempRooms);
   server.on("/api/v2/autotemp/rooms/refresh", HTTP_POST, handlePostAutotempRoomsRefresh);
+  server.on("/api/v2/demandflow/zones", HTTP_GET, handleGetDemandFlowZones);
   server.on("/api/v2/rfstatus", HTTP_GET, handleGetRFStatus);
   server.on("/api/v2/kwhmeters", HTTP_GET, handleGetKwhMeters);
   server.on("/api/v2/settings", HTTP_GET, handleGetSettings);
@@ -1532,6 +1578,25 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
           }
           JsonVariant v = json.as<JsonVariant>();
           handlePutAutotempRooms(request, v);
+        }
+      });
+
+  server.on(
+      "/api/v2/demandflow/zones", HTTP_PUT,
+      [](AsyncWebServerRequest *request) {},
+      nullptr,
+      [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+      {
+        if (index + len == total)
+        {
+          JsonDocument json;
+          if (deserializeJson(json, data, len))
+          {
+            sendFail(request, "invalid JSON body");
+            return;
+          }
+          JsonVariant v = json.as<JsonVariant>();
+          handlePutDemandFlowZones(request, v);
         }
       });
 
