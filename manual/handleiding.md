@@ -210,7 +210,7 @@ De knop *Update* bij een losse instelling schrijft de waarde ook en leest hem te
 
 ## Koppelen met domotica
 
-De add-on is eenvoudig te koppelen aan domotica software. Voor Home Assistant en Homey is er een kant-en-klare integratie; andere platforms koppel je via MQTT of de REST API.
+De add-on is eenvoudig te koppelen aan domotica software. Voor Home Assistant, Homey en Domoticz is er een kant-en-klare integratie; andere platforms koppel je via MQTT of de REST API.
 
 ### Home Assistant
 
@@ -229,10 +229,16 @@ Alternatieven voor Home Assistant: de community plugin [haithowifi](https://gith
 
 Voor Homey is er de [Itho Daalderop app](https://homey.app/nl-nl/app/nl.monkeysoft.nrgwatch/Itho-Daalderop/) van Monkeysoft in de Homey app store. De app werkt via de REST API: installeer de app, voeg de add-on toe als apparaat en bedien je Itho vanuit Homey en je flows.
 
+### Domoticz
+
+Voor Domoticz is er de [ithowifi-domoticz-integration](https://github.com/arjenhiemstra/ithowifi-domoticz-integration), een Python plugin van NRG.Watch zelf die via de REST API werkt, dus zonder MQTT broker. De plugin maakt dezelfde set apparaten als de Home Assistant integratie, in de vorm die Domoticz kent: een selector voor de ventilatiestand en een dimmer voor de snelheid, sensoren voor alle statuswaarden van de unit, een selector per afstandsbediening met de standen van dat type, de waarden die een RF afstandsbediening meldt, en voor warmtepomp, AutoTemp en DemandFlow de modus, storingen, kamers en zones als eigen apparaten. Geactiveerde Itho instellingen worden setpoints.
+
+Installeren: kloon de repository in de plugins map van Domoticz (`git clone https://github.com/arjenhiemstra/ithowifi-domoticz-integration ithowifi`), herstart Domoticz en kies bij **Setup** > **Hardware** het type **IthoWiFi (NRG.Watch add-on for Itho)** met het IP-adres van de add-on. Firmware 3.0.0 of nieuwer; kamers, zones, storingen en instellingen vragen 3.4.0. Zet het logniveau van de hardware op alles om de meldingen van de plugin in het Domoticz log te zien.
+
 ### Andere platforms
 
 - **Homebridge (Apple HomeKit):** de community plugin [Homebridge Itho Daalderop HUE](https://github.com/SanderBaron/homebridge-itho-daalderop-HUE) brengt je CVE naar Apple HomeKit. Hij communiceert via de WebAPI of MQTT (MQTT aanbevolen voor directe updates) en biedt optioneel een koppeling met Philips Hue.
-- **Domoticz en andere platforms:** koppelen via MQTT of de REST API.
+- **Andere platforms:** koppelen via MQTT of de REST API.
 - **Eigen scripts en automatiseringen:** gebruik de API, zie *De API gebruiken* hieronder. De documentatie van de API staat ook in de web interface van de add-on.
 
 ### MQTT

@@ -16,7 +16,7 @@ or in my Tindie store:
 
 -   Control your Itho Daalderop ventilation unit with one simple add-on module
 -   No hardware changes needed to the Itho unit, no warranty void
--   Control fan speed through the web interface, REST API v2, MQTT, or Home Assistant
+-   Control fan speed through the web interface, REST API v2, MQTT, Home Assistant, Homey or Domoticz
 -   Send remote commands via virtual remotes (I2C) or RF remotes (CC1101 wireless)
 -   RF standalone mode for devices without I2C connection (e.g. HRU 400)
 -   OTA firmware updates directly from the web interface
@@ -25,6 +25,7 @@ or in my Tindie store:
     - [Home Assistant](https://github.com/arjenhiemstra/ithowifi-ha-integration) (REST API, automatic discovery)
     - [Home Assistant](https://github.com/jasperslits/haithowifi) (MQTT API, feature rich)
     - [Homey](https://homey.app/en-nl/app/nl.monkeysoft.nrgwatch/Itho-Daalderop/) (REST API)
+    - [Domoticz](https://github.com/arjenhiemstra/ithowifi-domoticz-integration) (REST API, Python plugin)
 -   Installation can be done in minutes
 -   Detailed installation manual and setup wizard
 

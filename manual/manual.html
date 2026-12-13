@@ -239,7 +239,7 @@ Werkt dit niet (bijv. op Android)? Ga dan naar <a href="http://192.168.4.1">http
 <p>De knop <em>Update</em> bij een losse instelling schrijft de waarde ook en leest hem terug; het resultaat staat boven de tabel.</p>
 <hr>
 <h2 id="nl-koppelen-met-domotica">Koppelen met domotica</h2>
-<p>De add-on is eenvoudig te koppelen aan domotica software. Voor Home Assistant en Homey is er een kant-en-klare integratie; andere platforms koppel je via MQTT of de REST API.</p>
+<p>De add-on is eenvoudig te koppelen aan domotica software. Voor Home Assistant, Homey en Domoticz is er een kant-en-klare integratie; andere platforms koppel je via MQTT of de REST API.</p>
 <h3 id="nl-home-assistant">Home Assistant</h3>
 <p>De aanbevolen koppeling is de <a href="https://github.com/arjenhiemstra/ithowifi-ha-integration">ithowifi-ha-integration</a>, de integratie van NRG.Watch zelf. Hij werkt via de REST API, dus zonder MQTT broker, en geeft je onder meer:</p>
 <ul>
@@ -252,10 +252,13 @@ Werkt dit niet (bijv. op Android)? Ga dan naar <a href="http://192.168.4.1">http
 <p>Alternatieven voor Home Assistant: de community plugin <a href="https://github.com/jasperslits/haithowifi">haithowifi</a> op basis van de MQTT API, en MQTT Auto Discovery vanuit de add-on zelf. Beide hebben een MQTT broker nodig (zie <em>MQTT</em> hieronder).</p>
 <h3 id="nl-homey">Homey</h3>
 <p>Voor Homey is er de <a href="https://homey.app/nl-nl/app/nl.monkeysoft.nrgwatch/Itho-Daalderop/">Itho Daalderop app</a> van Monkeysoft in de Homey app store. De app werkt via de REST API: installeer de app, voeg de add-on toe als apparaat en bedien je Itho vanuit Homey en je flows.</p>
+<h3 id="nl-domoticz">Domoticz</h3>
+<p>Voor Domoticz is er de <a href="https://github.com/arjenhiemstra/ithowifi-domoticz-integration">ithowifi-domoticz-integration</a>, een Python plugin van NRG.Watch zelf die via de REST API werkt, dus zonder MQTT broker. De plugin maakt dezelfde set apparaten als de Home Assistant integratie, in de vorm die Domoticz kent: een selector voor de ventilatiestand en een dimmer voor de snelheid, sensoren voor alle statuswaarden van de unit, een selector per afstandsbediening met de standen van dat type, de waarden die een RF afstandsbediening meldt, en voor warmtepomp, AutoTemp en DemandFlow de modus, storingen, kamers en zones als eigen apparaten. Geactiveerde Itho instellingen worden setpoints.</p>
+<p>Installeren: kloon de repository in de plugins map van Domoticz (<code>git clone https://github.com/arjenhiemstra/ithowifi-domoticz-integration ithowifi</code>), herstart Domoticz en kies bij <strong>Setup</strong> &gt; <strong>Hardware</strong> het type <strong>IthoWiFi (NRG.Watch add-on for Itho)</strong> met het IP-adres van de add-on. Firmware 3.0.0 of nieuwer; kamers, zones, storingen en instellingen vragen 3.4.0. Zet het logniveau van de hardware op alles om de meldingen van de plugin in het Domoticz log te zien.</p>
 <h3 id="nl-andere-platforms">Andere platforms</h3>
 <ul>
 <li><strong>Homebridge (Apple HomeKit):</strong> de community plugin <a href="https://github.com/SanderBaron/homebridge-itho-daalderop-HUE">Homebridge Itho Daalderop HUE</a> brengt je CVE naar Apple HomeKit. Hij communiceert via de WebAPI of MQTT (MQTT aanbevolen voor directe updates) en biedt optioneel een koppeling met Philips Hue.</li>
-<li><strong>Domoticz en andere platforms:</strong> koppelen via MQTT of de REST API.</li>
+<li><strong>Andere platforms:</strong> koppelen via MQTT of de REST API.</li>
 <li><strong>Eigen scripts en automatiseringen:</strong> gebruik de API, zie <em>De API gebruiken</em> hieronder. De documentatie van de API staat ook in de web interface van de add-on.</li>
 </ul>
 <h3 id="nl-mqtt">MQTT</h3>
@@ -794,7 +797,7 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <p>The <em>Update</em> button of a single setting also writes the value and reads it back; the result is shown above the table.</p>
 <hr>
 <h2 id="en-connecting-to-home-automation">Connecting to home automation</h2>
-<p>The add-on is easy to connect to home automation software. For Home Assistant and Homey there is a ready-made integration; other platforms connect via MQTT or the REST API.</p>
+<p>The add-on is easy to connect to home automation software. For Home Assistant, Homey and Domoticz there is a ready-made integration; other platforms connect via MQTT or the REST API.</p>
 <h3 id="en-home-assistant">Home Assistant</h3>
 <p>The recommended integration is the <a href="https://github.com/arjenhiemstra/ithowifi-ha-integration">ithowifi-ha-integration</a>, NRG.Watch&#39;s own integration. It uses the REST API, so no MQTT broker is needed, and gives you among other things:</p>
 <ul>
@@ -807,10 +810,13 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <p>Alternatives for Home Assistant: the community plugin <a href="https://github.com/jasperslits/haithowifi">haithowifi</a> based on the MQTT API, and MQTT Auto Discovery from the add-on itself. Both need an MQTT broker (see <em>MQTT</em> below).</p>
 <h3 id="en-homey">Homey</h3>
 <p>For Homey there is the <a href="https://homey.app/en-nl/app/nl.monkeysoft.nrgwatch/Itho-Daalderop/">Itho Daalderop app</a> by Monkeysoft in the Homey app store. The app uses the REST API: install the app, add the add-on as a device and control your Itho from Homey and your flows.</p>
+<h3 id="en-domoticz">Domoticz</h3>
+<p>For Domoticz there is the <a href="https://github.com/arjenhiemstra/ithowifi-domoticz-integration">ithowifi-domoticz-integration</a>, a Python plugin by NRG.Watch that uses the REST API, so no MQTT broker is needed. The plugin creates the same set of devices as the Home Assistant integration, in the form Domoticz knows: a selector for the ventilation mode and a dimmer for the speed, sensors for every status value of the unit, a selector per remote with the modes of that remote type, the values an RF remote reports, and for a heat pump, AutoTemp or DemandFlow the mode, faults, rooms and zones as their own devices. Activated Itho settings become setpoints.</p>
+<p>Installing: clone the repository into the Domoticz plugins folder (<code>git clone https://github.com/arjenhiemstra/ithowifi-domoticz-integration ithowifi</code>), restart Domoticz and pick the type <strong>IthoWiFi (NRG.Watch add-on for Itho)</strong> under <strong>Setup</strong> &gt; <strong>Hardware</strong> with the IP address of the add-on. Firmware 3.0.0 or newer; rooms, zones, faults and settings need 3.4.0. Set the log level of the hardware to all to see the plugin&#39;s messages in the Domoticz log.</p>
 <h3 id="en-other-platforms">Other platforms</h3>
 <ul>
 <li><strong>Homebridge (Apple HomeKit):</strong> the community plugin <a href="https://github.com/SanderBaron/homebridge-itho-daalderop-HUE">Homebridge Itho Daalderop HUE</a> brings your CVE to Apple HomeKit. It talks to the add-on via the WebAPI or MQTT (MQTT recommended for instant updates) and optionally integrates with Philips Hue.</li>
-<li><strong>Domoticz and other platforms:</strong> connect via MQTT or the REST API.</li>
+<li><strong>Other platforms:</strong> connect via MQTT or the REST API.</li>
 <li><strong>Your own scripts and automations:</strong> use the API, see <em>Using the API</em> below. The API documentation is also available in the add-on&#39;s web interface.</li>
 </ul>
 <h3 id="en-mqtt">MQTT</h3>
