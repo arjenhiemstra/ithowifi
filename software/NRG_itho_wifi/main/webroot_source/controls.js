@@ -7020,28 +7020,32 @@ var html_mqttsetup = `
       </div>
     </div>
     <br>
-    <div class="pure-control-group">
-      <label class="pure-radio" for="option-mqtt_domoticz_active-1">Domoticz MQTT</label>
-      <input id="option-mqtt_domoticz_active-1" type="radio" name="option-mqtt_domoticz_active"
-        onchange='radio("mqtt_domoticz_active", 1)' value="1"> on
-      <input id="option-mqtt_domoticz_active-0" type="radio" name="option-mqtt_domoticz_active"
-        onchange='radio("mqtt_domoticz_active", 0)' value="0"> off
-    </div>
-    <div class="pure-control-group">
-      <label id="label-mqtt_domoticzin" for="mqtt_domoticzin_topic" style="display: none;">Domoticz in topic</label>
-      <input id="mqtt_domoticzin_topic" maxlength="120" type="text" style="display: none;">
-    </div>
-    <div class="pure-control-group">
-      <label id="label-mqtt_domoticzout" for="mqtt_domoticzout_topic" style="display: none;">Domoticz out topic</label>
-      <input id="mqtt_domoticzout_topic" maxlength="120" type="text" style="display: none;">
-    </div>
-    <div class="pure-control-group">
-      <label id="label-mqtt_idx" for="mqtt_idx" style="display: none;">Device IDX</label>
-      <input id="mqtt_idx" maxlength="5" type="text" style="display: none;">
-    </div>
-    <div class="pure-control-group">
-      <label id="label-sensor_idx" for="sensor_idx" style="display: none;">Sensor IDX</label>
-      <input id="sensor_idx" maxlength="5" type="text" style="display: none;">
+    <div style="border:1px solid #c90;border-radius:5px;background:#fff8e5;padding:8px 10px;margin:0 0 .5em 0;">
+      <p style="margin:0 0 .6em 0;color:#7a5200;"><b>Deprecated.</b> Domoticz MQTT gets bug fixes only and will be removed in firmware 4.x.
+        Use the <a href="https://github.com/arjenhiemstra/ithowifi-domoticz-integration" target="_blank">Domoticz plugin</a> (REST API, no MQTT broker needed) instead.</p>
+      <div class="pure-control-group">
+        <label class="pure-radio" for="option-mqtt_domoticz_active-1">Domoticz MQTT</label>
+        <input id="option-mqtt_domoticz_active-1" type="radio" name="option-mqtt_domoticz_active"
+          onchange='radio("mqtt_domoticz_active", 1)' value="1"> on
+        <input id="option-mqtt_domoticz_active-0" type="radio" name="option-mqtt_domoticz_active"
+          onchange='radio("mqtt_domoticz_active", 0)' value="0"> off
+      </div>
+      <div class="pure-control-group">
+        <label id="label-mqtt_domoticzin" for="mqtt_domoticzin_topic" style="display: none;">Domoticz in topic</label>
+        <input id="mqtt_domoticzin_topic" maxlength="120" type="text" style="display: none;">
+      </div>
+      <div class="pure-control-group">
+        <label id="label-mqtt_domoticzout" for="mqtt_domoticzout_topic" style="display: none;">Domoticz out topic</label>
+        <input id="mqtt_domoticzout_topic" maxlength="120" type="text" style="display: none;">
+      </div>
+      <div class="pure-control-group">
+        <label id="label-mqtt_idx" for="mqtt_idx" style="display: none;">Device IDX</label>
+        <input id="mqtt_idx" maxlength="5" type="text" style="display: none;">
+      </div>
+      <div class="pure-control-group">
+        <label id="label-sensor_idx" for="sensor_idx" style="display: none;">Sensor IDX</label>
+        <input id="sensor_idx" maxlength="5" type="text" style="display: none;">
+      </div>
     </div>
     <br>
     <div class="pure-controls">
