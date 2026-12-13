@@ -1061,10 +1061,8 @@ const messageHandlers = {
   remtypeconf: function (f) {
     var x = f.remtypeconf;
     if (hw_revision.startsWith('NON-CVE ') || itho_pwm2i2c == 0) {
-      addvRemoteInterface(x.remtype);
+      addvRemoteInterface(x.remtype, x.remname);
     }
-    var dr = $id('dfRemote');
-    if (dr) dr.textContent = 'The buttons below send through virtual remote 0' + (x.remname ? ' (' + x.remname + ')' : '') + '.';
   },
   roomnames: function (f) {
     if (typeof dfShowNames === 'function') dfShowNames(f.roomnames);
@@ -3254,13 +3252,21 @@ function showAutotempDashIfAutotemp() {
   return true;
 }
 
-function addvRemoteInterface(remtype) {
+// Landing page buttons in remote mode: framed, with the remote they send through in the frame's title
+function addvRemoteInterface(remtype, remname) {
   var elem = $id('reminterface');
   if (!elem) return;
   elem.innerHTML = '';
   var devtype = localStorage.getItem('itho_devtype') || '';
   var remfunc = (devtype === 'HRU 250-300') ? 1 : 2;
-  addRemoteButtons(elem, remfunc, remtype, 0, true);
+  var frame = document.createElement('fieldset');
+  frame.style.cssText = 'border:1px solid #bbb;border-radius:12px;padding:0 1.2em 1.4em 1.2em;margin:2em 0 0 0;';
+  var legend = document.createElement('legend');
+  legend.style.cssText = 'color:#555;padding:0 .5em;font-size:.9em;';
+  legend.textContent = (remfunc == 1 ? 'remote 0' : 'virtual remote 0') + (remname ? ' (' + remname + ')' : '');
+  frame.appendChild(legend);
+  elem.appendChild(frame);
+  addRemoteButtons(frame, remfunc, remtype, 0, true);
 }
 
 function buildHtmlTablePlain(table, jsonVar) {
@@ -5711,7 +5717,6 @@ var html_dfdash = `
     <div id="dfNames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.4em .8em;"></div>
     <p><button id="dfNamesSave" type="button" class="pure-button pure-button-primary" style="font-size:85%;">Save names</button> <span id="dfNamesResult" style="color:#2a7d2a;"></span></p>
   </details>
-  <p id="dfRemote" style="color:#555;margin:1.2em 0 0 0;text-align:center;"></p>
 </div>
 <script>
   var dfTimer = null;
