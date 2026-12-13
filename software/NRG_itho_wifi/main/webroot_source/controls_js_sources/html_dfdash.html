@@ -2,7 +2,13 @@
   <h2 style="font-weight:300;font-size:1.5em;margin:.6em 0 .3em 0;">DemandFlow / QualityFlow</h2>
   <p id="dfStatus" style="color:#555;">Waiting for status...</p>
   <div id="dfDraw"></div>
-  <p style="color:#777;font-size:.85em;margin:.4em 0;">Live values from the Itho status: the plenum sits on the suction side of the fan, every valve regulates the airflow of one room. Zones without any value are shown grey.</p>
+  <details id="dfNamesBox" style="margin:.6em 0;">
+    <summary style="cursor:pointer;color:#555;">Room names</summary>
+    <p style="color:#777;font-size:.9em;margin:.4em 0;">A name per zone, shown on the cards. Leave empty for the zone name of the unit.</p>
+    <div id="dfNames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.4em .8em;"></div>
+    <p><button id="dfNamesSave" type="button" class="pure-button pure-button-primary" style="font-size:85%;">Save names</button> <span id="dfNamesResult" style="color:#2a7d2a;"></span></p>
+  </details>
+  <p id="dfRemote" style="color:#555;margin:1.2em 0 0 0;text-align:center;"></p>
 </div>
 <script>
   var dfTimer = null;
@@ -10,7 +16,15 @@
     if (!$id('dfdash')) { clearInterval(dfTimer); return; }
     websock_send('{"ithostatus":true}');
   }
+  $id('dfNamesSave').addEventListener('click', function () {
+    var names = {};
+    document.querySelectorAll('#dfNames input').forEach(function (inp) { names[inp.getAttribute('data-letter')] = inp.value.trim(); });
+    websock_send(JSON.stringify({ room_names: { names: names } }));
+    $id('dfNamesResult').textContent = 'saved';
+    setTimeout(function () { var r = $id('dfNamesResult'); if (r) r.textContent = ''; }, 2500);
+  });
   clearInterval(window.dfTimerGlobal);
   dfTimer = window.dfTimerGlobal = setInterval(dfPoll, statusRefreshMs());
   dfPoll();
+  websock_send('{"room_names":"get"}');
 </script>

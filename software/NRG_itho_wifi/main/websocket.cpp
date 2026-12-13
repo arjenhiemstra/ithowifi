@@ -224,6 +224,7 @@ void jsonWsSend(const char *rootName)
   {
     JsonObject nested = root[rootName].to<JsonObject>();
     nested["remtype"] = static_cast<uint16_t>(virtualRemotes.getRemoteType(0)); // FIXME, should also support remotes on other positions than only index 0
+    nested["remname"] = virtualRemotes.getRemoteNamebyIndex(0);
   }
   else if (strcmp(rootName, "remotes") == 0)
   {
@@ -945,6 +946,17 @@ void handle_ws_message(JsonObject root)
     JsonDocument doc;
     if (getAutotempRoomsJSON(doc["autotemprooms"].to<JsonObject>()))
       notifyClients(doc.as<JsonObject>());
+  }
+
+  // Room names of a DemandFlow / QualityFlow landing page, same store as the Autotemp names (one
+  // device per add-on): {"room_names":"get"} or {"room_names":{"names":{"A":"Kitchen"}}}, zone n = letter n
+  if (root["room_names"].is<JsonObject>() || root["room_names"].is<const char *>())
+  {
+    if (root["room_names"].is<JsonObject>() && autotempConfig.set(root["room_names"].as<JsonObject>()))
+      saveAutotempConfigflag = true;
+    JsonDocument doc;
+    autotempConfig.get(doc["roomnames"].to<JsonObject>());
+    notifyClients(doc.as<JsonObject>());
   }
 
   // Heat pump fault settings page (read-only).

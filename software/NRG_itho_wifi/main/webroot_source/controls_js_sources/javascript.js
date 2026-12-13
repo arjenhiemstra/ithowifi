@@ -1062,6 +1062,11 @@ const messageHandlers = {
     if (hw_revision.startsWith('NON-CVE ') || itho_pwm2i2c == 0) {
       addvRemoteInterface(x.remtype);
     }
+    var dr = $id('dfRemote');
+    if (dr) dr.textContent = 'The buttons below send through virtual remote 0' + (x.remname ? ' (' + x.remname + ')' : '') + '.';
+  },
+  roomnames: function (f) {
+    if (typeof dfShowNames === 'function') dfShowNames(f.roomnames);
   },
   messagebox: function (f) {
     var x = f.messagebox;
@@ -3096,6 +3101,23 @@ function dfCo2Color(ppm) {
   return ppm < 800 ? '#2a7d2a' : ppm < 1200 ? '#c77700' : '#c62828';
 }
 
+var dfNames = {};
+function dfZoneName(z) { var l = String.fromCharCode(64 + z.n); return dfNames[l] ? dfNames[l] : z.name; }
+function dfShowNames(x) {
+  dfNames = (x && x.names) ? x.names : {};
+  var box = $id('dfNames');
+  if (box) {
+    var h = '';
+    dfZones.forEach(function (z) {
+      var l = String.fromCharCode(64 + z.n);
+      h += '<label style="display:flex;align-items:center;gap:.4em;"><span style="display:inline-block;min-width:1.4em;padding:0 .3em;height:1.4em;line-height:1.4em;text-align:center;border-radius:4px;background:' + atColor(l) + ';font-weight:bold;">' + z.n + '</span>' +
+        '<input type="text" maxlength="23" data-letter="' + l + '" value="' + atEsc(dfNames[l] || '') + '" style="flex:1;" placeholder="' + atEsc(z.name) + '"></label>';
+    });
+    box.innerHTML = h;
+  }
+  dfRender();
+}
+
 function dfShowStatus(x) {
   dfStatusData = {};
   Object.keys(x).forEach(function (k) { dfStatusData[atNorm(k)] = x[k]; });
@@ -3156,7 +3178,7 @@ function dfDrawSvg() {
     var co2 = dfNum(dfVal(z.co2)), pos = dfNum(dfVal(z.pos)), flow = dfNum(dfVal(z.flow)), rh = dfNum(dfVal(z.rh));
     var present = (co2 || pos || flow || rh) ? true : false;
     var stroke = present ? '#555' : '#ccc', textC = present ? '#222' : '#bbb';
-    var title = z.name + (present ? '' : ': no values') + (pos !== undefined ? ', valve ' + pos : '') + (flow !== undefined ? ', ' + flow + ' m3/h' : '') + (co2 !== undefined ? ', CO2 ' + co2 + ' ppm' : '') + (rh !== undefined ? ', RH ' + rh + ' %' : '');
+    var title = dfZoneName(z) + (dfNames[String.fromCharCode(64 + z.n)] ? ' (' + z.name + ')' : '') + (present ? '' : ': no values') + (pos !== undefined ? ', valve ' + pos : '') + (flow !== undefined ? ', ' + flow + ' m3/h' : '') + (co2 !== undefined ? ', CO2 ' + co2 + ' ppm' : '') + (rh !== undefined ? ', RH ' + rh + ' %' : '');
     o += '<g><title>' + atEsc(title) + '</title>';
     // port from the plenum
     o += '<line x1="' + (x + portW / 2) + '" y1="' + (plenumY + plenumH) + '" x2="' + (x + portW / 2) + '" y2="' + valveY + '" stroke="' + (present ? '#9fb3c8' : '#e3e3e3') + '" stroke-width="8"/>';
@@ -3171,8 +3193,7 @@ function dfDrawSvg() {
     // room card
     o += '<rect x="' + x + '" y="' + cardY + '" width="' + portW + '" height="' + cardH + '" rx="6" fill="#fff" stroke="' + (present ? '#bbb' : '#e3e3e3') + '"/>';
     o += '<rect x="' + x + '" y="' + cardY + '" width="' + portW + '" height="20" rx="6" fill="' + (present ? atColor(String.fromCharCode(64 + z.n)) : '#f3f3f3') + '"/>';
-    var nm = z.name.split(' ');
-    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 14) + '" text-anchor="middle" font-size="9" font-weight="bold" fill="' + textC + '">' + atEsc(nm.length > 2 ? nm[0] + ' ' + nm.slice(1).join(' ') : z.name) + '</text>';
+    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 14) + '" text-anchor="middle" font-size="9" font-weight="bold" fill="' + textC + '">' + atEsc(dfZoneName(z)) + '</text>';
     o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 40) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + (present ? dfCo2Color(co2) : '#bbb') + '">' + (co2 !== undefined ? atEsc(co2) : '–') + '</text>';
     o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 52) + '" text-anchor="middle" font-size="9" fill="#777">ppm CO2</text>';
     o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 70) + '" text-anchor="middle" font-size="11" fill="' + textC + '">' + (flow !== undefined ? atEsc(flow) + ' m3/h' : '–') + '</text>';
