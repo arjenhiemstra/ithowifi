@@ -3133,70 +3133,72 @@ function dfStatusLine() {
   return parts.length ? parts.join(' &middot; ') : 'No DemandFlow values in the status yet.';
 }
 
-// SVG: fan unit on the left, a duct to the plenum bar, twelve valve ports hanging from it with a
-// room card under every port. SVG text only, no template literals or backslashes (embedded as a JS string).
+// SVG: fan unit on top, the plenum below it, six zones on the left and six on the right, each with a
+// valve between the room card and the plenum. SVG text only, no template literals or backslashes.
 function dfDrawSvg() {
   var box = $id('dfDraw');
   if (!box) return;
-  var portW = 60, portGap = 8, portX0 = 230, cardH = 92;
-  var W = portX0 + 12 * (portW + portGap) - portGap + 20;
-  var plenumY = 70, plenumH = 26, valveY = plenumY + plenumH + 26, cardY = valveY + 44;
-  var H = cardY + cardH + 10;
+  var cardW = 190, cardH = 54, rowGap = 10, valveW = 46, valveH = 34, gapA = 16, gapB = 16, plenumW = 150;
+  var cardXl = 10, valveXl = cardXl + cardW + gapA, plenumX = valveXl + valveW + gapB;
+  var valveXr = plenumX + plenumW + gapB, cardXr = valveXr + valveW + gapA;
+  var W = cardXr + cardW + 10;
+  var fanW = 140, fanH = 64, fanY = 8, plenumY = fanY + fanH + 44;
+  var rows = 6, plenumH = rows * (cardH + rowGap) - rowGap;
+  var H = plenumY + plenumH + 10;
   var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
-  // fan unit (the CVE or HRU the DemandFlow works with)
   var exh = dfVal(['exhaust fan (%)']), sup = dfVal(['supply fan (%)']), plenum = dfVal(['CO2 plenum (ppm)']), sum = dfVal(['CO2 sum (ppm)']);
-  var fanX = 10, fanW = 130, fanY = plenumY - 30, fanH = 100;
+  var cx = plenumX + plenumW / 2, fanX = cx - fanW / 2;
+  // fan unit (the CVE or HRU the DemandFlow works with) with a rotating symbol, faster with the exhaust percentage
   o += '<rect x="' + fanX + '" y="' + fanY + '" width="' + fanW + '" height="' + fanH + '" rx="8" fill="#f4f4f4" stroke="#888"/>';
-  o += '<text x="' + (fanX + fanW / 2) + '" y="' + (fanY + 22) + '" text-anchor="middle" font-size="14" font-weight="bold">Fan unit</text>';
+  o += '<text x="' + (fanX + 12) + '" y="' + (fanY + 24) + '" font-size="14" font-weight="bold">Fan unit</text>';
   var fl = [];
   if (exh !== undefined) fl.push('exhaust ' + atFmt(exh, ' %'));
   if (sup !== undefined) fl.push('supply ' + atFmt(sup, ' %'));
-  fl.forEach(function (t, i) { o += '<text x="' + (fanX + fanW / 2) + '" y="' + (fanY + 44 + i * 17) + '" text-anchor="middle" font-size="12" fill="#555">' + atEsc(t) + '</text>'; });
-  // rotating fan symbol, faster with the exhaust percentage
-  var cx = fanX + fanW / 2, cy = fanY + fanH - 22, spin = dfNum(exh);
-  o += '<g transform="translate(' + cx + ' ' + cy + ')"><circle r="11" fill="none" stroke="#888" stroke-width="2"/>';
+  fl.forEach(function (t, i) { o += '<text x="' + (fanX + 12) + '" y="' + (fanY + 42 + i * 15) + '" font-size="11" fill="#555">' + atEsc(t) + '</text>'; });
+  var fcx = fanX + fanW - 26, fcy = fanY + fanH / 2, spin = dfNum(exh);
+  o += '<g transform="translate(' + fcx + ' ' + fcy + ')"><circle r="13" fill="none" stroke="#888" stroke-width="2"/>';
   o += '<g>' + (spin ? '<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="' + (Math.max(0.4, 4 - spin / 30)) + 's" repeatCount="indefinite"/>' : '');
-  for (var b = 0; b < 3; b++) o += '<path d="M0 0 L7 -3 L4 -9 Z" fill="#888" transform="rotate(' + (b * 120) + ')"/>';
+  for (var b = 0; b < 3; b++) o += '<path d="M0 0 L8 -3 L5 -10 Z" fill="#888" transform="rotate(' + (b * 120) + ')"/>';
   o += '</g></g>';
-  // duct from the fan to the plenum, suction side
-  var duct1 = fanX + fanW, duct2 = portX0 - 14;
-  o += '<rect x="' + duct1 + '" y="' + (plenumY + 4) + '" width="' + (duct2 - duct1) + '" height="' + (plenumH - 8) + '" fill="#dfe8f3" stroke="#9fb3c8"/>';
-  o += '<text x="' + ((duct1 + duct2) / 2) + '" y="' + (plenumY - 4) + '" text-anchor="middle" font-size="10" fill="#5b9bd5">suction</text>';
-  o += '<path d="M' + (duct1 + 16) + ' ' + (plenumY + plenumH / 2) + ' l12 -6 l0 12 Z" fill="#5b9bd5"/>';
-  o += '<path d="M' + (duct1 + 44) + ' ' + (plenumY + plenumH / 2) + ' l12 -6 l0 12 Z" fill="#5b9bd5"/>';
-  // plenum bar
-  var px1 = portX0 - 14, px2 = portX0 + 12 * (portW + portGap) - portGap + 14;
-  o += '<rect x="' + px1 + '" y="' + plenumY + '" width="' + (px2 - px1) + '" height="' + plenumH + '" rx="6" fill="#5b9bd5"/>';
-  var pt = 'Plenum';
-  if (plenum !== undefined) pt += '  CO2 ' + atFmt(plenum, ' ppm');
-  if (sum !== undefined) pt += '  (sum ' + atFmt(sum, ' ppm') + ')';
-  o += '<text x="' + ((px1 + px2) / 2) + '" y="' + (plenumY + 18) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">' + atEsc(pt) + '</text>';
-  // valves and rooms
+  // suction duct from the plenum up to the fan
+  var d1 = fanY + fanH, d2 = plenumY;
+  o += '<rect x="' + (cx - 14) + '" y="' + d1 + '" width="28" height="' + (d2 - d1) + '" fill="#dfe8f3" stroke="#9fb3c8"/>';
+  o += '<path d="M' + cx + ' ' + (d1 + 10) + ' l-6 10 l12 0 Z" fill="#5b9bd5"/><path d="M' + cx + ' ' + (d1 + 26) + ' l-6 10 l12 0 Z" fill="#5b9bd5"/>';
+  o += '<text x="' + (cx + 20) + '" y="' + (d1 + 26) + '" font-size="10" fill="#5b9bd5">suction</text>';
+  // plenum
+  o += '<rect x="' + plenumX + '" y="' + plenumY + '" width="' + plenumW + '" height="' + plenumH + '" rx="10" fill="#5b9bd5"/>';
+  o += '<text x="' + cx + '" y="' + (plenumY + plenumH / 2 - 10) + '" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Plenum</text>';
+  if (plenum !== undefined) o += '<text x="' + cx + '" y="' + (plenumY + plenumH / 2 + 12) + '" text-anchor="middle" font-size="13" fill="#fff">CO2 ' + atEsc(atFmt(plenum, ' ppm')) + '</text>';
+  if (sum !== undefined) o += '<text x="' + cx + '" y="' + (plenumY + plenumH / 2 + 30) + '" text-anchor="middle" font-size="11" fill="#e4eefa">sum ' + atEsc(atFmt(sum, ' ppm')) + '</text>';
+  // zones: 1 to 6 on the left, 7 to 12 on the right
   dfZones.forEach(function (z, i) {
-    var x = portX0 + i * (portW + portGap);
+    var left = i < rows, row = i % rows;
+    var y = plenumY + row * (cardH + rowGap), ym = y + cardH / 2;
+    var cardX = left ? cardXl : cardXr, valveX = left ? valveXl : valveXr;
     var co2 = dfNum(dfVal(z.co2)), pos = dfNum(dfVal(z.pos)), flow = dfNum(dfVal(z.flow)), rh = dfNum(dfVal(z.rh));
     var present = (co2 || pos || flow || rh) ? true : false;
-    var stroke = present ? '#555' : '#ccc', textC = present ? '#222' : '#bbb';
-    var title = dfZoneName(z) + (dfNames[String.fromCharCode(64 + z.n)] ? ' (' + z.name + ')' : '') + (present ? '' : ': no values') + (pos !== undefined ? ', valve ' + pos : '') + (flow !== undefined ? ', ' + flow + ' m3/h' : '') + (co2 !== undefined ? ', CO2 ' + co2 + ' ppm' : '') + (rh !== undefined ? ', RH ' + rh + ' %' : '');
+    var stroke = present ? '#555' : '#ccc', textC = present ? '#222' : '#bbb', duct = present ? '#9fb3c8' : '#e3e3e3';
+    var letter = String.fromCharCode(64 + z.n);
+    var title = dfZoneName(z) + (dfNames[letter] ? ' (' + z.name + ')' : '') + (present ? '' : ': no values') + (pos !== undefined ? ', valve ' + pos : '') + (flow !== undefined ? ', ' + flow + ' m3/h' : '') + (co2 !== undefined ? ', CO2 ' + co2 + ' ppm' : '') + (rh !== undefined ? ', RH ' + rh + ' %' : '');
     o += '<g><title>' + atEsc(title) + '</title>';
-    // port from the plenum
-    o += '<line x1="' + (x + portW / 2) + '" y1="' + (plenumY + plenumH) + '" x2="' + (x + portW / 2) + '" y2="' + valveY + '" stroke="' + (present ? '#9fb3c8' : '#e3e3e3') + '" stroke-width="8"/>';
-    // valve box: the fill height follows the position (0 to 100)
-    var vh = 34, open = present && pos !== undefined ? Math.max(0, Math.min(100, pos)) : 0;
-    o += '<rect x="' + x + '" y="' + valveY + '" width="' + portW + '" height="' + vh + '" rx="5" fill="#fff" stroke="' + stroke + '" stroke-width="1.5"/>';
-    if (open > 0) o += '<rect x="' + (x + 2) + '" y="' + (valveY + 2 + (vh - 4) * (1 - open / 100)) + '" width="' + (portW - 4) + '" height="' + ((vh - 4) * open / 100) + '" rx="4" fill="#dfe8f3"/>';
-    o += '<text x="' + (x + portW / 2) + '" y="' + (valveY + 14) + '" text-anchor="middle" font-size="11" font-weight="bold" fill="' + textC + '">' + z.n + '</text>';
-    o += '<text x="' + (x + portW / 2) + '" y="' + (valveY + 28) + '" text-anchor="middle" font-size="11" fill="' + textC + '">' + (pos !== undefined ? atEsc(pos) : '–') + '</text>';
-    // duct to the room
-    o += '<line x1="' + (x + portW / 2) + '" y1="' + (valveY + vh) + '" x2="' + (x + portW / 2) + '" y2="' + cardY + '" stroke="' + (present ? '#9fb3c8' : '#e3e3e3') + '" stroke-width="4"/>';
-    // room card
-    o += '<rect x="' + x + '" y="' + cardY + '" width="' + portW + '" height="' + cardH + '" rx="6" fill="#fff" stroke="' + (present ? '#bbb' : '#e3e3e3') + '"/>';
-    o += '<rect x="' + x + '" y="' + cardY + '" width="' + portW + '" height="20" rx="6" fill="' + (present ? atColor(String.fromCharCode(64 + z.n)) : '#f3f3f3') + '"/>';
-    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 14) + '" text-anchor="middle" font-size="9" font-weight="bold" fill="' + textC + '">' + atEsc(dfZoneName(z)) + '</text>';
-    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 40) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + (present ? dfCo2Color(co2) : '#bbb') + '">' + (co2 !== undefined ? atEsc(co2) : '–') + '</text>';
-    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 52) + '" text-anchor="middle" font-size="9" fill="#777">ppm CO2</text>';
-    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 70) + '" text-anchor="middle" font-size="11" fill="' + textC + '">' + (flow !== undefined ? atEsc(flow) + ' m3/h' : '–') + '</text>';
-    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 85) + '" text-anchor="middle" font-size="10" fill="#777">' + (rh !== undefined ? 'RH ' + atEsc(rh) + ' %' : '') + '</text>';
+    // ducts: card to valve, valve to plenum
+    var c1 = left ? cardX + cardW : cardX, v1 = left ? valveX : valveX + valveW, v2 = left ? valveX + valveW : valveX, p1 = left ? plenumX : plenumX + plenumW;
+    o += '<line x1="' + c1 + '" y1="' + ym + '" x2="' + v1 + '" y2="' + ym + '" stroke="' + duct + '" stroke-width="5"/>';
+    o += '<line x1="' + v2 + '" y1="' + ym + '" x2="' + p1 + '" y2="' + ym + '" stroke="' + duct + '" stroke-width="8"/>';
+    // valve box, the fill height follows the position (0 to 100)
+    var vy = ym - valveH / 2, open = present && pos !== undefined ? Math.max(0, Math.min(100, pos)) : 0;
+    o += '<rect x="' + valveX + '" y="' + vy + '" width="' + valveW + '" height="' + valveH + '" rx="5" fill="#fff" stroke="' + stroke + '" stroke-width="1.5"/>';
+    if (open > 0) o += '<rect x="' + (valveX + 2) + '" y="' + (vy + 2 + (valveH - 4) * (1 - open / 100)) + '" width="' + (valveW - 4) + '" height="' + ((valveH - 4) * open / 100) + '" rx="4" fill="#dfe8f3"/>';
+    o += '<text x="' + (valveX + valveW / 2) + '" y="' + (vy + 14) + '" text-anchor="middle" font-size="11" font-weight="bold" fill="' + textC + '">' + z.n + '</text>';
+    o += '<text x="' + (valveX + valveW / 2) + '" y="' + (vy + 28) + '" text-anchor="middle" font-size="11" fill="' + textC + '">' + (pos !== undefined ? atEsc(pos) : '–') + '</text>';
+    // room card: coloured title bar with the name, values below
+    o += '<rect x="' + cardX + '" y="' + y + '" width="' + cardW + '" height="' + cardH + '" rx="6" fill="#fff" stroke="' + (present ? '#bbb' : '#e3e3e3') + '"/>';
+    o += '<rect x="' + cardX + '" y="' + y + '" width="' + cardW + '" height="22" rx="6" fill="' + (present ? atColor(letter) : '#f3f3f3') + '"/>';
+    o += '<text x="' + (cardX + 10) + '" y="' + (y + 16) + '" font-size="12" font-weight="bold" fill="' + textC + '">' + atEsc(dfZoneName(z)) + '</text>';
+    var vals = '<tspan font-weight="bold" fill="' + (present ? dfCo2Color(co2) : '#bbb') + '">' + (co2 !== undefined ? atEsc(co2) : '–') + '</tspan> ppm';
+    vals += '  <tspan fill="' + textC + '">' + (flow !== undefined ? atEsc(flow) + ' m3/h' : '–') + '</tspan>';
+    if (rh !== undefined) vals += '  <tspan fill="#777">RH ' + atEsc(rh) + ' %</tspan>';
+    o += '<text x="' + (cardX + 10) + '" y="' + (y + 42) + '" font-size="12" fill="#777">' + vals + '</text>';
     o += '</g>';
   });
   o += '</svg>';
