@@ -464,18 +464,35 @@ int32_t *sendQuery2410(uint8_t index, bool updateweb)
   command[sizeof(command) - 1] = checksum(command, sizeof(command) - 1);
 
   I2CBusLock lock; // the query and its reply are one transaction
-  if (!i2cSendBytes(command, sizeof(command), I2C_CMD_QUERY_2410))
+
+  // A query that the unit does not answer (no reply, or a reply that fails the
+  // checksum) is sent again: the query is read-only, so repeating it is safe.
+  // A failed send (no unit on the bus) is not retried.
+  constexpr int max_attempts = 3;
+  uint8_t i2cbuf[512] = {0};
+  size_t len = 0;
+  bool reply_ok = false;
+  for (int attempt = 1; attempt <= max_attempts && !reply_ok; attempt++)
   {
-    if (updateweb)
+    if (!i2cSendBytes(command, sizeof(command), I2C_CMD_QUERY_2410))
     {
-      jsonSysmessage("itho2410", "failed");
+      if (updateweb)
+      {
+        jsonSysmessage("itho2410", "failed");
+      }
+      return nullptr;
     }
-    return nullptr;
+
+    len = i2cSlaveReceive(i2cbuf);
+    reply_ok = len > 1 && i2cbuf[len - 1] == checksum(i2cbuf, len - 1) && checkI2cReply(i2cbuf, len, 0x2410);
+    if (!reply_ok && attempt < max_attempts)
+    {
+      D_LOG("I2C: itho2410: no valid reply for index:%d (len:%d), attempt %d", index, (int)len, attempt);
+      vTaskDelay(pdMS_TO_TICKS(20)); // let a late reply finish before the next query
+    }
   }
 
-  uint8_t i2cbuf[512] = {0};
-  size_t len = i2cSlaveReceive(i2cbuf);
-  if (len > 1 && i2cbuf[len - 1] == checksum(i2cbuf, len - 1) && checkI2cReply(i2cbuf, len, 0x2410))
+  if (reply_ok)
   {
 
     uint8_t tempBuf[] = {i2cbuf[9], i2cbuf[8], i2cbuf[7], i2cbuf[6]};
