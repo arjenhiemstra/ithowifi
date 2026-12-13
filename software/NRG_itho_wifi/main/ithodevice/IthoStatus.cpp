@@ -843,8 +843,24 @@ void sendQueryCounters(bool updateweb)
       ithoCounters.back().name = ithoWPUCounterLabels[i].labelNormalized;
     }
 
-    ithoCounters.back().type = ithoDeviceMeasurements::is_int;
-    ithoCounters.back().value.intval = val;
+    // The energy counters are not stored in their label unit:
+    //  20..23 E-consumption counters: units of 10 kWh
+    //  24..25 energy out of / returned to source: units of 0.01 MWh
+    if (i >= 20 && i <= 23)
+    {
+      ithoCounters.back().type = ithoDeviceMeasurements::is_int;
+      ithoCounters.back().value.intval = static_cast<int32_t>(val) * 10;
+    }
+    else if (i >= 24 && i <= 25)
+    {
+      ithoCounters.back().type = ithoDeviceMeasurements::is_float;
+      ithoCounters.back().value.floatval = val / 100.0f;
+    }
+    else
+    {
+      ithoCounters.back().type = ithoDeviceMeasurements::is_int;
+      ithoCounters.back().value.intval = val;
+    }
   }
   xSemaphoreGive(ithoStatusMutex);
 }
