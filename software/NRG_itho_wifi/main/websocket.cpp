@@ -617,8 +617,6 @@ void handle_ws_message(JsonObject root)
     if (kwhMeterConfig.set(root["kwhsettings"].as<JsonObject>()))
     {
       saveKwhMeterConfigflag = true;
-      if (systemConfig.mqtt_ha_active)
-        sendHomeAssistantDiscovery = true; // names or meter list changed
       updateMQTTKwhMeters = true;
     }
     jsonWsSend("kwhsettings");

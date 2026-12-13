@@ -260,7 +260,7 @@ Werkt dit niet (bijv. op Android)? Ga dan naar <a href="http://192.168.4.1">http
 <li><code>POST /api/v2/command</code>: een commando sturen (bijvoorbeeld een ventilatiestand)</li>
 <li><code>POST /api/v2/vremote</code> en <code>POST /api/v2/rfremote/command</code>, <code>/co2</code>, <code>/demand</code>, <code>/config</code>: virtual- en RF-remote commando&#39;s</li>
 <li><code>POST /api/v2/wpu/outside_temp</code> en <code>/api/v2/wpu/manual_control</code>: WPU-specifiek</li>
-<li><code>GET /api/v2/wpu/faults</code>: actieve en gemelde storingen van de WPU met teksten (ook op MQTT <code>&lt;base&gt;/wpufaults</code> en als Home Assistant entiteiten &quot;Fault&quot; en &quot;Current fault&quot;)</li>
+<li><code>GET /api/v2/wpu/faults</code>: actieve en gemelde storingen van de WPU met teksten (ook op MQTT <code>&lt;base&gt;/wpufaults</code>; de Home Assistant integratie toont ze als &quot;Fault&quot; en &quot;Current fault&quot;)</li>
 <li><code>GET /api/v2/wpu/fault_settings</code> en <code>POST /api/v2/wpu/fault_settings/refresh</code>: storingsinstellingen van de WPU (alleen lezen), zie <a href="#nl-wpu-warmtepomp">WPU (warmtepomp)</a></li>
 <li><code>GET /api/v2/autotemp/rooms</code>, <code>PUT /api/v2/autotemp/rooms</code> (kamernamen) en <code>POST /api/v2/autotemp/rooms/refresh</code>: kamerconfiguratie van de Autotemp, zie <a href="#nl-autotemp">AutoTemp</a></li>
 <li><code>GET /api/v2/kwhmeters</code>: de RF kWh-meters met hun tellers, zie <em>RF kWh-meters</em> in het hoofdstuk <a href="#nl-rf-module">RF-Module</a></li>
@@ -521,7 +521,7 @@ De meest verkochte afstandsbedieningen van Itho worden ondersteund.</p>
 <li>stel de <em>Poll interval</em> in (10 tot 3600 seconden, standaard 60); elke meter wordt één keer per interval uitgevraagd;</li>
 <li>meters die via RF gehoord zijn maar niet in de lijst staan (ook die van de buren) verschijnen eronder met een knop <strong>Add</strong>.</li>
 </ul>
-<p>De tellers zijn beschikbaar via <code>GET /api/v2/kwhmeters</code>, op MQTT als <code>&lt;base topic&gt;/kwhmeter/&lt;id&gt;</code> (één retained topic per meter) en, met HA Discovery aan, als energiesensoren in Home Assistant (één per teller die niet nul is, genoemd naar de meter).</p></section><section class="im-chapter" id="nl-firmware-bijwerken"><h2>Firmware bijwerken</h2>
+<p>De tellers zijn beschikbaar via <code>GET /api/v2/kwhmeters</code>, op MQTT als <code>&lt;base topic&gt;/kwhmeter/&lt;id&gt;</code> (één retained topic per meter) en via de Home Assistant integratie als energiesensoren (één per teller die niet nul is, genoemd naar de meter).</p></section><section class="im-chapter" id="nl-firmware-bijwerken"><h2>Firmware bijwerken</h2>
 <p>De firmware van de add-on werk je eenvoudig bij via de web interface.</p>
 <ol>
 <li>Open de web interface en ga naar het menu <strong>Update</strong>.</li>
@@ -761,7 +761,7 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <li><code>POST /api/v2/command</code>: send a command (for example a ventilation level)</li>
 <li><code>POST /api/v2/vremote</code> and <code>POST /api/v2/rfremote/command</code>, <code>/co2</code>, <code>/demand</code>, <code>/config</code>: virtual and RF remote commands</li>
 <li><code>POST /api/v2/wpu/outside_temp</code> and <code>/api/v2/wpu/manual_control</code>: WPU-specific</li>
-<li><code>GET /api/v2/wpu/faults</code>: WPU active and reported faults with texts (also on MQTT <code>&lt;base&gt;/wpufaults</code> and as Home Assistant entities &quot;Fault&quot; and &quot;Current fault&quot;)</li>
+<li><code>GET /api/v2/wpu/faults</code>: WPU active and reported faults with texts (also on MQTT <code>&lt;base&gt;/wpufaults</code>; the Home Assistant integration shows them as &quot;Fault&quot; and &quot;Current fault&quot;)</li>
 <li><code>GET /api/v2/wpu/fault_settings</code> and <code>POST /api/v2/wpu/fault_settings/refresh</code>: WPU fault settings (read-only), see <a href="#en-wpu-heat-pump">WPU (heat pump)</a></li>
 <li><code>GET /api/v2/autotemp/rooms</code>, <code>PUT /api/v2/autotemp/rooms</code> (room names) and <code>POST /api/v2/autotemp/rooms/refresh</code>: Autotemp room configuration, see <a href="#en-autotemp">AutoTemp</a></li>
 <li><code>GET /api/v2/kwhmeters</code>: the RF kWh meters with their counters, see <em>RF kWh meters</em> in the <a href="#en-rf-module">RF Module</a> chapter</li>
@@ -1022,7 +1022,7 @@ The most commonly sold Itho remotes are supported.</p>
 <li>set the <em>Poll interval</em> (10 to 3600 seconds, default 60); every meter is asked once per interval;</li>
 <li>meters heard on RF that are not in the list (neighbours&#39; meters included) appear below with an <strong>Add</strong> button.</li>
 </ul>
-<p>The counters are available via <code>GET /api/v2/kwhmeters</code>, on MQTT as <code>&lt;base topic&gt;/kwhmeter/&lt;id&gt;</code> (one retained topic per meter) and, with HA Discovery on, as energy sensors in Home Assistant (one per counter that is not zero, named after the meter).</p></section><section class="im-chapter" id="en-updating-firmware"><h2>Updating firmware</h2>
+<p>The counters are available via <code>GET /api/v2/kwhmeters</code>, on MQTT as <code>&lt;base topic&gt;/kwhmeter/&lt;id&gt;</code> (one retained topic per meter) and through the Home Assistant integration as energy sensors (one per counter that is not zero, named after the meter).</p></section><section class="im-chapter" id="en-updating-firmware"><h2>Updating firmware</h2>
 <p>You can easily update the add-on&#39;s firmware via the web interface.</p>
 <ol>
 <li>Open the web interface and go to the <strong>Update</strong> menu.</li>

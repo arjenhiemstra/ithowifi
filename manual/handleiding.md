@@ -266,7 +266,7 @@ Er zijn twee varianten:
   - `POST /api/v2/command`: een commando sturen (bijvoorbeeld een ventilatiestand)
   - `POST /api/v2/vremote` en `POST /api/v2/rfremote/command`, `/co2`, `/demand`, `/config`: virtual- en RF-remote commando's
   - `POST /api/v2/wpu/outside_temp` en `/api/v2/wpu/manual_control`: WPU-specifiek
-  - `GET /api/v2/wpu/faults`: actieve en gemelde storingen van de WPU met teksten (ook op MQTT `<base>/wpufaults` en als Home Assistant entiteiten "Fault" en "Current fault")
+  - `GET /api/v2/wpu/faults`: actieve en gemelde storingen van de WPU met teksten (ook op MQTT `<base>/wpufaults`; de Home Assistant integratie toont ze als "Fault" en "Current fault")
   - `GET /api/v2/wpu/fault_settings` en `POST /api/v2/wpu/fault_settings/refresh`: storingsinstellingen van de WPU (alleen lezen), zie [WPU (warmtepomp)](#wpu-warmtepomp)
   - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (kamernamen) en `POST /api/v2/autotemp/rooms/refresh`: kamerconfiguratie van de Autotemp, zie [AutoTemp](#autotemp)
   - `GET /api/v2/kwhmeters`: de RF kWh-meters met hun tellers, zie *RF kWh-meters* in het hoofdstuk [RF-Module](#rf-module)
@@ -528,7 +528,7 @@ De add-on kan kWh-meters uitlezen die via RF antwoorden, bijvoorbeeld de meters 
 - stel de *Poll interval* in (10 tot 3600 seconden, standaard 60); elke meter wordt één keer per interval uitgevraagd;
 - meters die via RF gehoord zijn maar niet in de lijst staan (ook die van de buren) verschijnen eronder met een knop **Add**.
 
-De tellers zijn beschikbaar via `GET /api/v2/kwhmeters`, op MQTT als `<base topic>/kwhmeter/<id>` (één retained topic per meter) en, met HA Discovery aan, als energiesensoren in Home Assistant (één per teller die niet nul is, genoemd naar de meter).
+De tellers zijn beschikbaar via `GET /api/v2/kwhmeters`, op MQTT als `<base topic>/kwhmeter/<id>` (één retained topic per meter) en via de Home Assistant integratie als energiesensoren (één per teller die niet nul is, genoemd naar de meter).
 
 ---
 

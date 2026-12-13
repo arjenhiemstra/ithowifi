@@ -266,7 +266,7 @@ There are two variants:
   - `POST /api/v2/command`: send a command (for example a ventilation level)
   - `POST /api/v2/vremote` and `POST /api/v2/rfremote/command`, `/co2`, `/demand`, `/config`: virtual and RF remote commands
   - `POST /api/v2/wpu/outside_temp` and `/api/v2/wpu/manual_control`: WPU-specific
-  - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults` and as Home Assistant entities "Fault" and "Current fault")
+  - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults`; the Home Assistant integration shows them as "Fault" and "Current fault")
   - `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
   - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (room names) and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration, see [AutoTemp](#autotemp)
   - `GET /api/v2/kwhmeters`: the RF kWh meters with their counters, see *RF kWh meters* in the [RF Module](#rf-module) chapter
@@ -528,7 +528,7 @@ The add-on can read kWh meters that answer over RF, for example the meters in Kl
 - set the *Poll interval* (10 to 3600 seconds, default 60); every meter is asked once per interval;
 - meters heard on RF that are not in the list (neighbours' meters included) appear below with an **Add** button.
 
-The counters are available via `GET /api/v2/kwhmeters`, on MQTT as `<base topic>/kwhmeter/<id>` (one retained topic per meter) and, with HA Discovery on, as energy sensors in Home Assistant (one per counter that is not zero, named after the meter).
+The counters are available via `GET /api/v2/kwhmeters`, on MQTT as `<base topic>/kwhmeter/<id>` (one retained topic per meter) and through the Home Assistant integration as energy sensors (one per counter that is not zero, named after the meter).
 
 ---
 

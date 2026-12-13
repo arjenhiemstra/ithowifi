@@ -9,7 +9,6 @@
 #include <time.h>
 
 extern bool updateMQTTKwhMeters;
-extern bool sendHomeAssistantDiscovery;
 
 rfkwh::Store rfKwhMeters;
 
@@ -42,8 +41,6 @@ void parseRFKwhMeter(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_
     char rid[12];
     rfkwh::formatId(id, rid, sizeof(rid));
     N_LOG("RF: kWh meter %s found, %lu Wh", rid, (unsigned long)r.wh[0]); // once per meter per boot
-    if (systemConfig.mqtt_ha_active && kwhMeterConfig.find(id) >= 0)
-      sendHomeAssistantDiscovery = true; // counters now known, so the energy sensors can be added
   }
   if (kwhMeterConfig.find(id) >= 0)
     updateMQTTKwhMeters = true;
