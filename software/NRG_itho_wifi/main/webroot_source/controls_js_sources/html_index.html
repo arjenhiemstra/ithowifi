@@ -79,6 +79,7 @@
   // the stored device type can be stale (first load, add-on rebooted, other unit): the device info handler
   // rebuilds this page when the type turns out different
   getSettings('ithosetup');
+  showDfDashIfDemandFlow(); // DemandFlow / QualityFlow: the system overview sits above the fan controls
   if (showWpuDashIfHeatpump()) {
     // heat pump: the dashboard replaced this page
   } else if (showAutotempDashIfAutotemp()) {

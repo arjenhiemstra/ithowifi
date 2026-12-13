@@ -116,7 +116,25 @@ inline const SimField simFieldsDemandFlow[] = {
     {6, 0x10, 700, 120, 1800, SIM_ROLE_DRIFT},      // Calculated CO2 extractor (ppm)
     {7, 0x10, 820, 200, 1800, SIM_ROLE_DRIFT},      // Calculated CO2 kitchen (ppm)
     {9, 0x10, 760, 150, 2400, SIM_ROLE_DRIFT},      // Calculated CO2 living room 1 (ppm)
+    {8, 0x10, 640, 60, 3000, SIM_ROLE_DRIFT},       // Calculated CO2 toilet1 (ppm)
+    {12, 0x10, 610, 90, 2000, SIM_ROLE_DRIFT},      // Calculated CO2 bathroom1 (ppm)
     {14, 0x10, 900, 250, 2400, SIM_ROLE_DRIFT},     // Calculated CO2 bedroom 1 (ppm)
+    {15, 0x10, 560, 80, 2600, SIM_ROLE_DRIFT},      // Calculated CO2 bedroom 2 (ppm)
+    // valve positions (status positions 18..29 = labels 23..34) and flows (30..41 = labels 35..46)
+    {18, 0x00, 100, 0, 0, SIM_ROLE_STATIC},         // pos valve extractor
+    {19, 0x00, 60, 0, 0, SIM_ROLE_STATIC},          // pos flap kitchen
+    {20, 0x00, 20, 0, 0, SIM_ROLE_STATIC},          // pos flap toilet 1
+    {21, 0x00, 85, 0, 0, SIM_ROLE_STATIC},          // pos flap living room 1
+    {24, 0x00, 30, 0, 0, SIM_ROLE_STATIC},          // pos flap bathroom1
+    {26, 0x00, 100, 0, 0, SIM_ROLE_STATIC},         // pos valve bedroom1
+    {27, 0x00, 15, 0, 0, SIM_ROLE_STATIC},          // pos flap bedroom 2
+    {30, 0x10, 75, 0, 0, SIM_ROLE_STATIC},          // flow extractor hood (m3_h)
+    {31, 0x10, 40, 0, 0, SIM_ROLE_STATIC},          // flow kitchen
+    {32, 0x10, 10, 0, 0, SIM_ROLE_STATIC},          // flow toilet 1
+    {33, 0x10, 55, 0, 0, SIM_ROLE_STATIC},          // flow living room 1
+    {36, 0x10, 25, 0, 0, SIM_ROLE_STATIC},          // flow bathroom 1
+    {38, 0x10, 35, 0, 0, SIM_ROLE_STATIC},          // flow bedroom1
+    {39, 0x10, 12, 0, 0, SIM_ROLE_STATIC},          // flow bedroom 2
     {42, 0x00, 0, 0, 0, SIM_ROLE_ERROR},            // Error
     {43, 0x10, 60, 0, 0, SIM_ROLE_STATIC},          // Measuring interval (sec)
 };

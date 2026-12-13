@@ -759,6 +759,7 @@ const messageHandlers = {
       // Autotemp "Rooms" page shows the live room and valve values
       if (typeof atShowStatus === 'function' && $id('atDraw')) atShowStatus(x);
       if ($id('wpudash') && typeof wpudashUpdate === 'function') wpudashUpdate(x);
+      if ($id('dfdash') && typeof dfShowStatus === 'function') dfShowStatus(x);
     }
     // Wizard: detect CO2 sensor for CVE-Silent
     if (wizardActive && wizardDevType === 'CVE-Silent') {
@@ -865,10 +866,13 @@ const messageHandlers = {
     if (!wizardActive) {
       // a landing page drawn for the previously stored type is rebuilt when the type turns out different
       var dt = String(x.itho_devtype || '');
-      if (($id('atdash') && dt.indexOf('AutoTemp') < 0) || ($id('wpudash') && dt.indexOf('Heatpump') < 0 && !wpudashDemo))
+      if (($id('atdash') && dt.indexOf('AutoTemp') < 0) || ($id('wpudash') && dt.indexOf('Heatpump') < 0 && !wpudashDemo) ||
+        ($id('dfdash') && dt.indexOf('DemandFlow') < 0 && dt.indexOf('QualityFlow') < 0 && location.hash !== '#dfdemo'))
         update_page('index');
-      else
+      else {
         showWpuDashIfHeatpump();
+        showDfDashIfDemandFlow();
+      }
     }
     localStorage.setItem("itho_mfr", x.itho_mfr);
     localStorage.setItem("itho_deviceid", x.itho_deviceid);
@@ -3054,6 +3058,164 @@ function atRender() {
   atDrawSvg();
 }
 
+
+// ---- DemandFlow / QualityFlow system overview (landing page): fan, plenum, twelve valves and their rooms ----
+// Keys are status labels or normalized names (api_normalize), both forms listed where they differ after atNorm().
+var dfZones = [
+  { n: 1, name: 'Extractor hood', co2: ['Calculated CO2 extractor (ppm)'], pos: ['Calculated pos valve extractor'], flow: ['Calculated Flow extractor hood (m3_h)', 'calculated-flow-vent_m3h'], rh: ['RH extractor (%)', 'rv-extractor_perc'] },
+  { n: 2, name: 'Kitchen', co2: ['Calculated CO2 kitchen (ppm)'], pos: ['calculated pos flap kitchen'], flow: ['Calculated Flow kitchen (m3_h)'], rh: ['RH kitchen (%)', 'rv-kitchen_perc'] },
+  { n: 3, name: 'Toilet 1', co2: ['Calculated CO2 toilet1 (ppm)'], pos: ['Calculated pos flap toilet 1'], flow: ['Calculated Flow toilet 1 (m3_h)'], rh: ['RH toilet 1 (%)', 'rv-toilet-1_perc'] },
+  { n: 4, name: 'Living room 1', co2: ['Calculated CO2 living room 1 (ppm)'], pos: ['Calculated pos flap living room 1'], flow: ['Calculated Flow living room 1 (m3_h)'], rh: ['RH living room 1 (%)', 'rv-living-room-1_perc'] },
+  { n: 5, name: 'Living room 2', co2: ['Calculated CO2 living room 2 (ppm)'], pos: ['Calculated pos flap living room 2'], flow: ['Calculated Flow living room 2 (m3_h)'], rh: ['RH living room 2 (%)', 'rv-living-room-2_perc'] },
+  { n: 6, name: 'Laundry room', co2: ['Calculated CO2 washroom (ppm)', 'calculated-co2-laundry-room_ppm'], pos: ['Calculated pos flap laundry room'], flow: ['Calculated Flow laundry room (m3_h)'], rh: ['RH laundry room (%)', 'rv-living-room_perc'] },
+  { n: 7, name: 'Bathroom 1', co2: ['Calculated CO2 bathroom1 (ppm)'], pos: ['Calculated pos flap bathroom1'], flow: ['Calculated Flow bathroom 1 (m3_h)'], rh: ['RH bathroom 1 (%)', 'rv-bathroom-1_perc'] },
+  { n: 8, name: 'Bath 2 + toilet 2', co2: ['Calculated CO2 bath2 + toilet2 (ppm)'], pos: ['Calculated pos valve bath2+toilet2'], flow: ['Calculated Flow bath2+toilet2 (m3_h)'], rh: ['RH bathroom 2 (%)', 'rv-bathroom-2_perc'] },
+  { n: 9, name: 'Bedroom 1', co2: ['Calculated CO2 bedroom 1 (ppm)'], pos: ['Calculated pos valve bedroom1', 'calculated-pos-valve-bedroom-1'], flow: ['Calculated Flow bedroom1 (m3_h)', 'calculated-flow-bedroom-1_m3h'], rh: ['RH bedroom 1 (%)', 'rv-bedroom-1_perc'] },
+  { n: 10, name: 'Bedroom 2', co2: ['Calculated CO2 bedroom 2 (ppm)'], pos: ['Calculated pos flap bedroom 2'], flow: ['Calculated Flow bedroom 2 (m3_h)'], rh: ['RH bedroom 2 (%)', 'rv-bedroom-2_perc'] },
+  { n: 11, name: 'Bedroom 3', co2: ['Calculated CO2 bedroom 3 (ppm)'], pos: ['Calculated pos flap bedroom 3'], flow: ['Calculated Flow bedroom 3 (m3_h)'], rh: ['RH bedroom 3 (%)', 'rv-bedroom-3_perc'] },
+  { n: 12, name: 'Bedroom 4', co2: ['Calculated CO2 bedroom 4 (ppm)'], pos: ['Calculated pos damper bedroom 4'], flow: ['Calculated Flow bedroom 4 (m3_h)'], rh: ['RH bedroom 4 (%)', 'rv-bedroom-4_perc'] }
+];
+// texts of the unit's own status fields (service tool lists)
+var dfStatusTexts = ['Normal', 'High kitchen', 'High bathroom', 'High kitchen and bathroom', 'Timer', 'Manual control', 'Measure mode', 'Limited ventilation'];
+var dfSettingTexts = ['Eco', 'Comfort', 'Standard'];
+var dfFaultTexts = ['none', 'RH sensor', 'CO2 sensor', 'RF communication', 'valve', 'configuration', 'battery', 'PIR not available', 'PIR sensor fault', 'CO2 sensor communication', 'CO2 level out of range', 'CO2 level does not change', 'CO2 sensor error'];
+var dfStatusData = null;
+
+function dfVal(names) {
+  if (!dfStatusData) return undefined;
+  for (var i = 0; i < names.length; i++) {
+    var v = dfStatusData[atNorm(names[i])];
+    if (v !== undefined && v !== 'not available') return v;
+  }
+  return undefined;
+}
+function dfNum(v) { var n = parseFloat(v); return isNaN(n) ? undefined : n; }
+function dfEnum(v, texts) { var n = dfNum(v); return n === undefined ? atFmt(v) : (texts[n] !== undefined ? texts[n] : String(v)); }
+function dfCo2Color(ppm) {
+  if (ppm === undefined) return '#bbb';
+  return ppm < 800 ? '#2a7d2a' : ppm < 1200 ? '#c77700' : '#c62828';
+}
+
+function dfShowStatus(x) {
+  dfStatusData = {};
+  Object.keys(x).forEach(function (k) { dfStatusData[atNorm(k)] = x[k]; });
+  dfRender();
+}
+
+function dfStatusLine() {
+  var parts = [];
+  var st = dfVal(['Operating status']), setp = dfVal(['Setting']), err = dfVal(['Error']), room = dfVal(['CO2 measurement room']);
+  if (st !== undefined) parts.push('status ' + dfEnum(st, dfStatusTexts));
+  if (setp !== undefined) parts.push('setting ' + dfEnum(setp, dfSettingTexts));
+  if (err !== undefined && dfNum(err) !== 0) parts.push('<span style="color:#c62828;font-weight:bold;">fault ' + atEsc(dfEnum(err, dfFaultTexts)) + '</span>');
+  if (room !== undefined && dfNum(room) > 0) parts.push('CO2 measured in zone ' + atEsc(room));
+  return parts.length ? parts.join(' &middot; ') : 'No DemandFlow values in the status yet.';
+}
+
+// SVG: fan unit on the left, a duct to the plenum bar, twelve valve ports hanging from it with a
+// room card under every port. SVG text only, no template literals or backslashes (embedded as a JS string).
+function dfDrawSvg() {
+  var box = $id('dfDraw');
+  if (!box) return;
+  var portW = 60, portGap = 8, portX0 = 230, cardH = 92;
+  var W = portX0 + 12 * (portW + portGap) - portGap + 20;
+  var plenumY = 70, plenumH = 26, valveY = plenumY + plenumH + 26, cardY = valveY + 44;
+  var H = cardY + cardH + 10;
+  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
+  // fan unit (the CVE or HRU the DemandFlow works with)
+  var exh = dfVal(['exhaust fan (%)']), sup = dfVal(['supply fan (%)']), plenum = dfVal(['CO2 plenum (ppm)']), sum = dfVal(['CO2 sum (ppm)']);
+  var fanX = 10, fanW = 130, fanY = plenumY - 30, fanH = 100;
+  o += '<rect x="' + fanX + '" y="' + fanY + '" width="' + fanW + '" height="' + fanH + '" rx="8" fill="#f4f4f4" stroke="#888"/>';
+  o += '<text x="' + (fanX + fanW / 2) + '" y="' + (fanY + 22) + '" text-anchor="middle" font-size="14" font-weight="bold">Fan unit</text>';
+  var fl = [];
+  if (exh !== undefined) fl.push('exhaust ' + atFmt(exh, ' %'));
+  if (sup !== undefined) fl.push('supply ' + atFmt(sup, ' %'));
+  fl.forEach(function (t, i) { o += '<text x="' + (fanX + fanW / 2) + '" y="' + (fanY + 44 + i * 17) + '" text-anchor="middle" font-size="12" fill="#555">' + atEsc(t) + '</text>'; });
+  // rotating fan symbol, faster with the exhaust percentage
+  var cx = fanX + fanW / 2, cy = fanY + fanH - 22, spin = dfNum(exh);
+  o += '<g transform="translate(' + cx + ' ' + cy + ')"><circle r="11" fill="none" stroke="#888" stroke-width="2"/>';
+  o += '<g>' + (spin ? '<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="' + (Math.max(0.4, 4 - spin / 30)) + 's" repeatCount="indefinite"/>' : '');
+  for (var b = 0; b < 3; b++) o += '<path d="M0 0 L7 -3 L4 -9 Z" fill="#888" transform="rotate(' + (b * 120) + ')"/>';
+  o += '</g></g>';
+  // duct from the fan to the plenum, suction side
+  var duct1 = fanX + fanW, duct2 = portX0 - 14;
+  o += '<rect x="' + duct1 + '" y="' + (plenumY + 4) + '" width="' + (duct2 - duct1) + '" height="' + (plenumH - 8) + '" fill="#dfe8f3" stroke="#9fb3c8"/>';
+  o += '<text x="' + ((duct1 + duct2) / 2) + '" y="' + (plenumY - 4) + '" text-anchor="middle" font-size="10" fill="#5b9bd5">suction</text>';
+  o += '<path d="M' + (duct1 + 16) + ' ' + (plenumY + plenumH / 2) + ' l12 -6 l0 12 Z" fill="#5b9bd5"/>';
+  o += '<path d="M' + (duct1 + 44) + ' ' + (plenumY + plenumH / 2) + ' l12 -6 l0 12 Z" fill="#5b9bd5"/>';
+  // plenum bar
+  var px1 = portX0 - 14, px2 = portX0 + 12 * (portW + portGap) - portGap + 14;
+  o += '<rect x="' + px1 + '" y="' + plenumY + '" width="' + (px2 - px1) + '" height="' + plenumH + '" rx="6" fill="#5b9bd5"/>';
+  var pt = 'Plenum';
+  if (plenum !== undefined) pt += '  CO2 ' + atFmt(plenum, ' ppm');
+  if (sum !== undefined) pt += '  (sum ' + atFmt(sum, ' ppm') + ')';
+  o += '<text x="' + ((px1 + px2) / 2) + '" y="' + (plenumY + 18) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">' + atEsc(pt) + '</text>';
+  // valves and rooms
+  dfZones.forEach(function (z, i) {
+    var x = portX0 + i * (portW + portGap);
+    var co2 = dfNum(dfVal(z.co2)), pos = dfNum(dfVal(z.pos)), flow = dfNum(dfVal(z.flow)), rh = dfNum(dfVal(z.rh));
+    var present = (co2 || pos || flow || rh) ? true : false;
+    var stroke = present ? '#555' : '#ccc', textC = present ? '#222' : '#bbb';
+    var title = z.name + (present ? '' : ': no values') + (pos !== undefined ? ', valve ' + pos : '') + (flow !== undefined ? ', ' + flow + ' m3/h' : '') + (co2 !== undefined ? ', CO2 ' + co2 + ' ppm' : '') + (rh !== undefined ? ', RH ' + rh + ' %' : '');
+    o += '<g><title>' + atEsc(title) + '</title>';
+    // port from the plenum
+    o += '<line x1="' + (x + portW / 2) + '" y1="' + (plenumY + plenumH) + '" x2="' + (x + portW / 2) + '" y2="' + valveY + '" stroke="' + (present ? '#9fb3c8' : '#e3e3e3') + '" stroke-width="8"/>';
+    // valve box: the fill height follows the position (0 to 100)
+    var vh = 34, open = present && pos !== undefined ? Math.max(0, Math.min(100, pos)) : 0;
+    o += '<rect x="' + x + '" y="' + valveY + '" width="' + portW + '" height="' + vh + '" rx="5" fill="#fff" stroke="' + stroke + '" stroke-width="1.5"/>';
+    if (open > 0) o += '<rect x="' + (x + 2) + '" y="' + (valveY + 2 + (vh - 4) * (1 - open / 100)) + '" width="' + (portW - 4) + '" height="' + ((vh - 4) * open / 100) + '" rx="4" fill="#dfe8f3"/>';
+    o += '<text x="' + (x + portW / 2) + '" y="' + (valveY + 14) + '" text-anchor="middle" font-size="11" font-weight="bold" fill="' + textC + '">' + z.n + '</text>';
+    o += '<text x="' + (x + portW / 2) + '" y="' + (valveY + 28) + '" text-anchor="middle" font-size="11" fill="' + textC + '">' + (pos !== undefined ? atEsc(pos) : '–') + '</text>';
+    // duct to the room
+    o += '<line x1="' + (x + portW / 2) + '" y1="' + (valveY + vh) + '" x2="' + (x + portW / 2) + '" y2="' + cardY + '" stroke="' + (present ? '#9fb3c8' : '#e3e3e3') + '" stroke-width="4"/>';
+    // room card
+    o += '<rect x="' + x + '" y="' + cardY + '" width="' + portW + '" height="' + cardH + '" rx="6" fill="#fff" stroke="' + (present ? '#bbb' : '#e3e3e3') + '"/>';
+    o += '<rect x="' + x + '" y="' + cardY + '" width="' + portW + '" height="20" rx="6" fill="' + (present ? atColor(String.fromCharCode(64 + z.n)) : '#f3f3f3') + '"/>';
+    var nm = z.name.split(' ');
+    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 14) + '" text-anchor="middle" font-size="9" font-weight="bold" fill="' + textC + '">' + atEsc(nm.length > 2 ? nm[0] + ' ' + nm.slice(1).join(' ') : z.name) + '</text>';
+    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 40) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + (present ? dfCo2Color(co2) : '#bbb') + '">' + (co2 !== undefined ? atEsc(co2) : '–') + '</text>';
+    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 52) + '" text-anchor="middle" font-size="9" fill="#777">ppm CO2</text>';
+    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 70) + '" text-anchor="middle" font-size="11" fill="' + textC + '">' + (flow !== undefined ? atEsc(flow) + ' m3/h' : '–') + '</text>';
+    o += '<text x="' + (x + portW / 2) + '" y="' + (cardY + 85) + '" text-anchor="middle" font-size="10" fill="#777">' + (rh !== undefined ? 'RH ' + atEsc(rh) + ' %' : '') + '</text>';
+    o += '</g>';
+  });
+  o += '</svg>';
+  box.innerHTML = o;
+}
+
+function dfRender() {
+  if (!$id('dfdash')) return;
+  $id('dfStatus').innerHTML = dfStatusLine();
+  dfDrawSvg();
+}
+
+// A DemandFlow / QualityFlow gets the system overview above the fan controls on the landing page.
+// Returns true when the overview is (now) shown. Called by the index page script and when the device type arrives.
+function showDfDashIfDemandFlow() {
+  var devtype = localStorage.getItem('itho_devtype') || '';
+  if (devtype.indexOf('DemandFlow') < 0 && devtype.indexOf('QualityFlow') < 0 && location.hash !== '#dfdemo') return false;
+  if ($id('dfdash')) return true;
+  if (!$id('sliderdiv')) return false; // not on the landing page
+  var main = $id('main');
+  main.style.maxWidth = '1200px';
+  var hdr = main.querySelector('.header');
+  if (hdr) hdr.insertAdjacentHTML('afterend', html_dfdash); else main.insertAdjacentHTML('afterbegin', html_dfdash);
+  execScripts(main);
+  if (location.hash === '#dfdemo') dfShowStatus(dfDemoStatus());
+  return true;
+}
+
+// made up values to look at the page without a DemandFlow
+function dfDemoStatus() {
+  return { 'Operating status': 1, 'Setting': 1, 'exhaust fan (%)': 55, 'CO2 plenum (ppm)': 780, 'CO2 sum (ppm)': 9100, 'Error': 0,
+    'Calculated CO2 extractor (ppm)': 650, 'Calculated pos valve extractor': 100, 'Calculated Flow extractor hood (m3_h)': 75,
+    'Calculated CO2 kitchen (ppm)': 820, 'calculated pos flap kitchen': 60, 'Calculated Flow kitchen (m3_h)': 40, 'RH kitchen (%)': 48,
+    'Calculated CO2 toilet1 (ppm)': 700, 'Calculated pos flap toilet 1': 20, 'Calculated Flow toilet 1 (m3_h)': 10,
+    'Calculated CO2 living room 1 (ppm)': 1150, 'Calculated pos flap living room 1': 85, 'Calculated Flow living room 1 (m3_h)': 55, 'RH living room 1 (%)': 45,
+    'Calculated CO2 bathroom1 (ppm)': 600, 'Calculated pos flap bathroom1': 30, 'Calculated Flow bathroom 1 (m3_h)': 25, 'RH bathroom 1 (%)': 71,
+    'Calculated CO2 bedroom 1 (ppm)': 1350, 'Calculated pos valve bedroom1': 100, 'Calculated Flow bedroom1 (m3_h)': 35, 'RH bedroom 1 (%)': 52,
+    'Calculated CO2 bedroom 2 (ppm)': 560, 'Calculated pos flap bedroom 2': 15, 'Calculated Flow bedroom 2 (m3_h)': 12 };
+}
 
 // An Autotemp gets the system overview instead of the fan controls on the landing page.
 // Returns true when the overview is (now) shown. Called by the index page script and when the device type arrives.

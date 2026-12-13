@@ -1,0 +1,16 @@
+<div id="dfdash" style="margin-bottom:1.5em;">
+  <h2 style="font-weight:300;font-size:1.5em;margin:.6em 0 .3em 0;">DemandFlow / QualityFlow</h2>
+  <p id="dfStatus" style="color:#555;">Waiting for status...</p>
+  <div id="dfDraw"></div>
+  <p style="color:#777;font-size:.85em;margin:.4em 0;">Live values from the Itho status: the plenum sits on the suction side of the fan, every valve regulates the airflow of one room. Zones without any value are shown grey.</p>
+</div>
+<script>
+  var dfTimer = null;
+  function dfPoll() {
+    if (!$id('dfdash')) { clearInterval(dfTimer); return; }
+    websock_send('{"ithostatus":true}');
+  }
+  clearInterval(window.dfTimerGlobal);
+  dfTimer = window.dfTimerGlobal = setInterval(dfPoll, statusRefreshMs());
+  dfPoll();
+</script>
