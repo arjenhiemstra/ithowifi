@@ -36,6 +36,7 @@
 .itho-manual .im-chapter{display:none;scroll-margin-top:70px;}
 .itho-manual .im-chapter:target{display:block;}
 .itho-manual .im-chapter.im-default{display:block;}
+.itho-manual .im-chapter.im-open{display:block;}
 .itho-manual .im-content:not(:has(.im-chapter:target)) > .im-chapter:first-child{display:block;}
 .itho-manual .im-chapter > h1:first-child,.itho-manual .im-chapter > h2:first-child{margin-top:0;}
 .itho-manual img{max-width:100%;height:auto;}
@@ -1079,6 +1080,10 @@ Depending on the production date of the Itho box, the board may look slightly di
 (function(){var r=document.querySelector('.itho-manual');if(!r)return;
 function upd(){var h=location.hash.replace('#',''),noHash=!h;
 r.querySelectorAll('.im-content').forEach(function(c){var f=c.querySelector('.im-chapter');if(f)f.classList.toggle('im-default',noHash);});
+// a link to a heading inside a chapter: open that chapter and scroll to the heading
+var t=h?document.getElementById(h):null,ch=t?t.closest('.im-chapter'):null;
+r.querySelectorAll('.im-chapter').forEach(function(c){c.classList.toggle('im-open',!!ch&&c===ch&&ch.id!==h);});
+if(ch&&ch.id!==h){h=ch.id;setTimeout(function(){t.scrollIntoView();},0);}
 var any=false;r.querySelectorAll('.im-menu a').forEach(function(a){var on=a.getAttribute('href')==='#'+h;a.classList.toggle('im-current',on);if(on)any=true;});
 if(!any)r.querySelectorAll('.im-menu').forEach(function(m){var f=m.querySelector('a');if(f)f.classList.add('im-current');});}
 upd();window.addEventListener('hashchange',upd);})();
