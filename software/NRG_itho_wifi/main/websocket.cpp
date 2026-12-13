@@ -644,6 +644,8 @@ void handle_ws_message(JsonObject root)
           {
             rfStatusSources[idx].measurements31DA.clear();
             rfStatusSources[idx].measurements31D9.clear();
+            rfStatusSources[idx].measurements10D0.clear();
+            rfStatusSources[idx].last10D0Ms = 0;
             xSemaphoreGive(rfStatusMutex);
           }
         }
@@ -1165,6 +1167,8 @@ void handle_ws_message(JsonObject root)
     const char *opcode = root["opcode"] | "";
     if (strcmp(opcode, "31DA") == 0)
       sendRF31DARequest(idx, destPtr);
+    else if (strcmp(opcode, "10D0") == 0)
+      sendRF10D0Request(idx, destPtr);
     else if (strcmp(opcode, "31D9") == 0)
       sendRF31D9Request(idx, destPtr);
     else

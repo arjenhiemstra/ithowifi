@@ -1,5 +1,6 @@
 #include "IthoDevice.h"
 #include "devices/error_info_labels.h"
+#include "cc1101/rf_filter_status.h"
 #include "devices/wpu.h"
 #include "i2c_service.h"
 
@@ -516,6 +517,71 @@ void parseRF31D9(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t sr
 
   if (src->tracked)
     updateMQTTRFStatus = true;
+}
+
+void parseRF10D0(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t srcId1, uint8_t srcId2)
+{
+  if (len < rffilter::MIN_STATUS_LEN)
+    return;
+
+  rfStatusSource *src = findOrAllocRFStatusSource(srcId0, srcId1, srcId2);
+  if (!src)
+    return;
+
+  time_t now;
+  time(&now);
+  src->lastSeen = now;
+
+  // Only parse measurements for tracked or currently-selected sources
+  int srcIndex = static_cast<int>(src - &rfStatusSources[0]);
+  if (!src->tracked && srcIndex != rfSelectedSourceForParsing)
+    return;
+
+  if (xSemaphoreTake(rfStatusMutex, pdMS_TO_TICKS(100)) != pdTRUE)
+    return;
+
+  const bool firstReply = src->measurements10D0.empty();
+  src->measurements10D0.clear();
+  src->last10D0Ms = millis() | 1; // 0 means no reply yet
+
+  const int labelLen = 3;
+  const char *labels[labelLen];
+  for (int i = 0; i < labelLen; i++)
+    labels[i] = systemConfig.api_normalize == 0 ? itho10D0Labels[i].labelFull : itho10D0Labels[i].labelNormalized;
+
+  rffilter::Status st;
+  rffilter::decode10D0(payload, len, st);
+  for (int i = 0; i < labelLen; i++)
+  {
+    ithoDeviceMeasurements m{};
+    m.name = labels[i];
+    m.updated = 1;
+    if (!st.field[i].valid)
+    {
+      m.type = ithoDeviceMeasurements::is_string;
+      m.value.stringval = "not available";
+    }
+    else if (i == 2)
+    {
+      m.type = ithoDeviceMeasurements::is_float;
+      m.value.floatval = st.field[i].value;
+    }
+    else
+    {
+      m.type = ithoDeviceMeasurements::is_int;
+      m.value.intval = static_cast<int>(st.field[i].value);
+    }
+    src->measurements10D0.push_back(m);
+  }
+
+  xSemaphoreGive(rfStatusMutex);
+
+  if (src->tracked)
+  {
+    updateMQTTRFStatus = true;
+    if (firstReply && systemConfig.mqtt_ha_active)
+      sendHomeAssistantDiscovery = true;
+  }
 }
 
 void sendQuery31DA(bool updateweb)

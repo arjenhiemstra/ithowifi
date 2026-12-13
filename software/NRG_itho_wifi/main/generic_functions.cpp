@@ -2,6 +2,7 @@
 #include "config/HADiscConfig.h"
 #include "tasks/task_cc1101.h"
 #include "cc1101/spider_protocol.h"
+#include "cc1101/rf_filter_status.h"
 #include "simulation/SimulatedDevice.h"
 #include <HTTPUpdate.h>
 #include <esp_heap_caps.h>
@@ -274,6 +275,16 @@ uint8_t getRFStatusJSON(JsonObject root, int sourceIndex, bool trackedOnly)
             data[m.name] = m.value.stringval;
           count++;
         }
+        for (const auto &m : rfStatusSources[i].measurements10D0)
+        {
+          if (m.type == ithoDeviceMeasurements::is_int)
+            data[m.name] = m.value.intval;
+          else if (m.type == ithoDeviceMeasurements::is_float)
+            data[m.name] = round(m.value.floatval, 2);
+          else if (m.type == ithoDeviceMeasurements::is_string)
+            data[m.name] = m.value.stringval;
+          count++;
+        }
         xSemaphoreGive(rfStatusMutex);
       }
     }
@@ -316,6 +327,16 @@ uint8_t getRFStatusJSON(JsonObject root, int sourceIndex, bool trackedOnly)
         }
 
         for (const auto &m : rfStatusSources[idx].measurements31DA)
+        {
+          if (m.type == ithoDeviceMeasurements::is_int)
+            data[m.name] = m.value.intval;
+          else if (m.type == ithoDeviceMeasurements::is_float)
+            data[m.name] = round(m.value.floatval, 2);
+          else if (m.type == ithoDeviceMeasurements::is_string)
+            data[m.name] = m.value.stringval;
+          count++;
+        }
+        for (const auto &m : rfStatusSources[idx].measurements10D0)
         {
           if (m.type == ithoDeviceMeasurements::is_int)
             data[m.name] = m.value.intval;
@@ -969,11 +990,11 @@ bool statusPollRemoteValid(uint8_t idx)
 // send31DA / send31D9 bits select which opcode(s) actually go out; the
 // destOverride snapshot-and-restore dance happens once around the
 // whole burst so both halves of a paired call share one destination.
-static void sendRFStatusRequestInternal(uint8_t remote_index, bool send31DA, bool send31D9, const uint8_t *destOverride)
+static void sendRFStatusRequestInternal(uint8_t remote_index, bool send31DA, bool send31D9, const uint8_t *destOverride, bool send10D0 = false)
 {
   if (remote_index >= remotes.getMaxRemotes())
     return;
-  if (!send31DA && !send31D9)
+  if (!send31DA && !send31D9 && !send10D0)
     return;
 
   // Match the TX-power / send-tries / ISR pattern used by the other RF
@@ -1017,6 +1038,14 @@ static void sendRFStatusRequestInternal(uint8_t remote_index, bool send31DA, boo
     rfManager.radio.sendRQ31D9(remote_index);
     enableRF_ISR();
   }
+  if (send10D0)
+  {
+    if (send31DA || send31D9)
+      delay(50);
+    disableRF_ISR();
+    rfManager.radio.sendRQ10D0(remote_index);
+    enableRF_ISR();
+  }
 
   if (restoreDest)
   {
@@ -1033,8 +1062,9 @@ static void sendRFStatusRequestInternal(uint8_t remote_index, bool send31DA, boo
       devs.device[remote_index].destinationID[0],
       devs.device[remote_index].destinationID[1],
       devs.device[remote_index].destinationID[2]};
-  const char *what = (send31DA && send31D9) ? "31DA+31D9"
-                                            : (send31DA ? "31DA" : "31D9");
+  const char *what = send10D0 ? "10D0"
+                     : (send31DA && send31D9) ? "31DA+31D9"
+                                              : (send31DA ? "31DA" : "31D9");
   I_LOG("SYS: sent RF %s status request via remote idx:%d, dest:%02X,%02X,%02X",
         what, remote_index, actualDest[0], actualDest[1], actualDest[2]);
 }
@@ -1052,6 +1082,51 @@ void sendRF31DARequest(uint8_t remote_index, const uint8_t *destOverride)
 void sendRF31D9Request(uint8_t remote_index, const uint8_t *destOverride)
 {
   sendRFStatusRequestInternal(remote_index, false, true, destOverride);
+}
+
+void sendRF10D0Request(uint8_t remote_index, const uint8_t *destOverride)
+{
+  sendRFStatusRequestInternal(remote_index, false, false, destOverride, true);
+}
+
+bool filterPollRemoteValid(uint8_t idx)
+{
+  if (idx >= remotes.getMaxRemotes())
+    return false;
+  if (remotes.isEmptySlot(idx))
+    return false;
+  return remotes.getRemoteFunction(idx) == RemoteFunctions::SEND;
+}
+
+// onlyNoReplySinceMs != 0: only the fans without a reply since then (retry); returns the number of requests sent
+int requestRFFilterStatus(uint8_t remote_index, unsigned long onlyNoReplySinceMs)
+{
+  if (!filterPollRemoteValid(remote_index))
+    return 0;
+
+  uint8_t targets[MAX_RF_STATUS_SOURCES][3];
+  int count = 0;
+  if (xSemaphoreTake(rfStatusMutex, pdMS_TO_TICKS(100)) != pdTRUE)
+    return 0;
+  for (const auto &src : rfStatusSources)
+  {
+    if (!src.active || !src.tracked)
+      continue;
+    if (src.measurements31DA.empty() && src.measurements31D9.empty())
+      continue;
+    if (onlyNoReplySinceMs != 0 && rffilter::repliedSince(src.last10D0Ms, onlyNoReplySinceMs))
+      continue;
+    memcpy(targets[count++], src.id, 3);
+  }
+  xSemaphoreGive(rfStatusMutex);
+
+  for (int i = 0; i < count; i++)
+  {
+    if (i > 0)
+      delay(50);
+    sendRF10D0Request(remote_index, targets[i]);
+  }
+  return count;
 }
 
 bool ithoSetSpeed(const char *speed, cmdOrigin origin)

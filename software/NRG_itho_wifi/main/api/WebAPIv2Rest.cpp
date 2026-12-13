@@ -333,6 +333,15 @@ static void handleGetRFStatus(AsyncWebServerRequest *request)
           else if (m.type == ithoDeviceMeasurements::is_string)
             mdata[m.name] = m.value.stringval;
         }
+        for (const auto &m : rfStatusSources[i].measurements10D0)
+        {
+          if (m.type == ithoDeviceMeasurements::is_int)
+            mdata[m.name] = m.value.intval;
+          else if (m.type == ithoDeviceMeasurements::is_float)
+            mdata[m.name] = m.value.floatval;
+          else if (m.type == ithoDeviceMeasurements::is_string)
+            mdata[m.name] = m.value.stringval;
+        }
         xSemaphoreGive(rfStatusMutex);
       }
       sendSuccess(request, data);

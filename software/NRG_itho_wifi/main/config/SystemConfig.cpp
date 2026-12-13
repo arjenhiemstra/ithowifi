@@ -25,6 +25,8 @@ SystemConfig::SystemConfig()
   sim_profile = 0;
   sim_seed = 12345;
   sim_scenario = 0;
+  itho_rf_filter_poll = 0;
+  itho_rf_filter_poll_idx = 0;
   itho_rf_co2_status_req = 0;
   itho_rf_co2_keepalive_demand = 0;
   itho_rf_co2_keepalive_co2 = 0;
@@ -211,6 +213,16 @@ bool SystemConfig::set(JsonObject obj)
   if (sim_active == 1 && itho_rf_standalone == 1)
   {
     sim_active = 0;
+  }
+  if (!obj["itho_rf_filter_poll"].isNull())
+  {
+    updated = true;
+    itho_rf_filter_poll = obj["itho_rf_filter_poll"];
+  }
+  if (!obj["itho_rf_filter_poll_idx"].isNull())
+  {
+    updated = true;
+    itho_rf_filter_poll_idx = obj["itho_rf_filter_poll_idx"];
   }
   if (!obj["itho_rf_co2_status_req"].isNull())
   {
@@ -572,6 +584,8 @@ void SystemConfig::get(JsonObject obj) const
     obj["sim_profile"] = sim_profile;
     obj["sim_seed"] = sim_seed;
     obj["sim_scenario"] = sim_scenario;
+    obj["itho_rf_filter_poll"] = itho_rf_filter_poll;
+    obj["itho_rf_filter_poll_idx"] = itho_rf_filter_poll_idx;
     obj["itho_rf_co2_status_req"] = itho_rf_co2_status_req;
     obj["itho_rf_co2_keepalive_demand"] = itho_rf_co2_keepalive_demand;
     obj["itho_rf_co2_keepalive_co2"] = itho_rf_co2_keepalive_co2;

@@ -111,6 +111,7 @@ private:
   static RFStatusCallback_t rf31DACallback;
   static RFStatusCallback_t rf31D9Callback;
   static RFStatusCallback_t rfKwhCallback; // RP 2401 from a kWh meter (device type 29)
+  static RFStatusCallback_t rf10D0Callback;
   ithoRFDevices ithoRF;
   bool remoteStatusChanged{false}; // set by handlers whose data should be published right away
   bool spiderReplyPending{false};
@@ -343,6 +344,7 @@ public:
   void sendRQ31D9(uint8_t remote_index);
   void sendOrconCO2DeviceInfo(uint8_t remote_index);
   void send31D9Orcon(uint8_t mode, const uint8_t to[3] = nullptr, bool reply = false);
+  void sendRQ10D0(uint8_t remote_index);
   void send10E0();
   bool send2E10(uint8_t remote_index, IthoCommand command);
   void send31D9(uint8_t speedstatus = 0, uint8_t info = 0);
@@ -359,6 +361,7 @@ public:
   void handleTimer(IthoPacket *packetPtr);
   void handle31D9(IthoPacket *packetPtr);
   void handle31DA(IthoPacket *packetPtr);
+  void handle10D0(IthoPacket *packetPtr);
   void handleRemotestatus(IthoPacket *packetPtr);
   void handleTemphum(IthoPacket *packetPtr);
   void handleCo2(IthoPacket *packetPtr);
@@ -376,5 +379,6 @@ public:
   static void setRF31DACallback(RFStatusCallback_t cb) { rf31DACallback = cb; }
   static void setRF31D9Callback(RFStatusCallback_t cb) { rf31D9Callback = cb; }
   static void setRFKwhCallback(RFStatusCallback_t cb) { rfKwhCallback = cb; }
+  static void setRF10D0Callback(RFStatusCallback_t cb) { rf10D0Callback = cb; }
 
 }; // IthoCC1101

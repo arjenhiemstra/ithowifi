@@ -673,6 +673,12 @@ const messageHandlers = {
       if (cachedRemotes) populateStatusPollRemoteDropdown();
       else getSettings('ithoremotes');
     }
+    var fpSel = $id('itho_rf_filter_poll_idx');
+    if (fpSel) {
+      if ("itho_rf_filter_poll_idx" in x) fpSel.dataset.desiredIdx = String(x.itho_rf_filter_poll_idx);
+      if (cachedRemotes) populateFilterPollRemoteDropdown();
+      else getSettings('ithoremotes');
+    }
   },
   spiderdiscovery: function (f) {
     var el = $id('spider_disc_status');
@@ -707,6 +713,7 @@ const messageHandlers = {
     updateSpiderTable(f.remotes);
     if ($id('itho_rf_co2_remote_idx')) populateRfco2RemoteDropdown();
     if ($id('itho_rf_status_poll_idx')) populateStatusPollRemoteDropdown();
+    if ($id('itho_rf_filter_poll_idx')) populateFilterPollRemoteDropdown();
     var tbl = $id('RemotesTable');
     if (!tbl) return;
     if (tbl.querySelector('tbody tr') && !remotesRefreshNeeded) {
@@ -1765,6 +1772,8 @@ document.addEventListener('DOMContentLoaded', function () {
           itho_rf_status_poll: checkedVal('option-itho_rf_status_poll'),
           itho_rf_status_poll_idx: $val('itho_rf_status_poll_idx'),
           itho_rf_kwh: checkedVal('option-itho_rf_kwh'),
+          itho_rf_filter_poll: $val('itho_rf_filter_poll'),
+          itho_rf_filter_poll_idx: $val('itho_rf_filter_poll_idx'),
           itho_rf_co2_join: checkedVal('option-itho_rf_co2_join'),
           itho_rf_co2_status_req: checkedVal('option-itho_rf_co2_status_req'),
           itho_rf_co2_keepalive_demand: checkedVal('option-itho_rf_co2_keepalive_demand'),
@@ -1812,6 +1821,8 @@ document.addEventListener('DOMContentLoaded', function () {
           itho_rf_status_poll: checkedVal('option-itho_rf_status_poll'),
           itho_rf_status_poll_idx: $val('itho_rf_status_poll_idx'),
           itho_rf_kwh: checkedVal('option-itho_rf_kwh'),
+          itho_rf_filter_poll: $val('itho_rf_filter_poll'),
+          itho_rf_filter_poll_idx: $val('itho_rf_filter_poll_idx'),
           itho_rf_co2_join: checkedVal('option-itho_rf_co2_join'),
           itho_rf_co2_status_req: checkedVal('option-itho_rf_co2_status_req'),
           itho_rf_co2_keepalive_demand: checkedVal('option-itho_rf_co2_keepalive_demand'),
@@ -2134,10 +2145,10 @@ document.addEventListener('DOMContentLoaded', function () {
         websock_send(`{"rfdebug":${items[1]}}`);
       }
     }
-    else if (btnId === 'rfstatusreq-send-31DA' || btnId === 'rfstatusreq-send-31D9') {
+    else if (btnId === 'rfstatusreq-send-31DA' || btnId === 'rfstatusreq-send-31D9' || btnId === 'rfstatusreq-send-10D0') {
       const rflog = $id('rflog_outer');
       if (rflog) rflog.classList.remove('hidden');
-      const opcode = btnId === 'rfstatusreq-send-31DA' ? '31DA' : '31D9';
+      const opcode = btnId.slice(-4);
       const idx = parseInt($id('rfstatusreq-remote').value);
       const destRaw = ($id('rfstatusreq-destid').value || '').trim();
       let msg = `{"rfstatusrequest":true, "opcode":"${opcode}", "remote":${idx}`;
@@ -2557,6 +2568,33 @@ function populateStatusPollRemoteDropdown() {
     var opt = document.createElement('option');
     opt.value = '0';
     opt.textContent = 'No bi-directional send remote configured';
+    sel.appendChild(opt);
+    return;
+  }
+  eligible.forEach(function (r) {
+    var opt = document.createElement('option');
+    opt.value = r.index;
+    opt.textContent = 'Slot ' + r.index + ' — ' + (r.name || 'unnamed') + ' (' + (r.remtypename || '') + ')';
+    sel.appendChild(opt);
+  });
+  if (desired !== '' && sel.querySelector('option[value="' + desired + '"]')) {
+    sel.value = desired;
+  }
+}
+
+// Any send remote: the request is addressed to each fan, so the remote does not need to be bound
+function populateFilterPollRemoteDropdown() {
+  var sel = $id('itho_rf_filter_poll_idx');
+  if (!sel) return;
+  var desired = sel.dataset.desiredIdx || sel.value;
+  var eligible = (cachedRemotes || []).filter(function (r) {
+    return r && r.remfuncname === 'send';
+  });
+  sel.innerHTML = '';
+  if (eligible.length === 0) {
+    var opt = document.createElement('option');
+    opt.value = '0';
+    opt.textContent = 'No send remote configured';
     sel.appendChild(opt);
     return;
   }

@@ -459,6 +459,7 @@ def build_openapi_spec():
             "rfco2": prop("integer", "CO2 ppm"),
             "rfdemand": prop("integer", "Ventilation demand 0-200"),
             "rfzone": prop("integer", "Zone for rfdemand"),
+            "rfstatusreq": prop("string", "RF status request to the tracked fans: 10D0 (filter status), uses rfremoteindex or the configured filter request remote"),
             "rfsetpoint": prop("number", "Spider heating setpoint in C (use with rfremoteindex)"),
             "dtype": prop("string", "Domoticz device type"),
         },

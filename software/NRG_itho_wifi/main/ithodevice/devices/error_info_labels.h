@@ -85,6 +85,11 @@ inline const struct ithoLabels itho31D9Labels[]{
     {"Frost cycle", "frost-cycle"},
     {"Filter dirty", "filter-dirty"}};
 
+inline const struct ithoLabels itho10D0Labels[]{
+    {"Filter remaining (days)", "filter-remaining_days"},
+    {"Filter lifetime (days)", "filter-lifetime_days"},
+    {"Filter remaining (%)", "filter-remaining_perc"}};
+
 inline const struct ithoLabels itho31DALabels[]{
     {"AirQuality (%)", "airquality_perc"},            // 0
     {"AirQbased on", "airq-based-on"},                // 1
