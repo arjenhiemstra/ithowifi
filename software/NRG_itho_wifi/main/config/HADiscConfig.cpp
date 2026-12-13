@@ -51,7 +51,7 @@ const char* HADiscConfig::getPresetsForType(uint16_t remoteType)
     case RFTCVE:
         return "Away,Low,Medium,High,Timer 10min,Timer 20min,Timer 30min";
     case RFTAUTO:
-        return "Low,Auto,High,AutoNight,Timer 10min,Timer 20min,Timer 30min";
+        return "Away,Low,Auto,High,AutoNight,Timer 10min,Timer 20min,Timer 30min";
     case RFTN:
         return "Away,Low,Medium,High,Timer 10min,Timer 20min,Timer 30min";
     case RFTAUTON:
@@ -86,7 +86,7 @@ const char* HADiscConfig::getWirePresetsForType(uint16_t remoteType)
     case RFTCVE:
         return "away,low,medium,high,timer1,timer2,timer3";
     case RFTAUTO:
-        return "low,auto,high,autonight,timer1,timer2,timer3";
+        return "away,low,auto,high,autonight,timer1,timer2,timer3";
     case RFTN:
         return "away,low,medium,high,timer1,timer2,timer3";
     case RFTAUTON:
