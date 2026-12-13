@@ -424,7 +424,7 @@
     },
     "/api/v2/settings": {
       "get": {
-        "summary": "Read Itho setting by index",
+        "summary": "Read an Itho setting by index (label, current, minimum, maximum; one I2C read). Without index: the settings API state (settings_api 0/1), the table length and the indexes activated for writing on the add-on with their labels for the connected unit, no I2C traffic.",
         "tags": [
           "REST API v2"
         ],
@@ -447,12 +447,13 @@
           {
             "name": "index",
             "in": "query",
-            "description": "Setting index",
+            "description": "Setting index in the table of the connected unit; omit to get the activated indexes with labels",
             "schema": {
               "type": "integer",
               "minimum": 0,
               "maximum": 255
-            }
+            },
+            "required": false
           }
         ]
       },

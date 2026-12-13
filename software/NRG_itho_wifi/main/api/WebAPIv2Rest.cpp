@@ -362,9 +362,24 @@ static void handleGetSettings(AsyncWebServerRequest *request)
   if (!checkRestAuth(request))
     return;
 
+  // Without an index: the settings API state and the indexes activated for writing, with
+  // their labels for the connected unit (no I2C traffic). Clients build their controls from this.
   if (!request->hasParam("index"))
   {
-    sendFail(request, "missing required parameter: index");
+    JsonDocument data;
+    data["settings_api"] = systemConfig.api_settings;
+    data["length"] = currentIthoSettingsLength();
+    JsonArray activated = data["activated"].to<JsonArray>();
+    for (JsonVariant el : systemConfig.api_settings_activated.as<JsonArray>())
+    {
+      const unsigned long idx = el.as<unsigned long>();
+      if (idx >= currentIthoSettingsLength())
+        continue;
+      JsonObject o = activated.add<JsonObject>();
+      o["index"] = idx;
+      o["label"] = getSettingLabel(idx);
+    }
+    sendSuccess(request, data);
     return;
   }
 
