@@ -28,6 +28,9 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
     return;
   if (payload == NULL)
     return;
+  // the empty retained payload that clears the cmd topic after a command comes back here
+  if (length == 0)
+    return;
 
   if (length > 1023)
     length = 1023;
