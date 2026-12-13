@@ -35,6 +35,7 @@ enum SimFieldRole : uint8_t
     SIM_ROLE_CO2,             // shared CO2, raw = ppm
     SIM_ROLE_ERROR,           // 0, or fault code when the fault scenario is active
     SIM_ROLE_DRIFT,           // baseline + sinusoid(amplitude, period) + noise
+    SIM_ROLE_TIMER_REMAINING_S, // seconds left of a running 22F3 timer, 0 without
 };
 
 struct SimField
@@ -101,6 +102,7 @@ inline const SimField simFieldsHRU350[] = {
     {25, 0x10, 0, 0, 0, SIM_ROLE_CO2},               // Highest received CO2 value (Ppm)
     {26, 0x00, 0, 0, 0, SIM_ROLE_HUMIDITY},          // Highest received RH value (%RH)
     {27, 0x00, 92, 0, 0, SIM_ROLE_STATIC},           // Air Quality (%)
+    {28, 0x10, 0, 0, 0, SIM_ROLE_TIMER_REMAINING_S}, // Remaining override timer (Sec)
 };
 
 // --- DemandFlow (0x0B) fw 12: 49 fields

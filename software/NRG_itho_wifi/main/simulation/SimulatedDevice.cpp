@@ -264,6 +264,13 @@ void SimulatedDevice::handleManualControl(const uint8_t *buf, size_t len)
     }
 }
 
+uint32_t SimulatedDevice::timerRemainingMs(uint32_t now_ms) const
+{
+    if (timerEndMs_ == 0 || static_cast<int32_t>(timerEndMs_ - now_ms) <= 0)
+        return 0;
+    return timerEndMs_ - now_ms;
+}
+
 int32_t SimulatedDevice::fieldValue(const SimField *f, uint8_t index, uint8_t datatype) const
 {
     if (f == nullptr)
@@ -291,6 +298,8 @@ int32_t SimulatedDevice::fieldValue(const SimField *f, uint8_t index, uint8_t da
         return static_cast<int32_t>(lroundf(co2_));
     case SIM_ROLE_ERROR:
         return scenario_ == SIM_SCENARIO_FAULT ? 1 : 0;
+    case SIM_ROLE_TIMER_REMAINING_S:
+        return timerRemainingMs(lastEvolve_) / 1000;
     case SIM_ROLE_DRIFT:
     {
         float v = f->baseline;
@@ -455,8 +464,9 @@ void SimulatedDevice::render31DA()
 
     p[18] = 0xEF;                                              // boiler demand: not available
     p[19] = static_cast<uint8_t>(lroundf(actualPct_ * 2.0f));  // actual power (%), scale 2
-    p[20] = 0x00;                                              // airfilter counter
-    p[21] = 90;
+    const uint32_t remainingMin = (timerRemainingMs(lastEvolve_) + 59999UL) / 60000UL; // RemainingTime (min)
+    p[20] = (remainingMin >> 8) & 0xFF;
+    p[21] = remainingMin & 0xFF;
     p[22] = 0xEF; // frost protection: not available
     p[23] = 0xEF; // cooling demand: not available
     p[24] = 0x7F; // boiler temp: not available

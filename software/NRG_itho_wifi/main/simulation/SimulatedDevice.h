@@ -69,6 +69,7 @@ private:
     float noise(uint32_t slot, uint32_t salt) const; // deterministic, in [-1, 1]
     int32_t fieldValue(const SimField *f, uint8_t index, uint8_t datatype) const;
     const SimField *findField(uint8_t index) const;
+    uint32_t timerRemainingMs(uint32_t now_ms) const; // 0 without a running timer
 
     // response builders (full receive-buffer image incl. 0x80 prefix and checksum)
     uint8_t *beginResponse(uint8_t opHi, uint8_t opLo, uint8_t payloadLen);
