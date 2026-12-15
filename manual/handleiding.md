@@ -175,7 +175,7 @@ Voor CVE's en de HRU ECO 200 zijn er 2 manieren om de snelheid te regelen: remot
 
 Wat per apparaat precies mogelijk is, staat in het hoofdstuk [Apparaat-specifieke informatie](#apparaat-specifieke-informatie).
 
-De startpagina markeert de actieve stand op de knoppen van de virtual remote en toont, zolang een timer loopt, de resterende tijd. Staat PWM2I2C aan en *Force medium/auto mode* uit, dan verschijnt een waarschuwing zodra de ventilator in een andere stand dan medium of auto staat: de schuif en de knoppen hebben dan geen effect (zie *Veelvoorkomende problemen* hieronder).
+De startpagina markeert de actieve stand op de knoppen van de virtual remote en toont, zolang een timer loopt, de resterende tijd. Staat PWM2I2C aan en *Force medium/auto mode* uit, dan verschijnt een waarschuwing zodra de ventilator in een andere stand dan medium of auto staat: de schuif en de knoppen hebben dan geen effect (zie *Veelvoorkomende problemen* hieronder). De knoppen van een remote staan in een kader; de titel van het kader noemt de remote waarmee ze versturen (bijvoorbeeld *virtual remote 0* met de naam ervan).
 
 Meer details over de verschillende mogelijkheden en de eventuele beperkingen zijn op de wiki te vinden:
 
@@ -223,7 +223,7 @@ De aanbevolen koppeling is de [ithowifi-ha-integration](https://github.com/arjen
 
 Installeren op Home Assistant 2026.11 of nieuwer: ga naar **Instellingen** > **Marketplace**, kies **Add from link**, vul `arjenhiemstra/ithowifi-ha-integration` in en klik op **Add** en daarna op **Install**. Op oudere versies van Home Assistant installeer je de integratie via HACS als custom repository. Daarna vindt Home Assistant de add-on vanzelf: hij verschijnt onder **Instellingen** > **Apparaten en diensten** bij de ontdekte apparaten. Wordt hij niet gevonden, voeg hem dan toe met zijn IP-adres.
 
-Alternatieven voor Home Assistant: de community plugin [haithowifi](https://github.com/jasperslits/haithowifi) op basis van de MQTT API, en MQTT Auto Discovery vanuit de add-on zelf. Beide hebben een MQTT broker nodig (zie *MQTT* hieronder).
+Alternatieven voor Home Assistant: de community plugin [haithowifi](https://github.com/jasperslits/haithowifi) op basis van de MQTT API, en MQTT Auto Discovery vanuit de add-on zelf. Beide hebben een MQTT broker nodig (zie *MQTT* hieronder). MQTT Auto Discovery is verouderd (op de **MQTT** pagina gemarkeerd als *Deprecated*): er komen alleen nog bugfixes en in firmware 4.x verdwijnt het. De MQTT API zelf blijft bestaan.
 
 ### Homey
 
@@ -234,6 +234,8 @@ Voor Homey is er de [Itho Daalderop app](https://homey.app/nl-nl/app/nl.monkeyso
 Voor Domoticz is er de [ithowifi-domoticz-integration](https://github.com/arjenhiemstra/ithowifi-domoticz-integration), een Python plugin van NRG.Watch zelf die via de REST API werkt, dus zonder MQTT broker. De plugin maakt dezelfde set apparaten als de Home Assistant integratie, in de vorm die Domoticz kent: een selector voor de ventilatiestand en een dimmer voor de snelheid, sensoren voor alle statuswaarden van de unit, een selector per afstandsbediening met de standen van dat type, de waarden die een RF afstandsbediening meldt, en voor warmtepomp, AutoTemp en DemandFlow de modus, storingen, kamers en zones als eigen apparaten. Geactiveerde Itho instellingen worden setpoints.
 
 Installeren: kloon de repository in de plugins map van Domoticz (`git clone https://github.com/arjenhiemstra/ithowifi-domoticz-integration ithowifi`), herstart Domoticz en kies bij **Setup** > **Hardware** het type **IthoWiFi (NRG.Watch add-on for Itho)** met het IP-adres van de add-on. Firmware 3.0.0 of nieuwer; kamers, zones, storingen en instellingen vragen 3.4.0. Zet het logniveau van de hardware op alles om de meldingen van de plugin in het Domoticz log te zien.
+
+De oudere instelling *Domoticz MQTT* op de **MQTT** pagina (in/out topics, device en sensor IDX) is verouderd: er komen alleen nog bugfixes en in firmware 4.x verdwijnt hij. Gebruik de plugin.
 
 ### Andere platforms
 
@@ -269,6 +271,7 @@ Er zijn twee varianten:
   - `GET /api/v2/wpu/faults`: actieve en gemelde storingen van de WPU met teksten (ook op MQTT `<base>/wpufaults`; de Home Assistant integratie toont ze als "Fault" en "Current fault")
   - `GET /api/v2/wpu/fault_settings` en `POST /api/v2/wpu/fault_settings/refresh`: storingsinstellingen van de WPU (alleen lezen), zie [WPU (warmtepomp)](#wpu-warmtepomp)
   - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (kamernamen) en `POST /api/v2/autotemp/rooms/refresh`: kamerconfiguratie van de Autotemp, zie [AutoTemp](#autotemp)
+  - `GET /api/v2/demandflow/zones` en `PUT /api/v2/demandflow/zones` (zonenamen): de twaalf zones van een DemandFlow / QualityFlow met hun waarden, zie [DemandFlow / QualityFlow](#demandflow-qualityflow)
   - `GET /api/v2/kwhmeters`: de RF kWh-meters met hun tellers, zie *RF kWh-meters* in het hoofdstuk [RF-Module](#rf-module)
 - **Legacy API (v1)**: eenvoudige uitlees-API in query-stijl via `/api.html`, bijvoorbeeld:
   - `http://<add-on>/api.html?get=ithostatus`
@@ -356,6 +359,8 @@ De **CVE-Silent** meldt aanvullend onder meer de hoogst gemeten CO2 (ppm) en RH 
 
 **Wat de add-on uitleest (o.a.):** gevraagde ventilatiestand (%), balans (%), toevoer- en afvoerventilator (zowel gevraagd als actueel toerental), toevoer-, afvoer-, ruimte- en buitentemperatuur (°C), klep- en bypassstand, vorst- en boilertimers, filterteller, globale foutcode, actuele modus, hoogst gemeten CO2 (ppm) en RH (%), luchtkwaliteit (%) en de resterende override-timer. De HRU ECO BAL rapporteert een vergelijkbare set rond toevoer/afvoer, temperaturen, bypass en filtergebruik.
 
+**Systeemoverzicht (startpagina):** herkent de add-on de unit als *HRU 350*, *HRU ECO-fan*, *HRU 250-300* of *CVE-SilentExtPlus* (de HRU ECO 200), dan toont de startpagina van de web interface boven de ventilatorknoppen een tekening van de unit: de warmtewisselaar, de vier luchtstromen met hun temperatuur (buitenlucht in, toevoer naar de woning, afvoer uit de woning, afblaas naar buiten), de toevoer- en afvoerventilator met toerental of debiet, de bypass (open of dicht) en de vorstklep. Is het temperatuurverschil tussen de buitenlucht en de afgezogen lucht minstens 3 °C en is de bypass dicht, dan staat in de warmtewisselaar een berekend terugwinpercentage. Naast de titel staan de gevraagde snelheid en, als ze actief zijn, de timer, bypass open, vorstbeveiliging en een storing. Onder de tekening staan tegels met de waarden die de unit meldt: kamertemperatuur, hoogste CO2, hoogste luchtvochtigheid, luchtkwaliteit, balans en filterteller.
+
 > **DuoZone:** HRU-units met twee zones (DuoZone) worden herkend; de zonegegevens verschijnen op de RF Status-pagina van de web interface (en via `GET /api/v2/rfstatus`).
 
 ### HRU ECO 250 / HRU ECO 300 / HRU ECO 300 DUO Zone
@@ -365,6 +370,8 @@ De **CVE-Silent** meldt aanvullend onder meer de hoogst gemeten CO2 (ppm) en RH 
 **Speciale hardware:** een adapterbordje en een PCI-e splitterkabel zijn nodig. De fysieke installatie hiervan staat in het hoofdstuk [Extra informatie voor de HRU ECO 250 en HRU ECO 300](#extra-informatie-voor-de-hru-eco-250-en-hru-eco-300). Bij sommige revisies van de HRU ECO 300 kan de unit te weinig stroom leveren; sluit in dat geval een USB-voeding aan op de add-on.
 
 **Wat de add-on uitleest (o.a.):** buiten- en gemengde-luchttemperatuur (°C), toevoer- en afvoerdebiet (m³/h), inlaat-, afvoer- en uitgeblazen-luchttemperatuur (°C), relatieve en absolute ventilatorsnelheid (%), de massflow in- en uitgaand (kg/h), bypassstand (%), gewenste inlaattemperatuur, uitgebreide vorstgegevens, motortoerental (rpm), de hoogst gemeten RH/CO2 en het stroomverbruik van de ventilator (mA).
+
+De startpagina toont ook voor deze modellen het systeemoverzicht met de warmtewisselaar en de luchtstromen, zie *Systeemoverzicht* bij [HRU warmteterugwinning via I2C](#hru-warmteterugwinning-via-i2c-hru-eco-350-hru-eco-bal-hru-3).
 
 ### Apparaten zonder I2C: RF-standalone (bijv. HRU 400)
 
@@ -384,6 +391,10 @@ QualityFlow en DemandFlow zijn hetzelfde product: QualityFlow is de combinatie m
 
 **Wat de add-on uitleest (o.a.):** bedrijfsstatus en -modus, relatieve vochtigheid per badkamer (%), afvoerventilator (%), CO2 in het plenum (ppm) plus de berekende CO2 per ruimte (keuken, toilet, woonkamer, slaapkamers, enzovoort), de berekende klep-/flapstanden en het berekende luchtdebiet per ruimte (m³/h), en de foutcode.
 
+**Systeemoverzicht (startpagina):** met een DemandFlow of QualityFlow toont de startpagina van de web interface boven de ventilatorknoppen een tekening van het systeem: bovenaan de ventilatorunit met het percentage van de afvoerventilator (en van de toevoerventilator als de unit dat meldt), daaronder het plenum met zijn CO2-waarde, en links en rechts daarvan de twaalf zones, elk met een klep en een kaartje. Op het kaartje staan de berekende CO2 (groen onder 800 ppm, oranje onder 1200 ppm, daarboven rood), het luchtdebiet (m³/h) en, waar gemeten, de luchtvochtigheid; in de klep staan het zonenummer en de klepstand. Een zone zonder waarden is grijs. Boven de tekening staan de status en de instelling van de unit, en een storing in rood.
+
+Onder de tekening kun je bij **Room names** elke zone een eigen naam geven (maximaal 23 tekens); zonder eigen naam staat de zonenaam van de unit op het kaartje. De namen worden op de add-on bewaard; er wordt niets naar de unit geschreven. De zones met hun waarden en namen zijn beschikbaar via `GET /api/v2/demandflow/zones`; met `PUT /api/v2/demandflow/zones` stel je de namen in.
+
 ### AutoTemp
 
 **Modellen:** AutoTemp en AutoTemp Basic.
@@ -392,10 +403,11 @@ QualityFlow en DemandFlow zijn hetzelfde product: QualityFlow is de combinatie m
 
 **Wat de add-on uitleest (o.a.):** modus, conditie en foutcode, en per ruimte (tot 12 kamers) de gemeten temperatuur, het setpoint en het afgegeven vermogen (% en kW), plus de klepstanden per verdeler/zone.
 
-**Systeemoverzicht (startpagina):** met een AutoTemp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met de 12 kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen.
+**Systeemoverzicht (startpagina):** met een AutoTemp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met zijn kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen. De master staat onderaan, bij de warmtebron, met de sub-verdelers erboven. Een verdeler heeft 12 klepposities; de posities na de laatste klep die in gebruik is, worden weggelaten.
 
 - een klep is grijs als hij niet aanwezig is, gestreept met een **X** als hij aanwezig is maar niet aan een thermostaat gekoppeld (de AutoTemp regelt deze klep zelf, bijvoorbeeld een badkamer), of gekleurd met de letter van de kamer; het getal in de klep is de actuele klepwaarde;
 - afwijkingen worden in de tekening gemarkeerd en erboven vermeld: een klep in twee kamers, een kamer met een klep die niet aanwezig is, of een kamer zonder kleppen tussen kamers die ze wel hebben;
+- meldt de AutoTemp een klepstoring op een verdeler, dan staat die in rood achter de naam van die verdeler;
 - de stip op een kamerkaartje laat zien hoe lang geleden de thermostaat is gehoord.
 
 Onder de tekening kun je bij **Room names** elke kamer een eigen naam geven (bijvoorbeeld "Woonkamer" voor thermostaat A). De namen worden op de add-on bewaard, op de kamerkaartjes getoond, per kamer door de API teruggegeven en door de Home Assistant integratie gebruikt voor de kamer-apparaten; er wordt niets naar de AutoTemp geschreven.

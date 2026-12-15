@@ -175,7 +175,7 @@ For CVE's and the HRU ECO 200 there are 2 ways to control the speed: remote comm
 
 What is exactly possible per device is described in the [Device-specific information](#device-specific-information) chapter.
 
-The landing page marks the active mode on the virtual remote buttons and, while a timer runs, shows the remaining time. With PWM2I2C on and *Force medium/auto mode* off, a warning appears as soon as the fan is in a mode other than medium or auto: the slider and buttons have no effect then (see *Common issues* below).
+The landing page marks the active mode on the virtual remote buttons and, while a timer runs, shows the remaining time. With PWM2I2C on and *Force medium/auto mode* off, a warning appears as soon as the fan is in a mode other than medium or auto: the slider and buttons have no effect then (see *Common issues* below). The buttons of a remote sit in a frame; the title of the frame names the remote they send through (for example *virtual remote 0* with its name).
 
 More details about the various options and any limitations can be found on the wiki:
 
@@ -223,7 +223,7 @@ The recommended integration is the [ithowifi-ha-integration](https://github.com/
 
 Installing on Home Assistant 2026.11 or newer: go to **Settings** > **Marketplace**, choose **Add from link**, enter `arjenhiemstra/ithowifi-ha-integration` and click **Add**, then **Install**. On older Home Assistant versions, install the integration through HACS as a custom repository. After that Home Assistant finds the add-on by itself: it appears under **Settings** > **Devices & services** as a discovered device. If it is not found, add it with its IP address.
 
-Alternatives for Home Assistant: the community plugin [haithowifi](https://github.com/jasperslits/haithowifi) based on the MQTT API, and MQTT Auto Discovery from the add-on itself. Both need an MQTT broker (see *MQTT* below).
+Alternatives for Home Assistant: the community plugin [haithowifi](https://github.com/jasperslits/haithowifi) based on the MQTT API, and MQTT Auto Discovery from the add-on itself. Both need an MQTT broker (see *MQTT* below). MQTT Auto Discovery is deprecated (marked *Deprecated* on the **MQTT** page): it gets bug fixes only and will be removed in firmware 4.x. The MQTT API itself stays.
 
 ### Homey
 
@@ -234,6 +234,8 @@ For Homey there is the [Itho Daalderop app](https://homey.app/en-nl/app/nl.monke
 For Domoticz there is the [ithowifi-domoticz-integration](https://github.com/arjenhiemstra/ithowifi-domoticz-integration), a Python plugin by NRG.Watch that uses the REST API, so no MQTT broker is needed. The plugin creates the same set of devices as the Home Assistant integration, in the form Domoticz knows: a selector for the ventilation mode and a dimmer for the speed, sensors for every status value of the unit, a selector per remote with the modes of that remote type, the values an RF remote reports, and for a heat pump, AutoTemp or DemandFlow the mode, faults, rooms and zones as their own devices. Activated Itho settings become setpoints.
 
 Installing: clone the repository into the Domoticz plugins folder (`git clone https://github.com/arjenhiemstra/ithowifi-domoticz-integration ithowifi`), restart Domoticz and pick the type **IthoWiFi (NRG.Watch add-on for Itho)** under **Setup** > **Hardware** with the IP address of the add-on. Firmware 3.0.0 or newer; rooms, zones, faults and settings need 3.4.0. Set the log level of the hardware to all to see the plugin's messages in the Domoticz log.
+
+The older *Domoticz MQTT* setting on the **MQTT** page (in/out topics, device and sensor IDX) is deprecated: it gets bug fixes only and will be removed in firmware 4.x. Use the plugin instead.
 
 ### Other platforms
 
@@ -269,6 +271,7 @@ There are two variants:
   - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults`; the Home Assistant integration shows them as "Fault" and "Current fault")
   - `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
   - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (room names) and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration, see [AutoTemp](#autotemp)
+  - `GET /api/v2/demandflow/zones` and `PUT /api/v2/demandflow/zones` (zone names): the twelve zones of a DemandFlow / QualityFlow with their values, see [DemandFlow / QualityFlow](#demandflow-qualityflow)
   - `GET /api/v2/kwhmeters`: the RF kWh meters with their counters, see *RF kWh meters* in the [RF Module](#rf-module) chapter
 - **Legacy API (v1)**: a simple read-only API in query style via `/api.html`, for example:
   - `http://<add-on>/api.html?get=ithostatus`
@@ -356,6 +359,8 @@ The **CVE-Silent** additionally reports, among other things, the highest measure
 
 **What the add-on reads out (among others):** requested ventilation level (%), balance (%), supply and exhaust fan (both requested and actual speed), supply, exhaust, room and outside temperature (°C), valve and bypass position, frost and boiler timers, filter counter, global fault code, current mode, highest measured CO2 (ppm) and RH (%), air quality (%) and the remaining override timer. The HRU ECO BAL reports a comparable set around supply/exhaust, temperatures, bypass and filter usage.
 
+**System overview (landing page):** when the add-on recognizes the unit as *HRU 350*, *HRU ECO-fan*, *HRU 250-300* or *CVE-SilentExtPlus* (the HRU ECO 200), the landing page of the web interface shows a drawing of the unit above the fan controls: the heat exchanger, the four air flows with their temperatures (outdoor air in, supply to the house, extract from the house, exhaust air out), the supply and exhaust fan with speed or airflow, the bypass (open or closed) and the frost valve. When the temperature difference between the outdoor air and the extracted air is at least 3 °C and the bypass is closed, the heat exchanger shows a calculated heat recovery percentage. Next to the title are the requested speed and, while active, the timer, bypass open, frost protection and a fault. Below the drawing are tiles with the values the unit reports: room temperature, highest CO2, highest humidity, air quality, balance and filter counter.
+
 > **DuoZone:** HRU units with two zones (DuoZone) are recognized; the zone data appears on the RF Status page of the web interface (and via `GET /api/v2/rfstatus`).
 
 ### HRU ECO 250 / HRU ECO 300 / HRU ECO 300 DUO Zone
@@ -365,6 +370,8 @@ The **CVE-Silent** additionally reports, among other things, the highest measure
 **Special hardware:** an adapter board and a PCI-e splitter cable are required. The physical installation is described in the [Additional information for the HRU ECO 250 and HRU ECO 300](#additional-information-for-the-hru-eco-250-and-hru-eco-300) chapter. On some revisions of the HRU ECO 300 the unit may supply too little power; in that case, connect a USB power supply to the add-on.
 
 **What the add-on reads out (among others):** outside and mixed-air temperature (°C), supply and exhaust airflow (m³/h), inlet, exhaust and blown-out air temperature (°C), relative and absolute fan speed (%), the inbound and outbound mass flow (kg/h), bypass position (%), desired inlet temperature, extensive frost data, motor speed (rpm), the highest measured RH/CO2 and the fan's current consumption (mA).
+
+The landing page shows the system overview with the heat exchanger and the air flows for these models too, see *System overview* under [HRU heat recovery via I2C](#hru-heat-recovery-via-i2c-hru-eco-350-hru-eco-bal-hru-3).
 
 ### Devices without I2C: RF standalone (e.g. HRU 400)
 
@@ -384,6 +391,10 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 
 **What the add-on reads out (among others):** operating status and mode, relative humidity per bathroom (%), exhaust fan (%), CO2 in the plenum (ppm) plus the calculated CO2 per room (kitchen, toilet, living room, bedrooms, etc.), the calculated valve/flap positions and the calculated airflow per room (m³/h), and the error code.
 
+**System overview (landing page):** with a DemandFlow or QualityFlow the landing page of the web interface shows a drawing of the system above the fan controls: the fan unit on top with the percentage of the exhaust fan (and of the supply fan when the unit reports it), below it the plenum with its CO2 value, and on its left and right the twelve zones, each with a valve and a card. The card shows the calculated CO2 (green below 800 ppm, orange below 1200 ppm, red above that), the airflow (m³/h) and, where measured, the humidity; the valve shows the zone number and the valve position. A zone without values is grey. Above the drawing are the status and the setting of the unit, and a fault in red.
+
+Under the drawing, **Room names** lets you give every zone a name of your own (up to 23 characters); without one the card shows the zone name of the unit. The names are stored on the add-on; nothing is written to the unit. The zones with their values and names are available via `GET /api/v2/demandflow/zones`; `PUT /api/v2/demandflow/zones` sets the names.
+
 ### AutoTemp
 
 **Models:** AutoTemp and AutoTemp Basic.
@@ -392,10 +403,11 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 
 **What the add-on reads out (among others):** mode, condition and error code, and per room (up to 12 rooms) the measured temperature, the setpoint and the delivered power (% and kW), plus the valve positions per manifold/zone.
 
-**System overview (landing page):** when an AutoTemp is connected, the landing page of the web interface shows a drawing of the installation instead of the fan controls: the heat source with flow and return, one manifold per distributor (master, sub 1, sub 2) with its 12 valves, and a card per room (thermostat A to L) with the live temperature, setpoint and power.
+**System overview (landing page):** when an AutoTemp is connected, the landing page of the web interface shows a drawing of the installation instead of the fan controls: the heat source with flow and return, one manifold per distributor (master, sub 1, sub 2) with its valves, and a card per room (thermostat A to L) with the live temperature, setpoint and power. The master is at the bottom, next to the heat source, with the sub distributors above it. A distributor has 12 valve positions; the positions after the last valve in use are left out.
 
 - a valve is grey when not fitted, dashed with an **X** when fitted but not linked to a thermostat (the AutoTemp controls this valve itself, for example a bathroom), or coloured with the letter of its room; the number in the valve is the live valve value;
 - warnings are marked in the drawing and listed above it: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them;
+- when the AutoTemp reports a valve failure on a distributor, it is shown in red behind the name of that distributor;
 - the dot on a room card shows how long ago its thermostat was heard.
 
 Under the drawing, **Room names** lets you give every room a name of your own (for example "Living room" for thermostat A). The names are stored on the add-on, shown on the room cards, returned per room by the API and used by the Home Assistant integration for the room devices; nothing is written to the AutoTemp.
