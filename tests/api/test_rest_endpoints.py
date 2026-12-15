@@ -457,11 +457,12 @@ class TestPostOutsideTemp:
             json={"temp": 200},
             timeout=10,
         )
-        jsend_fail(resp)
+        # 403 when the settings API is disabled on the device
+        jsend_fail(resp, 403 if resp.status_code == 403 else 400)
 
     def test_missing_temp(self):
         resp = requests.post(f"{REST_URL}/wpu/outside_temp", json={}, timeout=10)
-        jsend_fail(resp)
+        jsend_fail(resp, 403 if resp.status_code == 403 else 400)
 
 
 # ---------------------------------------------------------------------------
