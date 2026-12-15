@@ -6,3 +6,6 @@
 - **Filter status over RF (#440 by Joolee).** Orcon units report their filter status on request; the add-on can ask for it on an interval: RF settings, "Filter request send remote" and "Filter request interval (hours)", off by default. The unit has to be monitored on the RF status page; use a send remote that is joined to it or has the copied id of a joined remote. Itho units do not answer this request. Days remaining, filter lifetime and remaining percentage are published on MQTT `rfstatus/<name>/10D0`, in the RF status of the Web API and as a "Filter remaining" tile on the heat recovery overview. On demand over MQTT with `{"rfstatusreq":"10D0"}`.
 - **Search field on the Itho settings page.** Once the settings are loaded, a search field above the table filters them by text or by index number. Thanks to WouterJN (#443).
 
+### Changes
+
+- **Smaller firmware.** About 70 KB less flash use: the TLS code is built as client only, error names and assert texts are left out, and the settings tables are stored more compactly. A failed assert still restarts the add-on and writes a coredump, without the file and line text.
