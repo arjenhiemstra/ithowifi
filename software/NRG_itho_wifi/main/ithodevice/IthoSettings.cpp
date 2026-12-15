@@ -526,17 +526,18 @@ int32_t *sendQuery2410(uint8_t index, bool updateweb)
 
       if (ithoSettingsArray[index].type == ithoSettings::is_int)
       {
+        // values are 4 bytes at most; no 64 bit formats (nano printf)
         if (ithoSettingsArray[index].is_signed)
         {
-          snprintf(tempbuffer0, sizeof(tempbuffer0), "%lld", val0);
-          snprintf(tempbuffer1, sizeof(tempbuffer1), "%lld", val1);
-          snprintf(tempbuffer2, sizeof(tempbuffer2), "%lld", val2);
+          snprintf(tempbuffer0, sizeof(tempbuffer0), "%ld", static_cast<long>(val0));
+          snprintf(tempbuffer1, sizeof(tempbuffer1), "%ld", static_cast<long>(val1));
+          snprintf(tempbuffer2, sizeof(tempbuffer2), "%ld", static_cast<long>(val2));
         }
         else
         {
-          snprintf(tempbuffer0, sizeof(tempbuffer0), "%llu", val0);
-          snprintf(tempbuffer1, sizeof(tempbuffer1), "%llu", val1);
-          snprintf(tempbuffer2, sizeof(tempbuffer2), "%llu", val2);
+          snprintf(tempbuffer0, sizeof(tempbuffer0), "%lu", static_cast<unsigned long>(val0));
+          snprintf(tempbuffer1, sizeof(tempbuffer1), "%lu", static_cast<unsigned long>(val1));
+          snprintf(tempbuffer2, sizeof(tempbuffer2), "%lu", static_cast<unsigned long>(val2));
         }
       }
       else

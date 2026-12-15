@@ -66,7 +66,7 @@ static void serviceCommand(const char *what, uint16_t msgClass, uint8_t type, co
   if (r.payload && r.ok && (r.msgClass & 0x3FFF) == (msgClass & 0x3FFF) && r.len)
   {
     if (msgClass == 0x10E1)
-      decoded = std::to_string(i2csvc::serialNumber(r.payload, r.len));
+      decoded = i2csvc::decimal(i2csvc::serialNumber(r.payload, r.len));
     else if (msgClass == 0x10E2)
       decoded = "\"" + i2csvc::asciiText(r.payload, r.len) + "\"";
     else if (msgClass == 0x4220)

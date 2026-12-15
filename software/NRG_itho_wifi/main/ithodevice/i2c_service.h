@@ -129,6 +129,20 @@ namespace i2csvc
     return v;
   }
 
+  // decimal text of a 64 bit number; printf and std::to_string cannot do 64 bit here (nano printf)
+  inline std::string decimal(uint64_t v)
+  {
+    char buf[21];
+    char *p = buf + sizeof(buf) - 1;
+    *p = '\0';
+    do
+    {
+      *--p = static_cast<char>('0' + v % 10);
+      v /= 10;
+    } while (v != 0);
+    return p;
+  }
+
   // 10E2 article number: ASCII, NUL bytes left out
   inline std::string asciiText(const uint8_t *p, size_t len)
   {

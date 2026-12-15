@@ -979,8 +979,8 @@ bool loadRFTrackedSources()
     const char *idStr = entry["id"] | "";
     if (strlen(idStr) < 8)
       continue;
-    uint8_t b0, b1, b2;
-    if (sscanf(idStr, "%02hhX:%02hhX:%02hhX", &b0, &b1, &b2) == 3)
+    unsigned int b0, b1, b2; // no %hhX (nano scanf)
+    if (sscanf(idStr, "%02X:%02X:%02X", &b0, &b1, &b2) == 3)
     {
       rfStatusSource *src = findOrAllocRFStatusSource(b0, b1, b2);
       if (src)

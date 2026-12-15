@@ -221,3 +221,6 @@ CONFIG_UART_ISR_IN_IRAM=y
 CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
 # esp_err_to_name() returns the number instead of the name
 CONFIG_ESP_ERR_TO_NAME_LOOKUP=n
+# printf/scanf from ROM: no 64 bit integer formats (%lld, %llu) and no C99
+# length modifiers (%zu, %hhX, %jd, %td); floats work
+CONFIG_NEWLIB_NANO_FORMAT=y

@@ -8,4 +8,4 @@
 
 ### Changes
 
-- **Smaller firmware.** About 70 KB less flash use: the TLS code is built as client only, error names and assert texts are left out, and the settings tables are stored more compactly. A failed assert still restarts the add-on and writes a coredump, without the file and line text.
+- **Smaller firmware.** About 135 KB less flash use: the TLS code is built as client only, error names and assert texts are left out, text formatting uses the routines in the ESP32 ROM, and the settings tables are stored more compactly. A failed assert still restarts the add-on and writes a coredump, without the file and line text.

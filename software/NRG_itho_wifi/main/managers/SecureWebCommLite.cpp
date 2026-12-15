@@ -119,7 +119,7 @@ bool SecureWebCommLite::decrypt_aes_ctr(const uint8_t *ciphertext,
     }
 
     *plaintext_len = ciphertext_len;
-    D_LOG("SWL: Decrypted %zu bytes", ciphertext_len);
+    D_LOG("SWL: Decrypted %u bytes", static_cast<unsigned>(ciphertext_len));
     return true;
 }
 

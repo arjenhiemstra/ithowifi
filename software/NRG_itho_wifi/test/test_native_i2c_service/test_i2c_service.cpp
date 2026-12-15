@@ -282,6 +282,14 @@ void test_report_type_and_block_flag_names()
   TEST_ASSERT_NULL(i2csvc::wpuBlockFlagName(8));
 }
 
+void test_decimal_64_bit()
+{
+  TEST_ASSERT_EQUAL_STRING("0", i2csvc::decimal(0).c_str());
+  TEST_ASSERT_EQUAL_STRING("66051", i2csvc::decimal(0x010203ULL).c_str());
+  TEST_ASSERT_EQUAL_STRING("4294967296", i2csvc::decimal(1ULL << 32).c_str());
+  TEST_ASSERT_EQUAL_STRING("18446744073709551615", i2csvc::decimal(UINT64_MAX).c_str());
+}
+
 int main(int argc, char **argv)
 {
   UNITY_BEGIN();
@@ -305,5 +313,6 @@ int main(int argc, char **argv)
   RUN_TEST(test_decode_fault_settings_rejects_bad_replies);
   RUN_TEST(test_fault_settings_count_per_list_version);
   RUN_TEST(test_report_type_and_block_flag_names);
+  RUN_TEST(test_decimal_64_bit);
   return UNITY_END();
 }
