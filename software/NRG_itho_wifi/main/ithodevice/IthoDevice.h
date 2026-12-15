@@ -23,6 +23,7 @@
 #include "enum.h"
 #include "tasks/task_syscontrol.h"
 #include "IthoStatusField.h"
+#include "settings_map.h"
 
 struct ithoLabels;
 
@@ -31,7 +32,7 @@ struct ithoDeviceType
   uint8_t DG; // device group?
   uint8_t ID;
   const char *name;
-  const uint16_t *const *settingsMapping;
+  const uint8_t *const *settingsMapping; // see settings_map.h
   uint16_t versionsMapLen;
   const char *const *settingsDescriptions;
   const uint8_t *const *statusLabelMapping;

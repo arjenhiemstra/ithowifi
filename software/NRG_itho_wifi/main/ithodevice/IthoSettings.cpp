@@ -36,16 +36,10 @@ int getSettingsLength(const uint8_t deviceGroup, const uint8_t deviceID, const u
         return -4; // Settings not available for this version
       }
 
-      for (int i = 0; i < 999; i++)
-      {
-        if (static_cast<int>(*(*(ithoDevicesptr->settingsMapping + version) + i)) == 999)
-        {
-          // end of array
-          if (ithoSettingsArray == nullptr)
-            ithoSettingsArray = new ithoSettings[i];
-          return i;
-        }
-      }
+      const int len = settingsmap::length(*(ithoDevicesptr->settingsMapping + version));
+      if (ithoSettingsArray == nullptr)
+        ithoSettingsArray = new ithoSettings[len];
+      return len;
     }
     ithoDevicesptr++;
   }
@@ -119,7 +113,7 @@ const char *getSettingLabel(const uint8_t index)
     }
   }
 
-  return settingsPtr->settingsDescriptions[static_cast<int>(*(*(settingsPtr->settingsMapping + version) + index))];
+  return settingsPtr->settingsDescriptions[settingsmap::label(*(settingsPtr->settingsMapping + version), index)];
 }
 
 void getSetting(const uint8_t index, const bool updateState, const bool updateweb, const bool loop)
@@ -183,7 +177,7 @@ void processSettingResult(const uint8_t index, const bool loop)
   JsonObject root = doc.to<JsonObject>();
 
   root["Index"] = index;
-  root["Description"] = settingsPtr->settingsDescriptions[static_cast<int>(*(*(settingsPtr->settingsMapping + version) + index))];
+  root["Description"] = settingsPtr->settingsDescriptions[settingsmap::label(*(settingsPtr->settingsMapping + version), index)];
 
   root["update"] = true;
   root["loop"] = loop;
