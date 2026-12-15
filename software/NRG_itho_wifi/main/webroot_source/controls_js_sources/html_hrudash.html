@@ -27,7 +27,7 @@
   var hruTimer = null;
   function hruPoll() {
     if (!$id('hrudash')) { clearInterval(hruTimer); return; }
-    websock_send('{"ithostatus":true}');
+    websock_send(hruRfData ? '{"rfstatustracked":true}' : '{"ithostatus":true}');
   }
   clearInterval(window.hruTimerGlobal);
   hruTimer = window.hruTimerGlobal = setInterval(hruPoll, statusRefreshMs());

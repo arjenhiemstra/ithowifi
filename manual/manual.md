@@ -380,6 +380,7 @@ Some units (for example the HRU 400) have no I2C connection usable by the add-on
 - **Activating:** the Setup Wizard offers this for devices without I2C; later it can also be done via *System settings*.
 - The add-on can emulate an RFT CO2 remote. After it is paired with the HRU, the HRU can be controlled steplessly from 0-100% in steps of half a percent.
 - With a paired, emulated RFT CO2 remote, the status (such as ventilation level and temperatures) can be requested periodically.
+- **System overview:** when the unit is tracked on the **RF status** page and reports its air temperatures over RF, the landing page shows the same drawing as for the I2C units (heat exchanger, air flows with temperatures, fans, bypass), see *System overview* under [HRU heat recovery via I2C](#hru-heat-recovery-via-i2c-hru-eco-350-hru-eco-bal-hru-3). This works for the HRU 400 and for an Orcon heat recovery unit; values the unit does not send are left out.
 
 This mode requires a CC1101 RF module.
 

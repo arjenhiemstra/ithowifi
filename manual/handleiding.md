@@ -380,6 +380,7 @@ Sommige units (bijvoorbeeld de HRU 400) hebben geen voor de add-on bruikbare I2C
 - **Activeren:** de Setup Wizard biedt dit aan bij apparaten zonder I2C; later kan het ook via *System settings*.
 - Vanaf de add-on kan een RFT CO2-remote geëmuleerd worden. Nadat deze aan de HRU is gekoppeld, kan de HRU hiermee traploos aangestuurd worden van 0-100% in stapjes van een half procent.
 - Met een gekoppelde, geëmuleerde RFT CO2-remote kan periodiek de status (zoals ventilatiestand en temperaturen) opgevraagd worden.
+- **Systeemoverzicht:** wordt de unit gevolgd op de pagina **RF status** en stuurt hij zijn luchttemperaturen via RF, dan toont de startpagina dezelfde tekening als bij de I2C-units (warmtewisselaar, luchtstromen met temperaturen, ventilatoren, bypass), zie *Systeemoverzicht* bij [HRU warmteterugwinning via I2C](#hru-warmteterugwinning-via-i2c-hru-eco-350-hru-eco-bal-hru-3). Dit werkt voor de HRU 400 en voor een Orcon WTW; waarden die de unit niet stuurt worden weggelaten.
 
 Voor deze modus is een CC1101 RF-module vereist.
 

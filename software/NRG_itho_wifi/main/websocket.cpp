@@ -246,6 +246,11 @@ void jsonWsSend(const char *rootName)
     JsonObject nested = root[rootName].to<JsonObject>();
     getRFStatusConfigJSON(nested, rfSelectedSourceForParsing);
   }
+  else if (strcmp(rootName, "rfstatustracked") == 0)
+  { // all tracked sources with their values (landing page overview)
+    JsonObject nested = root[rootName].to<JsonObject>();
+    getRFStatusJSON(nested, -1, true);
+  }
   else if (strcmp(rootName, "kwhsettings") == 0)
   {
     JsonObject nested = root[rootName].to<JsonObject>();
@@ -603,6 +608,8 @@ void handle_ws_message(JsonObject root)
     rfSelectedSourceForParsing = root["source"].is<int>() ? root["source"].as<int>() : -1;
     jsonWsSend("rfstatusinfo");
   }
+  if (root["rfstatustracked"].is<bool>() && root["rfstatustracked"].as<bool>())
+    jsonWsSend("rfstatustracked");
   if (root["rfstatusconfig"].is<bool>() && root["rfstatusconfig"].as<bool>())
   {
     rfSelectedSourceForParsing = root["source"].is<int>() ? root["source"].as<int>() : -1;
