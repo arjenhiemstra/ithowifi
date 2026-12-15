@@ -674,6 +674,12 @@ const messageHandlers = {
       if (cachedRemotes) populateStatusPollRemoteDropdown();
       else getSettings('ithoremotes');
     }
+    var fpSel = $id('itho_rf_filter_poll_idx');
+    if (fpSel) {
+      if ("itho_rf_filter_poll_idx" in x) fpSel.dataset.desiredIdx = String(x.itho_rf_filter_poll_idx);
+      if (cachedRemotes) populateFilterPollRemoteDropdown();
+      else getSettings('ithoremotes');
+    }
   },
   spiderdiscovery: function (f) {
     var el = $id('spider_disc_status');
@@ -708,6 +714,7 @@ const messageHandlers = {
     updateSpiderTable(f.remotes);
     if ($id('itho_rf_co2_remote_idx')) populateRfco2RemoteDropdown();
     if ($id('itho_rf_status_poll_idx')) populateStatusPollRemoteDropdown();
+    if ($id('itho_rf_filter_poll_idx')) populateFilterPollRemoteDropdown();
     var tbl = $id('RemotesTable');
     if (!tbl) return;
     if (tbl.querySelector('tbody tr') && !remotesRefreshNeeded) {
@@ -1766,6 +1773,8 @@ document.addEventListener('DOMContentLoaded', function () {
           itho_rf_status_poll: checkedVal('option-itho_rf_status_poll'),
           itho_rf_status_poll_idx: $val('itho_rf_status_poll_idx'),
           itho_rf_kwh: checkedVal('option-itho_rf_kwh'),
+          itho_rf_filter_poll: $val('itho_rf_filter_poll'),
+          itho_rf_filter_poll_idx: $val('itho_rf_filter_poll_idx'),
           itho_rf_co2_join: checkedVal('option-itho_rf_co2_join'),
           itho_rf_co2_status_req: checkedVal('option-itho_rf_co2_status_req'),
           itho_rf_co2_keepalive_demand: checkedVal('option-itho_rf_co2_keepalive_demand'),
@@ -1813,6 +1822,8 @@ document.addEventListener('DOMContentLoaded', function () {
           itho_rf_status_poll: checkedVal('option-itho_rf_status_poll'),
           itho_rf_status_poll_idx: $val('itho_rf_status_poll_idx'),
           itho_rf_kwh: checkedVal('option-itho_rf_kwh'),
+          itho_rf_filter_poll: $val('itho_rf_filter_poll'),
+          itho_rf_filter_poll_idx: $val('itho_rf_filter_poll_idx'),
           itho_rf_co2_join: checkedVal('option-itho_rf_co2_join'),
           itho_rf_co2_status_req: checkedVal('option-itho_rf_co2_status_req'),
           itho_rf_co2_keepalive_demand: checkedVal('option-itho_rf_co2_keepalive_demand'),
@@ -2135,10 +2146,10 @@ document.addEventListener('DOMContentLoaded', function () {
         websock_send(`{"rfdebug":${items[1]}}`);
       }
     }
-    else if (btnId === 'rfstatusreq-send-31DA' || btnId === 'rfstatusreq-send-31D9') {
+    else if (btnId === 'rfstatusreq-send-31DA' || btnId === 'rfstatusreq-send-31D9' || btnId === 'rfstatusreq-send-10D0') {
       const rflog = $id('rflog_outer');
       if (rflog) rflog.classList.remove('hidden');
-      const opcode = btnId === 'rfstatusreq-send-31DA' ? '31DA' : '31D9';
+      const opcode = btnId.slice(-4);
       const idx = parseInt($id('rfstatusreq-remote').value);
       const destRaw = ($id('rfstatusreq-destid').value || '').trim();
       let msg = `{"rfstatusrequest":true, "opcode":"${opcode}", "remote":${idx}`;
@@ -2565,6 +2576,33 @@ function populateStatusPollRemoteDropdown() {
     var opt = document.createElement('option');
     opt.value = r.index;
     opt.textContent = 'Slot ' + r.index + ' — ' + (r.name || 'unnamed') + ' (' + (r.remtypename || '') + ')';
+    sel.appendChild(opt);
+  });
+  if (desired !== '' && sel.querySelector('option[value="' + desired + '"]')) {
+    sel.value = desired;
+  }
+}
+
+// Any send remote: the request is addressed to each monitored unit
+function populateFilterPollRemoteDropdown() {
+  var sel = $id('itho_rf_filter_poll_idx');
+  if (!sel) return;
+  var desired = sel.dataset.desiredIdx || sel.value;
+  var eligible = (cachedRemotes || []).filter(function (r) {
+    return r && r.remfuncname === 'send';
+  });
+  sel.innerHTML = '';
+  if (eligible.length === 0) {
+    var opt = document.createElement('option');
+    opt.value = '0';
+    opt.textContent = 'No send remote configured';
+    sel.appendChild(opt);
+    return;
+  }
+  eligible.forEach(function (r) {
+    var opt = document.createElement('option');
+    opt.value = r.index;
+    opt.textContent = 'Slot ' + r.index + ': ' + (r.name || 'unnamed') + ' (' + (r.remtypename || '') + ')';
     sel.appendChild(opt);
   });
   if (desired !== '' && sel.querySelector('option[value="' + desired + '"]')) {
@@ -3297,7 +3335,8 @@ var hruKeys = {
   preHeat: ['Pre heater (%)'],
   postHeat: ['Post heater (%)'],
   rfFault: ['RF internal fault'],
-  filterDirty: ['RF filter dirty']
+  filterDirty: ['RF filter dirty'],
+  filterDays: ['RF filter remaining (days)']
 };
 
 // The status a heat recovery unit sends over RF (HRU 400, Orcon WTW), translated to keys of hruKeys.
@@ -3325,7 +3364,8 @@ function hruFromRf(d) {
     'Air Quality (%)': n('airqualityperc'), 'CO2 (ppm)': n('co2levelppm'),
     'Indoor humidity (%)': n('indoorhumidityperc'), 'Outdoor humidity (%)': n('outdoorhumidityperc'),
     'Pre heater (%)': n('preheatperc'), 'Post heater (%)': n('postheatperc'),
-    'Frost status': n('frostcycle'), 'RF internal fault': n('internalfault'), 'RF filter dirty': n('filterdirty')
+    'Frost status': n('frostcycle'), 'RF internal fault': n('internalfault'), 'RF filter dirty': n('filterdirty'),
+    'RF filter remaining (days)': n('filterremainingdays')
   };
   Object.keys(o).forEach(function (k) { if (o[k] === undefined) delete o[k]; });
   return o;
@@ -3431,7 +3471,8 @@ function hruBuild(status) {
   var rfCo2 = num('rfCo2'), rhIn = num('rhIn'), rhOut = num('rhOut'), preHeat = num('preHeat'), postHeat = num('postHeat');
   tiles += tile('CO2', rfCo2 ? Math.round(rfCo2) : undefined, 'ppm') + tile('Indoor humidity', rhIn === undefined ? undefined : Math.round(rhIn), '%') +
     tile('Outdoor humidity', rhOut === undefined ? undefined : Math.round(rhOut), '%') +
-    tile('Pre heater', preHeat === undefined ? undefined : Math.round(preHeat), '%') + tile('Post heater', postHeat === undefined ? undefined : Math.round(postHeat), '%');
+    tile('Pre heater', preHeat === undefined ? undefined : Math.round(preHeat), '%') + tile('Post heater', postHeat === undefined ? undefined : Math.round(postHeat), '%') +
+    tile('Filter remaining', num('filterDays'), 'days');
   return { any: any, pills: pills, svg: o, tiles: tiles };
 }
 
@@ -5184,7 +5225,7 @@ var html_debug = `
                 value="0">&nbsp;timer:&nbsp;<input id="rfdebug-12762-timer" type="number" min="0" max="255" size="6"
                 value="0">&nbsp;//faninfo:0=off,1=low,2=medium,3=high,13=timer3,21=away,24=auto
             <br><br>
-            <button id="rfstatusreq-send-31DA" type="button" class="pure-button pure-button-primary">Request 31DA status</button>&nbsp;<button id="rfstatusreq-send-31D9" type="button" class="pure-button pure-button-primary">Request 31D9 status</button>&nbsp;RF remote index:
+            <button id="rfstatusreq-send-31DA" type="button" class="pure-button pure-button-primary">Request 31DA status</button>&nbsp;<button id="rfstatusreq-send-31D9" type="button" class="pure-button pure-button-primary">Request 31D9 status</button>&nbsp;<button id="rfstatusreq-send-10D0" type="button" class="pure-button pure-button-primary">Request 10D0 filter status</button>&nbsp;RF remote index:
             <select id="rfstatusreq-remote">
                 <option value="0">0</option>
                 <option value="1">1</option>
@@ -7411,6 +7452,16 @@ var html_systemsettings_cc1101 = `
   <label class="pure-radio" for="option-itho_rf_kwh-1">kWh meter polling</label>
   <input id="option-itho_rf_kwh-1" type="radio" name="option-itho_rf_kwh" value="1"> on
   <input id="option-itho_rf_kwh-0" type="radio" name="option-itho_rf_kwh" value="0"> off
+</div>
+<legend><br>RF filter status request:</legend>
+<p>Periodically request the filter status (days remaining, filter lifetime, remaining %) from every unit that is monitored on the RF status page, using a <strong>send</strong> remote. A unit only answers a remote it knows: one that is joined to it, or one with the copied id of a joined remote. Not every unit supports the request (Orcon units do). The reply is published as <code>rfstatus/&lt;name&gt;/10D0</code> on MQTT and in the Web API RF status. Interval in hours, 0 = off.</p>
+<div class="pure-control-group">
+  <label for="itho_rf_filter_poll_idx" class="pure-input-1-3">Filter request send remote</label>
+  <select id="itho_rf_filter_poll_idx"><option value="0">No send remote configured</option></select>
+</div>
+<div class="pure-control-group">
+  <label for="itho_rf_filter_poll" class="pure-input-1-3">Filter request interval (hours)</label>
+  <input id="itho_rf_filter_poll" type="number" min="0" max="255" value="0">
 </div>
 <legend><br>RF CO2 control:</legend>
 <div class="pure-control-group">

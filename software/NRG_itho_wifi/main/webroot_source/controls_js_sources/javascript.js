@@ -2582,7 +2582,7 @@ function populateStatusPollRemoteDropdown() {
   }
 }
 
-// Any send remote: the request is addressed to each fan, so the remote does not need to be bound
+// Any send remote: the request is addressed to each monitored unit
 function populateFilterPollRemoteDropdown() {
   var sel = $id('itho_rf_filter_poll_idx');
   if (!sel) return;
@@ -2601,7 +2601,7 @@ function populateFilterPollRemoteDropdown() {
   eligible.forEach(function (r) {
     var opt = document.createElement('option');
     opt.value = r.index;
-    opt.textContent = 'Slot ' + r.index + ' — ' + (r.name || 'unnamed') + ' (' + (r.remtypename || '') + ')';
+    opt.textContent = 'Slot ' + r.index + ': ' + (r.name || 'unnamed') + ' (' + (r.remtypename || '') + ')';
     sel.appendChild(opt);
   });
   if (desired !== '' && sel.querySelector('option[value="' + desired + '"]')) {
@@ -3334,7 +3334,8 @@ var hruKeys = {
   preHeat: ['Pre heater (%)'],
   postHeat: ['Post heater (%)'],
   rfFault: ['RF internal fault'],
-  filterDirty: ['RF filter dirty']
+  filterDirty: ['RF filter dirty'],
+  filterDays: ['RF filter remaining (days)']
 };
 
 // The status a heat recovery unit sends over RF (HRU 400, Orcon WTW), translated to keys of hruKeys.
@@ -3362,7 +3363,8 @@ function hruFromRf(d) {
     'Air Quality (%)': n('airqualityperc'), 'CO2 (ppm)': n('co2levelppm'),
     'Indoor humidity (%)': n('indoorhumidityperc'), 'Outdoor humidity (%)': n('outdoorhumidityperc'),
     'Pre heater (%)': n('preheatperc'), 'Post heater (%)': n('postheatperc'),
-    'Frost status': n('frostcycle'), 'RF internal fault': n('internalfault'), 'RF filter dirty': n('filterdirty')
+    'Frost status': n('frostcycle'), 'RF internal fault': n('internalfault'), 'RF filter dirty': n('filterdirty'),
+    'RF filter remaining (days)': n('filterremainingdays')
   };
   Object.keys(o).forEach(function (k) { if (o[k] === undefined) delete o[k]; });
   return o;
@@ -3468,7 +3470,8 @@ function hruBuild(status) {
   var rfCo2 = num('rfCo2'), rhIn = num('rhIn'), rhOut = num('rhOut'), preHeat = num('preHeat'), postHeat = num('postHeat');
   tiles += tile('CO2', rfCo2 ? Math.round(rfCo2) : undefined, 'ppm') + tile('Indoor humidity', rhIn === undefined ? undefined : Math.round(rhIn), '%') +
     tile('Outdoor humidity', rhOut === undefined ? undefined : Math.round(rhOut), '%') +
-    tile('Pre heater', preHeat === undefined ? undefined : Math.round(preHeat), '%') + tile('Post heater', postHeat === undefined ? undefined : Math.round(postHeat), '%');
+    tile('Pre heater', preHeat === undefined ? undefined : Math.round(preHeat), '%') + tile('Post heater', postHeat === undefined ? undefined : Math.round(postHeat), '%') +
+    tile('Filter remaining', num('filterDays'), 'days');
   return { any: any, pills: pills, svg: o, tiles: tiles };
 }
 

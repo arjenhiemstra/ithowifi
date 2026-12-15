@@ -2,7 +2,6 @@
 #include "config/HADiscConfig.h"
 #include "tasks/task_cc1101.h"
 #include "cc1101/spider_protocol.h"
-#include "cc1101/rf_filter_status.h"
 #include "simulation/SimulatedDevice.h"
 #include <HTTPUpdate.h>
 #include <esp_heap_caps.h>
@@ -1098,8 +1097,8 @@ bool filterPollRemoteValid(uint8_t idx)
   return remotes.getRemoteFunction(idx) == RemoteFunctions::SEND;
 }
 
-// onlyNoReplySinceMs != 0: only the fans without a reply since then (retry); returns the number of requests sent
-int requestRFFilterStatus(uint8_t remote_index, unsigned long onlyNoReplySinceMs)
+// Asks every monitored fan that has been heard for its filter status; returns the number of requests sent
+int requestRFFilterStatus(uint8_t remote_index)
 {
   if (!filterPollRemoteValid(remote_index))
     return 0;
@@ -1113,8 +1112,6 @@ int requestRFFilterStatus(uint8_t remote_index, unsigned long onlyNoReplySinceMs
     if (!src.active || !src.tracked)
       continue;
     if (src.measurements31DA.empty() && src.measurements31D9.empty())
-      continue;
-    if (onlyNoReplySinceMs != 0 && rffilter::repliedSince(src.last10D0Ms, onlyNoReplySinceMs))
       continue;
     memcpy(targets[count++], src.id, 3);
   }

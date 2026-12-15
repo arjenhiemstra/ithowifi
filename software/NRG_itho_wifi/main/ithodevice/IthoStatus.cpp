@@ -540,9 +540,7 @@ void parseRF10D0(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t sr
   if (xSemaphoreTake(rfStatusMutex, pdMS_TO_TICKS(100)) != pdTRUE)
     return;
 
-  const bool firstReply = src->measurements10D0.empty();
   src->measurements10D0.clear();
-  src->last10D0Ms = millis() | 1; // 0 means no reply yet
 
   const int labelLen = 3;
   const char *labels[labelLen];
@@ -577,11 +575,7 @@ void parseRF10D0(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t sr
   xSemaphoreGive(rfStatusMutex);
 
   if (src->tracked)
-  {
     updateMQTTRFStatus = true;
-    if (firstReply && systemConfig.mqtt_ha_active)
-      sendHomeAssistantDiscovery = true;
-  }
 }
 
 void sendQuery31DA(bool updateweb)

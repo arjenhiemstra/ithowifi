@@ -5,7 +5,6 @@
 #include "../sys_log.h"
 #include "generic_functions.h"
 #include "ithodevice/RFKwhMeters.h"
-#include "cc1101/rf_filter_status.h"
 #include <esp_heap_caps.h>
 #include "simulation/SimulatedDevice.h"
 
@@ -229,18 +228,19 @@ void execSystemControlTasks()
     pollRFKwhMeters();
   }
 
-  // RF filter status of the monitored fans
+  // RF filter status of the monitored fans: 2 minutes after boot, then every interval (hours).
+  // Until a monitored fan has been heard the first request is tried again every 2 minutes.
+  if (systemConfig.itho_rf_filter_poll > 0 && systemConfig.rfInitOK)
   {
-    static rffilter::Schedule filterSchedule;
-    const uint8_t idx = systemConfig.itho_rf_filter_poll_idx;
-    if (systemConfig.rfInitOK && filterPollRemoteValid(idx))
+    static unsigned long lastFilterReq = 0;
+    static bool filterAsked = false;
+    const unsigned long now = millis();
+    const unsigned long wait = filterAsked ? systemConfig.itho_rf_filter_poll * 3600000UL : 120000UL;
+    if (now - lastFilterReq >= wait)
     {
-      const unsigned long now = millis();
-      const rffilter::Action action = filterSchedule.next(now, systemConfig.itho_rf_filter_poll);
-      if (action == rffilter::Action::Round)
-        filterSchedule.done(action, now, requestRFFilterStatus(idx));
-      else if (action == rffilter::Action::Retry)
-        filterSchedule.done(action, now, requestRFFilterStatus(idx, filterSchedule.roundStart));
+      lastFilterReq = now;
+      if (requestRFFilterStatus(systemConfig.itho_rf_filter_poll_idx) > 0)
+        filterAsked = true;
     }
   }
 

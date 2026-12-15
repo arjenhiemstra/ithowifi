@@ -84,7 +84,7 @@ void sendRF31D9Request(uint8_t remote_index, const uint8_t *destOverride = nullp
 
 void sendRF10D0Request(uint8_t remote_index, const uint8_t *destOverride = nullptr);
 bool filterPollRemoteValid(uint8_t idx);
-int requestRFFilterStatus(uint8_t remote_index, unsigned long onlyNoReplySinceMs = 0);
+int requestRFFilterStatus(uint8_t remote_index);
 // Best-effort lookup of the unit's current FanInfo. Checks ithoMeasurements
 // (I2C 31DA) first, then sniffed RF 31DA across active+tracked rfStatusSources.
 // Returns "auto"/"low"/"medium"/... or nullptr if no FanInfo data available.
