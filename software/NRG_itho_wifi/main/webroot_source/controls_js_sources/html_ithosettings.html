@@ -50,6 +50,11 @@
     <span style="color:red">Warning!!<br>This controls low level settings of your Itho unit, possibly damaging the
       unit.<br>Use with care and use only if you know what you are doing!</span><br><br>
     <span id="settings_update_result"></span>
+    <div id="settings_filter_div" class="hidden" style="margin-bottom:1em">
+      <input type="search" id="settings_filter" placeholder="Search settings..." aria-label="Search settings" autocomplete="off"
+        oninput="filterIthoSettings()" onkeydown="if (event.key === 'Enter') event.preventDefault()">
+      <span id="settings_filter_count"></span>
+    </div>
     <table id="SettingsTable" class="pure-table pure-table-bordered" style="font-size:.85em"></table><br><br>
   </fieldset>
 </form>
