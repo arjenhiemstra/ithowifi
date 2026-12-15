@@ -3457,7 +3457,30 @@ function addRowTableIthoSettings(tbody, jsonVar) {
   refTd.innerHTML = `<button id='ithosetrefresh-${i}' class='pure-button'>Refresh</button>`;
   row.appendChild(refTd);
 
+  row.dataset.index = i;
+  row.dataset.search = String(jsonVar.Description || '').toLowerCase();
   tbody.appendChild(row);
+  filterIthoSettings();
+}
+
+// Search field above the settings table: show the rows where every typed word
+// is part of the description or equals the index. Rows are only hidden, the
+// select/update/refresh logic needs all of them in the document.
+function filterIthoSettings() {
+  var input = $id('settings_filter');
+  if (!input) return;
+  var words = input.value.toLowerCase().split(' ').filter(Boolean);
+  var rows = $qa('#SettingsTable tbody tr');
+  var shown = 0;
+  rows.forEach(function (row) {
+    var match = words.every(function (w) {
+      return row.dataset.index === w || row.dataset.search.includes(w);
+    });
+    row.classList.toggle('hidden', !match);
+    if (match) shown++;
+  });
+  $id('settings_filter_div').classList.toggle('hidden', rows.length === 0);
+  $id('settings_filter_count').textContent = words.length ? shown + ' of ' + rows.length + ' settings' : '';
 }
 
 function updateRowTableIthoSettings(jsonVar) {
@@ -7433,6 +7456,11 @@ var html_ithosettings = `
     <span style="color:red">Warning!!<br>This controls low level settings of your Itho unit, possibly damaging the
       unit.<br>Use with care and use only if you know what you are doing!</span><br><br>
     <span id="settings_update_result"></span>
+    <div id="settings_filter_div" class="hidden" style="margin-bottom:1em">
+      <input type="search" id="settings_filter" placeholder="Search settings..." aria-label="Search settings" autocomplete="off"
+        oninput="filterIthoSettings()" onkeydown="if (event.key === 'Enter') event.preventDefault()">
+      <span id="settings_filter_count"></span>
+    </div>
     <table id="SettingsTable" class="pure-table pure-table-bordered" style="font-size:.85em"></table><br><br>
   </fieldset>
 </form>
