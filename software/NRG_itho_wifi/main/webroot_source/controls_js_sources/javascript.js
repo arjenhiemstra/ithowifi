@@ -869,7 +869,7 @@ const messageHandlers = {
       var dt = String(x.itho_devtype || '');
       if (($id('atdash') && dt.indexOf('AutoTemp') < 0) || ($id('wpudash') && dt.indexOf('Heatpump') < 0 && !wpudashDemo) ||
         ($id('dfdash') && dt.indexOf('DemandFlow') < 0 && dt.indexOf('QualityFlow') < 0 && location.hash !== '#dfdemo') ||
-        ($id('hrudash') && dt.indexOf('HRU') < 0 && location.hash !== '#hrudemo'))
+        ($id('hrudash') && !hruIsHru(dt) && location.hash !== '#hrudemo'))
         update_page('index');
       else {
         showWpuDashIfHeatpump();
@@ -3385,9 +3385,14 @@ function hruShowStatus(x) {
 
 // A heat recovery unit gets the system overview above the fan controls on the landing page.
 // Returns true when the overview is (now) shown. Called by the index page script and when the device type arrives.
+// The HRU ECO 200 reports itself as CVE-SilentExtPlus.
+function hruIsHru(devtype) {
+  return devtype.indexOf('HRU') >= 0 || devtype === 'CVE-SilentExtPlus';
+}
+
 function showHruDashIfHru() {
   var devtype = localStorage.getItem('itho_devtype') || '';
-  if (devtype.indexOf('HRU') < 0 && location.hash !== '#hrudemo') return false;
+  if (!hruIsHru(devtype) && location.hash !== '#hrudemo') return false;
   if ($id('hrudash')) return true;
   if (!$id('sliderdiv')) return false; // not on the landing page
   var main = $id('main');
