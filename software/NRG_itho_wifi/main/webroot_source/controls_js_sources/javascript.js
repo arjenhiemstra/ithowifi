@@ -3144,7 +3144,7 @@ function dfDrawSvg() {
   var fanW = 140, fanH = 64, fanY = 8, plenumY = fanY + fanH + 44;
   var rows = 6, plenumH = rows * (cardH + rowGap) - rowGap;
   var H = plenumY + plenumH + 10;
-  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
+  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:' + W + 'px;height:auto;display:block;margin:0 auto;font-family:sans-serif;">';
   var exh = dfVal(['exhaust fan (%)']), sup = dfVal(['supply fan (%)']), plenum = dfVal(['CO2 plenum (ppm)']), sum = dfVal(['CO2 sum (ppm)']);
   var cx = plenumX + plenumW / 2, fanX = cx - fanW / 2;
   // fan unit (the CVE or HRU the DemandFlow works with) with a rotating symbol, faster with the exhaust percentage
