@@ -11,3 +11,5 @@ Third beta of the 3.4 line.
 ### Development builds
 
 - DemandFlow / QualityFlow landing page, zones endpoint `GET/PUT /api/v2/demandflow/zones`, zone names, the remote in use shown above the fan buttons.
+- Heat recovery units (HRU 350, HRU ECO, HRU 250/300, HRU 200) get a system overview above the fan controls on the landing page: heat exchanger, the four air flows with their temperatures, fans, bypass, frost valve and a calculated heat recovery percentage.
+- Autotemp landing page: the master distributor is drawn at the bottom, valve positions after the last valve in use are left out, and the valve failure badge now shows on every Autotemp version.

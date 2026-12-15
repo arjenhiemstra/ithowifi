@@ -1,0 +1,35 @@
+<div id="hrudash" style="margin-bottom:1.5em;">
+  <style>
+    .hru-pill { display: inline-block; padding: .15em .8em; border-radius: 1em; background: #e5e7eb; color: #222; font-weight: 600; font-size: .9em; }
+    .hru-pill.on { background: #bfdbfe; } .hru-pill.warm { background: #fde68a; } .hru-pill.alert { background: #fca5a5; }
+    .hru-svg { width: 100%; height: auto; display: block; max-width: 760px; margin: 0 auto; }
+    .hru-svg text { font-family: inherit; fill: #333; }
+    .hru-svg .hru-lbl { font-size: 11px; fill: #666; }
+    .hru-svg .hru-dark { fill: #333; }
+    .hru-out { fill: #3b82c4; fill-opacity: .1; } .hru-in { fill: #e8943a; fill-opacity: .12; }
+    .hru-unit { fill: #888; fill-opacity: .1; stroke: #888; }
+    .hru-hx { fill: #fff; stroke: #555; stroke-width: 2; }
+    .hru-fanc { fill: #fff; stroke: #555; stroke-width: 2; } .hru-blade { fill: #555; }
+    @keyframes hruflow { to { stroke-dashoffset: -24; } }
+    .hru-flow { animation: hruflow 1.2s linear infinite; }
+    .hru-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+    .hru-tile { border: 1px solid #e3e3e3; border-radius: 8px; padding: 8px 10px; }
+    .hru-tile .k { font-size: .78em; color: #666; } .hru-tile .v { font-size: 1.25em; font-weight: 600; } .hru-tile small { font-weight: 400; color: #666; font-size: .7em; margin-left: .25em; }
+  </style>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5em .8em;margin:.6em 0 .4em 0;">
+    <h2 style="font-weight:300;font-size:1.5em;margin:0;">Heat recovery unit</h2><span id="hruPills" style="display:contents;"></span>
+  </div>
+  <p id="hruEmpty" style="color:#555;">Waiting for status...</p>
+  <div id="hruDraw"></div>
+  <div id="hruTiles" class="hru-tiles"></div>
+</div>
+<script>
+  var hruTimer = null;
+  function hruPoll() {
+    if (!$id('hrudash')) { clearInterval(hruTimer); return; }
+    websock_send('{"ithostatus":true}');
+  }
+  clearInterval(window.hruTimerGlobal);
+  hruTimer = window.hruTimerGlobal = setInterval(hruPoll, statusRefreshMs());
+  hruPoll();
+</script>
