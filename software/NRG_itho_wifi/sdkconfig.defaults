@@ -53,6 +53,8 @@ CONFIG_COMPILER_CXX_EXCEPTIONS_EMG_POOL_SIZE=0
 CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y
 CONFIG_COMPILER_STACK_CHECK=y
 CONFIG_COMPILER_WARN_WRITE_STRINGS=y
+# assert still aborts (with coredump), without file and line text
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
 #
 # Bluetooth
 #
@@ -212,3 +214,10 @@ CONFIG_SPI_FLASH_DANGEROUS_WRITE_ALLOWED=y
 #
 CONFIG_UART_ISR_IN_IRAM=y
 # end of UART configuration
+#
+# Flash size
+#
+# TLS is only used as client (update check and download)
+CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
+# esp_err_to_name() returns the number instead of the name
+CONFIG_ESP_ERR_TO_NAME_LOOKUP=n
