@@ -3400,6 +3400,13 @@ function showHruDashIfHru() {
   return true;
 }
 
+// Adding or removing a demo hash (#hrudemo, #dfdemo, #wpudemo) in the address bar does not reload the
+// page: rebuild the landing page so the demo shows, or goes away again.
+window.addEventListener('hashchange', function (e) {
+  var demo = /#(hru|df|wpu)demo/;
+  if ((demo.test(e.newURL || '') || demo.test(e.oldURL || '')) && $id('main')) update_page('index');
+});
+
 // made up values to look at the page without a heat recovery unit (bypass open, HRU 250-300 keys)
 function hruDemoStatus() {
   return { 'Measured outside temperature (°C)': 16.4, 'Inlet temperature (°C)': 17.1, 'Temperature of the extracted air (°C)': 24.6,
