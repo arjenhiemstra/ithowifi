@@ -7453,8 +7453,8 @@ var html_systemsettings_cc1101 = `
   <input id="option-itho_rf_kwh-1" type="radio" name="option-itho_rf_kwh" value="1"> on
   <input id="option-itho_rf_kwh-0" type="radio" name="option-itho_rf_kwh" value="0"> off
 </div>
-<legend><br>RF filter status request:</legend>
-<p>Periodically request the filter status (days remaining, filter lifetime, remaining %) from every unit that is monitored on the RF status page, using a <strong>send</strong> remote. A unit only answers a remote it knows: one that is joined to it, or one with the copied id of a joined remote. Not every unit supports the request (Orcon units do). The reply is published as <code>rfstatus/&lt;name&gt;/10D0</code> on MQTT and in the Web API RF status. Interval in hours, 0 = off.</p>
+<legend><br>Orcon filter status request:</legend>
+<p>Periodically request the filter status (days remaining, filter lifetime, remaining %) from every unit that is monitored on the RF status page. Orcon units only; Itho units do not answer this request. Use a <strong>send</strong> remote that is joined to the unit, or one with the copied id of a joined remote. The reply is published as <code>rfstatus/&lt;name&gt;/10D0</code> on MQTT and in the Web API RF status. Interval in hours, 0 = off.</p>
 <div class="pure-control-group">
   <label for="itho_rf_filter_poll_idx" class="pure-input-1-3">Filter request send remote</label>
   <select id="itho_rf_filter_poll_idx"><option value="0">No send remote configured</option></select>

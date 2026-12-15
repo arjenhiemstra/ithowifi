@@ -6,9 +6,9 @@ Related ADR(s): [ADR-0005](../../docs/adr/ADR-0005-mqtt-integration-design.md) (
 
 ## Summary
 
-Some ventilation units (Orcon) report their filter status only when asked: the request `10D0 001 00` is answered with `10D0 006 00 <days remaining> <lifetime days> <remaining % x2> 0000` (FE/FF in a field means not reported). The add-on sends the request through one of its own **send** remotes to every unit that is monitored on the RF status page, on a configurable interval and on demand, and publishes the reply next to the existing RF status.
+Orcon ventilation units report their filter status only when asked: the request `10D0 001 00` is answered with `10D0 006 00 <days remaining> <lifetime days> <remaining % x2> 0000` (FE/FF in a field means not reported). The add-on sends the request through one of its own **send** remotes to every unit that is monitored on the RF status page, on a configurable interval and on demand, and publishes the reply next to the existing RF status.
 
-A unit only answers a remote it knows: one joined to it, or a slot with the copied id of a joined remote. Itho units have not been seen to answer the request.
+This is an Orcon only request as far as known; Itho units do not answer it. Tested with a send slot that has the copied id of a joined Orcon 15RF remote; whether a unit answers an id it does not know is not verified.
 
 Verified on an Orcon unit on 2026-12-12 (PR #440 by Joolee): reply `0000B4000000` = 0 of 180 days left, 0 %.
 
