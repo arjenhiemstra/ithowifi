@@ -2969,17 +2969,20 @@ function atDrawSvg() {
   var rooms = atData.rooms || [];
   // manifolds on top, below them the heat source with the room cards next to it
   var portW = 52, portGap = 6, portX0 = 110, manH = 118, manY0 = 10;
-  var W = Math.max(900, portX0 + 12 * (portW + portGap) + 30);
+  // ports after the last valve in use (fitted or linked to a room) on any distributor are left out
+  var nPorts = 1;
+  dists.forEach(function (d) { (d.valves || []).forEach(function (v, vi) { if (v.fitted || (v.rooms || []).length) nPorts = Math.max(nPorts, vi + 1); }); });
   var hsX = 20, hsW = 150, hsGap = 16;
   var roomW = 150, roomH = 82, roomGap = 10;
   var roomsX = hsX + hsW + hsGap;
+  var W = Math.max(roomsX + 3 * (roomW + roomGap) + 10, portX0 + nPorts * (portW + portGap) + 30);
   var perRow = Math.max(1, Math.floor((W - roomsX - 10) / (roomW + roomGap)));
   var roomRows = rooms.length ? Math.ceil(rooms.length / perRow) : 0;
   var manBottom = manY0 + dists.length * manH;
   var lowerY = manBottom + 24;
   var lowerH = Math.max(roomH, roomRows * (roomH + roomGap) - roomGap);
   var H = lowerY + lowerH + 10;
-  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:sans-serif;">';
+  var o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:' + W + 'px;height:auto;display:block;font-family:sans-serif;">';
   var flowX = hsX + 30, retX = hsX + 62;
   // heat source block, risers go up from its top edge to the manifolds
   var hs = atVal(['Heat source']), pw = atVal(['Desired power %', 'Desired power perc']), mode = atVal(['Mode']);
@@ -2999,9 +3002,10 @@ function atDrawSvg() {
   o += '<text x="' + (flowX - 8) + '" y="' + (lowerY - 6) + '" text-anchor="end" font-size="10" fill="#d9534f">flow</text>';
   o += '<text x="' + (retX + 8) + '" y="' + (lowerY - 6) + '" font-size="10" fill="#5b9bd5">return</text>';
   dists.forEach(function (d, di) {
-    var y = manY0 + di * manH;
-    var manX1 = portX0 - 14, manX2 = portX0 + 12 * (portW + portGap) - portGap + 10;
-    var fail = atVal(['Valve failure distributor ' + d.n]);
+    // the master is at the bottom, next to the heat source, the sub distributors above it
+    var y = manY0 + (dists.length - 1 - di) * manH;
+    var manX1 = portX0 - 14, manX2 = portX0 + nPorts * (portW + portGap) - portGap + 10;
+    var fail = atVal(['Valve failure detection distributor ' + d.n, 'Malfunction valve detection dist ' + d.n, 'Malfunction valve detection distributor ' + d.n, 'Valve failure distributor ' + d.n]);
     // supply and return bars, fed from the risers
     o += '<line x1="' + flowX + '" y1="' + (y + 40) + '" x2="' + manX1 + '" y2="' + (y + 40) + '" stroke="#d9534f" stroke-width="6"/>';
     o += '<line x1="' + retX + '" y1="' + (y + 62) + '" x2="' + manX1 + '" y2="' + (y + 62) + '" stroke="#5b9bd5" stroke-width="6"/>';
@@ -3009,8 +3013,9 @@ function atDrawSvg() {
     o += '<rect x="' + manX1 + '" y="' + (y + 56) + '" width="' + (manX2 - manX1) + '" height="12" rx="4" fill="#5b9bd5"/>';
     o += '<text x="' + (portX0 + 70) + '" y="' + (y + 24) + '" font-size="14" font-weight="bold">Distributor ' + d.n + ' (' + atEsc(d.name) + ')</text>';
     if (fail !== undefined && fail != 0)
-      o += '<text x="' + manX2 + '" y="' + (y + 24) + '" text-anchor="end" font-size="13" fill="#c62828" font-weight="bold">valve failure ' + atEsc(fail) + '</text>';
+      o += '<text x="' + (portX0 + 70) + '" y="' + (y + 24) + '" font-size="14" font-weight="bold" fill="none">Distributor ' + d.n + ' (' + atEsc(d.name) + ') <tspan fill="#c62828" font-size="13">valve failure ' + atEsc(fail) + '</tspan></text>';
     d.valves.forEach(function (v, vi) {
+      if (vi >= nPorts) return;
       var x = portX0 + vi * (portW + portGap);
       var py = y + 72;
       var live = atVal(['Distributor ' + d.n + ' valve ' + v.valve]);
