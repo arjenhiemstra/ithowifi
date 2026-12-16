@@ -8020,6 +8020,9 @@ var html_wifiform = `
   .wifi-result.fail { border-color: #e0786f; background: #fdecea; }
   .wifi-form details summary { cursor: pointer; margin: 1.5em 0 1em 0; font-weight: bold; }
   .wifi-reboot { margin: 2em 0; }
+  @media (min-width: 481px) {
+    .wifi-form .pure-form input[type=text], .wifi-form .pure-form input[type=password], .wifi-form .pure-form select { width: 13em; }
+  }
   @media (max-width: 480px) {
     .wifi-form .pure-form input[type=text], .wifi-form .pure-form input[type=password], .wifi-form .pure-form select { width: 100%; }
     .wifi-form .pw-wrap { display: block; }
@@ -8041,7 +8044,7 @@ var html_wifiform = `
   <form class="pure-form pure-form-aligned" id="wifiform" action="#">
     <fieldset>
       <div class="pure-control-group">
-        <label for="ssid">Network name (SSID)</label>
+        <label for="ssid">Network name</label>
         <input id="ssid" maxlength="64" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
           oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('ssid-msg').innerHTML = 'SSID truncated to 32 characters.'; } else { document.getElementById('ssid-msg').innerHTML = ''; }">
         <span id="ssid-msg" style="color: red;"></span>
@@ -8171,7 +8174,7 @@ var html_wifiform = `
       </details>
     </fieldset>
   </form>
-  <table class="pure-table pure-table-bordered wifiinfo" style="margin: 1.5em auto;">
+  <table class="pure-table pure-table-bordered wifiinfo" style="margin: 1.5em 0;">
     <thead style="white-space: nowrap;">
       <tr>
         <th colspan="2">WiFi status:</th>
