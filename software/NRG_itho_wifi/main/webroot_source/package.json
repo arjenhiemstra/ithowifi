@@ -4,6 +4,6 @@
   "private": true,
   "description": "Build-time JS minification for the NRG Itho WiFi web UI. Run 'npm install' here to enable minification; the firmware build falls back to unminified JS if terser is absent.",
   "devDependencies": {
-    "terser": "^5.31.0"
+    "terser": "^5.51.3"
   }
 }
