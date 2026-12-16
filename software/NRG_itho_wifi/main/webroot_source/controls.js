@@ -512,6 +512,8 @@ const messageHandlers = {
   },
   wifisettings: function (f) {
     processElements(f.wifisettings);
+    wifiSavedSsid = f.wifisettings.ssid || '';
+    wifiMarkSelected();
   },
   logsettings: function (f) {
     var x = f.logsettings;
@@ -533,18 +535,7 @@ const messageHandlers = {
     if (f.wifistat.wificonnstat && statusMap[f.wifistat.wificonnstat]) {
       f.wifistat.wificonnstat = statusMap[f.wifistat.wificonnstat];
     }
-    // While wizard is waiting for connection, keep showing "Connecting..." unless we get a definitive result
-    if (wizardConnectInterval) {
-      if (f.wifistat.wificonnstat === 'Connected') {
-        clearInterval(wizardConnectInterval);
-        wizardConnectInterval = null;
-      } else if (f.wifistat.wificonnstat === 'Network not found' || f.wifistat.wificonnstat === 'Connection failed') {
-        clearInterval(wizardConnectInterval);
-        wizardConnectInterval = null;
-      } else {
-        f.wifistat.wificonnstat = 'Connecting...';
-      }
-    }
+    wifiConnectCheck(f.wifistat);
     processElements(f.wifistat);
   },
   debuginfo: function (f) {
@@ -976,8 +967,10 @@ const messageHandlers = {
     restoreJobResult(x, txt, ok);
   },
   wifiscanresult: function (f) {
-    var x = f.wifiscanresult;
-    $id('wifiscanresult').insertAdjacentHTML('beforeend', `<div class='ScanResults'><input id='${x.id}' class='pure-input-1-5' name='optionsWifi' value='${x.ssid}' type='radio'>${returnSignalSVG(x.sigval)}${returnWifiSecSVG(x.sec)} ${x.ssid}</label></div>`);
+    wifiScanAdd(f.wifiscanresult);
+  },
+  wifiscandone: function (f) {
+    wifiScanDone(f.wifiscandone);
   },
   systemstat: function (f) {
     var x = f.systemstat;
@@ -1640,11 +1633,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (target.id === 'wiz-wifi-connect') {
       e.preventDefault();
       wizardSaveWifiSettings();
-      // Show connecting status immediately
-      var statEls = document.querySelectorAll('[name="wificonnstat"]');
-      statEls.forEach(function (el) { el.textContent = 'Connecting...'; });
-      if (wizardConnectInterval) clearInterval(wizardConnectInterval);
-      wizardConnectInterval = setInterval(function () { getSettings('wifistat'); }, 2000);
+      wifiConnectStart();
       return;
     }
     if (target.id === 'wiz-mqtt-connect') {
@@ -1677,11 +1666,20 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
   });
-  //handle wifi network select
-  document.addEventListener('change', function (e) {
-    if (e.target.tagName === 'INPUT' && e.target.getAttribute('name') === 'optionsWifi') {
-      $id('ssid').value = e.target.value;
+  //wifi form: pick a network from the list, show or hide a password
+  document.addEventListener('click', function (e) {
+    var net = e.target.closest('.wifi-net');
+    if (net) { wifiPickNetwork(net); return; }
+    var eye = e.target.closest('.pw-eye');
+    if (eye) {
+      var inp = $id(eye.getAttribute('data-target'));
+      if (inp) {
+        inp.type = (inp.type === 'password') ? 'text' : 'password';
+        eye.classList.toggle('on', inp.type === 'text');
+      }
     }
+  });
+  document.addEventListener('change', function (e) {
     if (e.target.id === 'restorefile') {
       settingsBackupLoad(e.target.files && e.target.files[0]);
     }
@@ -1733,8 +1731,9 @@ document.addEventListener('DOMContentLoaded', function () {
         wifiMsg.wifisettings.secure_credentials = secure_credentials;
       }
       websock_send(JSON.stringify(wifiMsg));
-
-      update_page('wifisetup');
+      wifiConnectStart();
+      // show the saved values again (passwords masked) once the add-on has stored them
+      setTimeout(function () { if ($id('wififormslot') && !wizardActive) getSettings('wifisetup'); }, 3000);
     }
     //syssubmit
     else if (btnId === 'syssumbit') {
@@ -2071,9 +2070,12 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
     else if (btnId === 'wifiscan') {
-      $qa('.ScanResults').forEach(function (el) { el.remove(); });
-      $qa('.hidden').forEach(function (el) { el.classList.remove('hidden'); });
-      websock_send('{"wifiscan":true}');
+      wifiScanStart();
+    }
+    else if (btnId === 'wifishowall') {
+      var wl = $id('wifiscanresult');
+      if (wl) wl.classList.add('all');
+      btn.style.display = 'none';
     }
     else if (btnId.startsWith('button_vremote-')) {
       const items = btnId.split('-');
@@ -2817,6 +2819,135 @@ function returnMqttState(state) {
     button = "button-success";
   }
   return { "state": states[state], "button": button };
+}
+
+// ---- wifi form, shared by the wifi page and step 1 of the setup wizard (html_wifiform.html) ----
+var WIFI_LIST_SHORT = 6;      // networks shown before "Show all"
+var wifiScanNames = [];       // names in the list, one line per name (strongest access point first)
+var wifiScanTimer = null;
+var wifiSavedSsid = '';
+var wifiConnectWatch = null;  // set while waiting for the result of a save
+
+function wifiFormInit(mode) {
+  var slot = $id('wififormslot');
+  if (!slot) return;
+  slot.innerHTML = html_wifiform;
+  if (mode === 'wizard') {
+    var b = $id('wifisubmit');
+    b.id = 'wiz-wifi-connect';
+    b.textContent = 'Connect';
+    slot.querySelectorAll('.wifi-page-only').forEach(function (el) { el.style.display = 'none'; });
+  }
+  wifiConnectWatch = null;
+  getSettings('wifisetup');
+  wifiScanStart();
+}
+
+function wifiScanStart() {
+  var list = $id('wifiscanresult');
+  if (!list) return;
+  list.innerHTML = '';
+  list.classList.remove('all');
+  wifiScanNames = [];
+  var all = $id('wifishowall');
+  if (all) all.style.display = 'none';
+  wifiScanStatus('Scanning...');
+  clearTimeout(wifiScanTimer);
+  wifiScanTimer = setTimeout(function () { wifiScanDone(-1); }, 25000);
+  getSettings('wifiscan');
+}
+
+function wifiScanStatus(txt) {
+  var st = $id('wifiscanstatus');
+  if (!st) return;
+  st.textContent = txt;
+  st.style.display = txt ? '' : 'none';
+}
+
+function wifiScanAdd(x) {
+  var list = $id('wifiscanresult');
+  if (!list || !x || !x.ssid || wifiScanNames.indexOf(x.ssid) !== -1) return;
+  wifiScanNames.push(x.ssid);
+  var row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'wifi-net' + (wifiScanNames.length > WIFI_LIST_SHORT ? ' more' : '');
+  row.setAttribute('data-ssid', x.ssid);
+  row.setAttribute('data-sec', x.sec);
+  row.innerHTML = returnSignalSVG(x.sigval) + returnWifiSecSVG(x.sec) + '<span class="wifi-nm"></span>';
+  row.querySelector('.wifi-nm').textContent = x.ssid;
+  list.appendChild(row);
+  wifiMarkSelected();
+}
+
+function wifiScanDone(count) {
+  clearTimeout(wifiScanTimer);
+  if (!$id('wifiscanresult')) return;
+  var n = wifiScanNames.length;
+  if (n === 0) wifiScanStatus(count < 0 ? 'The scan gave no result, try again.' : 'No networks found.');
+  else wifiScanStatus('');
+  var all = $id('wifishowall');
+  if (all && n > WIFI_LIST_SHORT && !$id('wifiscanresult').classList.contains('all')) {
+    all.textContent = 'Show all ' + n + ' networks';
+    all.style.display = '';
+  }
+}
+
+function wifiMarkSelected() {
+  var ssidEl = $id('ssid');
+  if (!ssidEl) return;
+  $qa('.wifi-net').forEach(function (el) {
+    el.classList.toggle('sel', el.getAttribute('data-ssid') === ssidEl.value);
+  });
+}
+
+function wifiPickNetwork(row) {
+  var ssidEl = $id('ssid');
+  var pw = $id('passwd');
+  if (!ssidEl) return;
+  var ssid = row.getAttribute('data-ssid');
+  // another network than the saved one: the masked password does not belong to it
+  if (pw && ssid !== wifiSavedSsid) pw.value = '';
+  ssidEl.value = ssid;
+  wifiMarkSelected();
+  if (pw && row.getAttribute('data-sec') != '1') pw.focus();
+}
+
+function wifiResult(cls, txt) {
+  var el = $id('wifi-result');
+  if (!el) return;
+  el.className = 'wifi-result ' + cls;
+  el.textContent = txt;
+}
+
+function wifiConnectStart() {
+  wifiConnectWatch = { t: Date.now(), down: false };
+  wifiResult('info', 'Saved. Connecting...');
+}
+
+// Called with every wifi status message; reports the outcome of the last save once.
+function wifiConnectCheck(stat) {
+  var w = wifiConnectWatch;
+  if (!w) return;
+  if (!$id('wifi-result')) { wifiConnectWatch = null; return; }
+  var elapsed = Date.now() - w.t;
+  if (stat.wificonnstat === 'Connected') {
+    // the add-on needs a moment to store the settings and drop the old connection
+    if (w.down || elapsed > 6000) {
+      wifiConnectWatch = null;
+      wifiResult('ok', 'Connected to ' + stat.wifissid + ', IP address ' + stat.wifiip);
+    }
+    return;
+  }
+  w.down = true;
+  if (elapsed < 4000) return;
+  var fail = '';
+  if (stat.wifireason === 'wrong_password') fail = 'Could not log in to the network. Check the password.';
+  else if (stat.wifireason === 'not_found' || stat.wificonnstat === 'Network not found') fail = 'Network not found. Check the name; only 2.4 GHz networks can be used.';
+  else if (elapsed > 40000) fail = 'Could not connect. Check the network name and the password.';
+  if (fail) {
+    wifiConnectWatch = null;
+    wifiResult('fail', fail);
+  }
 }
 
 //functions to generate SVG images
@@ -4377,7 +4508,6 @@ var wizardRfStandalone = false;
 var wizardSimDevType = null;
 var wizardRemotesInterval = null;
 var wizardWifistatInterval = null;
-var wizardConnectInterval = null;
 var wizardMqttInterval = null;
 var wizardRfCo2Device = false;
 var wizardHru250_300 = false;
@@ -4488,7 +4618,6 @@ function wizardGoTo(step) {
   // Clean up wifistat polling if leaving step 1
   if (wizardCurrentStep === 1) {
     if (wizardWifistatInterval) { clearInterval(wizardWifistatInterval); wizardWifistatInterval = null; }
-    if (wizardConnectInterval) { clearInterval(wizardConnectInterval); wizardConnectInterval = null; }
   }
   // Clean up remotes interval if leaving step 3
   if (wizardCurrentStep === 3 && wizardRemotesInterval) {
@@ -4560,7 +4689,6 @@ function wizardAbort() {
   if (!confirm('Are you sure you want to abort the wizard? No settings will be saved.')) return;
   // Clean up any active intervals
   if (wizardWifistatInterval) { clearInterval(wizardWifistatInterval); wizardWifistatInterval = null; }
-  if (wizardConnectInterval) { clearInterval(wizardConnectInterval); wizardConnectInterval = null; }
   if (wizardRemotesInterval) { clearInterval(wizardRemotesInterval); wizardRemotesInterval = null; }
   if (wizardMqttInterval) { clearInterval(wizardMqttInterval); wizardMqttInterval = null; }
   // Clear wizard state on device
@@ -6098,215 +6226,14 @@ var html_wifisetup = `
 <div class="header">
   <h1>WiFi setup</h1>
 </div>
-<div class="pure-g">
-  <div class="pure-u-1 pure-u-md-3-5">
-    <form class="pure-form pure-form-aligned" id="wifiform" action="#">
-      <fieldset>
-        <div class="pure-control-group">
-          <label for="ssid">SSID</label>
-          <input id="ssid" maxlength="64" type="text"
-            oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('ssid-msg').innerHTML = 'SSID truncated to 32 characters.'; } else { document.getElementById('ssid-msg').innerHTML = ''; }">
-          <span id="ssid-msg" style="color: red;"></span>
-        </div>
-        <div class="pure-control-group">
-          <label for="passwd">Password</label>
-          <input id="passwd" type="Password" maxlength="65" type="text"
-            oninput="if(this.value.length > 64) { this.value = this.value.substring(0, 64); document.getElementById('passwd-msg').innerHTML = 'Password truncated to 64 characters.'; } else { document.getElementById('passwd-msg').innerHTML = ''; }">
-          <span id="passwd-msg" style="color: red;"></span>
-        </div>
-        <div class="pure-control-group">
-          <label for="wifi-showpwd">Show Password</label>
-          <input id="wifi-showpwd" type="checkbox" onclick="togglePwd()">
-        </div>
-        <div class="pure-controls">
-          <button id="wifisubmit" class="pure-button pure-button-primary">Save</button>&nbsp;&nbsp;
-          <button id="reboot" class="pure-button">Reboot</button>
-        </div>
-        <div id="rebootscript"></div>
-        <br>
-        <div class="pure-control-group">
-          <label class="pure-radio" for="option-dhcp-on">Use DHCP</label>
-          <input id="option-dhcp-on" type="radio" name="option-dhcp" onchange='radio("dhcp", "on")' value="on"> on
-          <input id="option-dhcp-off" type="radio" name="option-dhcp" onchange='radio("dhcp", "off")' value="off"> off
-        </div>
-        <div class="pure-control-group">
-          <label for="hostname">Hostname</label>
-          <input id="hostname" type="text">
-        </div>
-        <div class="pure-control-group">
-          <label for="ip">IP address</label>
-          <input id="ip" type="text">
-        </div>
-        <div class="pure-control-group">
-          <label for="subnet">Subnet</label>
-          <input id="subnet" type="text">
-        </div>
-        <div class="pure-control-group">
-          <label for="gateway">Gateway</label>
-          <input id="gateway" type="text">
-        </div>
-        <div class="pure-control-group">
-          <label for="dns1">DNS server 1</label>
-          <input id="dns1" type="text">
-        </div>
-        <div class="pure-control-group">
-          <label for="dns2">DNS server 2</label>
-          <input id="dns2" type="text">
-        </div>
-        <div class="pure-control-group">
-          <label for="ntpserver">NTP server</label>
-          <input id="ntpserver" type="text">
-        </div>
-        <div class="pure-control-group">
-          <label for="timezone">Timezone</label>
-          <select name="timezone" id="timezone">
-            <option value="Europe/Amsterdam" selected>Europe/Amsterdam</option>
-            <option value="Europe/Andorra">Europe/Andorra</option>
-            <option value="Europe/Athens">Europe/Athens</option>
-            <option value="Europe/Belgrade">Europe/Belgrade</option>
-            <option value="Europe/Berlin">Europe/Berlin</option>
-            <option value="Europe/Bratislava">Europe/Bratislava</option>
-            <option value="Europe/Brussels">Europe/Brussels</option>
-            <option value="Europe/Bucharest">Europe/Bucharest</option>
-            <option value="Europe/Budapest">Europe/Budapest</option>
-            <option value="Europe/Busingen">Europe/Busingen</option>
-            <option value="Europe/Chisinau">Europe/Chisinau</option>
-            <option value="Europe/Copenhagen">Europe/Copenhagen</option>
-            <option value="Europe/Dublin">Europe/Dublin</option>
-            <option value="Europe/Gibraltar">Europe/Gibraltar</option>
-            <option value="Europe/Guernsey">Europe/Guernsey</option>
-            <option value="Europe/Helsinki">Europe/Helsinki</option>
-            <option value="Europe/Isle_of_Man">Europe/Isle_of_Man</option>
-            <option value="Europe/Istanbul">Europe/Istanbul</option>
-            <option value="Europe/Jersey">Europe/Jersey</option>
-            <option value="Europe/Kaliningrad">Europe/Kaliningrad</option>
-            <option value="Europe/Kyiv">Europe/Kyiv</option>
-            <option value="Europe/Kirov">Europe/Kirov</option>
-            <option value="Europe/Lisbon">Europe/Lisbon</option>
-            <option value="Europe/Ljubljana">Europe/Ljubljana</option>
-            <option value="Europe/London">Europe/London</option>
-            <option value="Europe/Luxembourg">Europe/Luxembourg</option>
-            <option value="Europe/Madrid">Europe/Madrid</option>
-            <option value="Europe/Malta">Europe/Malta</option>
-            <option value="Europe/Mariehamn">Europe/Mariehamn</option>
-            <option value="Europe/Minsk">Europe/Minsk</option>
-            <option value="Europe/Monaco">Europe/Monaco</option>
-            <option value="Europe/Moscow">Europe/Moscow</option>
-            <option value="Europe/Oslo">Europe/Oslo</option>
-            <option value="Europe/Paris">Europe/Paris</option>
-            <option value="Europe/Podgorica">Europe/Podgorica</option>
-            <option value="Europe/Prague">Europe/Prague</option>
-            <option value="Europe/Riga">Europe/Riga</option>
-            <option value="Europe/Rome">Europe/Rome</option>
-            <option value="Europe/Samara">Europe/Samara</option>
-            <option value="Europe/San_Marino">Europe/San_Marino</option>
-            <option value="Europe/Sarajevo">Europe/Sarajevo</option>
-            <option value="Europe/Saratov">Europe/Saratov</option>
-            <option value="Europe/Simferopol">Europe/Simferopol</option>
-            <option value="Europe/Skopje">Europe/Skopje</option>
-            <option value="Europe/Sofia">Europe/Sofia</option>
-            <option value="Europe/Stockholm">Europe/Stockholm</option>
-            <option value="Europe/Tallinn">Europe/Tallinn</option>
-            <option value="Europe/Tirane">Europe/Tirane</option>
-            <option value="Europe/Ulyanovsk">Europe/Ulyanovsk</option>
-            <option value="Europe/Uzhgorod">Europe/Uzhgorod</option>
-            <option value="Europe/Vaduz">Europe/Vaduz</option>
-            <option value="Europe/Vatican">Europe/Vatican</option>
-            <option value="Europe/Vienna">Europe/Vienna</option>
-            <option value="Europe/Vilnius">Europe/Vilnius</option>
-            <option value="Europe/Volgograd">Europe/Volgograd</option>
-            <option value="Europe/Warsaw">Europe/Warsaw</option>
-            <option value="Europe/Zagreb">Europe/Zagreb</option>
-            <option value="Europe/Zaporizhzhia">Europe/Zaporizhzhia</option>
-            <option value="Europe/Zurich">Europe/Zurich</option>
-            <option value="Etc/Greenwich">Etc/Greenwich</option>
-            <option value="Etc/Universal">Etc/Universal</option>
-          </select>
-        </div>
-        <div class="pure-control-group">
-          <label for="aptimeout">AP time out (min)</label>
-          <input id="aptimeout" type="number" min="0" max="255" size="6"
-            title="0-255 minutes, 0: AP always off, 255: always on">
-        </div>
-        <div class="pure-control-group">
-          <label for="appasswd">AP Password</label>
-          <input id="appasswd" maxlength="65" type="text"
-            oninput="if(this.value.length > 64) { this.value = this.value.substring(0, 64); document.getElementById('appasswd-msg').innerHTML = 'AP Password truncated to 64 characters.'; } else { document.getElementById('appasswd-msg').innerHTML = ''; }">
-          <span id="appasswd-msg" style="color: red;"></span>
-        </div>
-
-      </fieldset>
-    </form>
-    <br><br>
-    <table class="pure-table pure-table-bordered wifiinfo" style="margin-left:auto;margin-right:auto;">
-      <thead style="white-space: nowrap;">
-        <tr>
-          <th colspan="2">WiFi status:</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>AP active:</td>
-          <td><span name="apactive">unknown</span></td>
-        </tr>
-        <tr>
-          <td>AP remaining:</td>
-          <td><span name="apremain">unknown</span></td>
-        </tr>
-        <tr>
-          <td>AP IP:</td>
-          <td><span name="apip">unknown</span></td>
-        </tr>
-        <tr>
-          <td>AP SSID:</td>
-          <td><span name="apssid">unknown</span></td>
-        </tr>
-        <tr>
-          <td>WiFi SSID:</td>
-          <td><span name="wifissid">unknown</span></td>
-        </tr>
-        <tr>
-          <td>WiFi status:</td>
-          <td><span name="wificonnstat">unknown</span></td>
-        </tr>
-        <tr>
-          <td>WiFi IP:</td>
-          <td><span name="wifiip">unknown</span></td>
-        </tr>
-        <tr>
-          <td>WiFi security:</td>
-          <td><span name="wifiauth">unknown</span></td>
-        </tr>
-      </tbody>
-    </table>
-    <br><br><br><br>
-  </div>
-  <div class="pure-u-1 pure-u-md-2-5">
-    <div>
-      <div><button id="wifiscan" class="pure-button pure-button-active">Scan</button></div>
-    </div>
-    <div class="hidden">
-      <div>
-        <p>Scan results:</p>
-      </div>
-    </div>
-    <div id="wifiscanresult"></div>
-    <br><br><br>
-  </div>
-</div>
+<div id="wififormslot"></div>
 <script>
-  function togglePwd() {
-    var x = document.getElementById('passwd');
-    if (x.type === 'password') { x.type = 'text'; }
-    else { x.type = 'password'; }
-  }
-  getSettings('wifisetup');
+  wifiFormInit('page');
   function repeat_wifistat() {
     getSettings('wifistat');
     wifistat_to = setTimeout(repeat_wifistat, 1000);
   }
   repeat_wifistat();
-
 </script>
 `;
 
@@ -8068,6 +7995,234 @@ var html_hrudash = `
 
 `;
 
+var html_wifiform = `
+<style>
+  .wifi-nets { margin: 0 0 1.5em 0; }
+  .wifi-nets-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5em; }
+  .wifi-list { border: 1px solid #ccc; border-radius: 4px; overflow: hidden; }
+  .wifi-list:empty { display: none; }
+  .wifi-net { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 .7em; border: 0; border-bottom: 1px solid #e6e6e6; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .wifi-net:last-child { border-bottom: 0; }
+  .wifi-net.sel { background: #e8f2fe; font-weight: bold; }
+  .wifi-net.more { display: none; }
+  .wifi-list.all .wifi-net.more { display: flex; }
+  .wifi-net svg { flex: none; }
+  .wifi-nm { flex: 1; min-width: 0; margin-left: .4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wifi-note { color: #666; font-size: .9em; margin: .5em 0; }
+  .wifi-showall { margin-top: .5em; }
+  .pw-wrap { position: relative; display: inline-block; vertical-align: middle; }
+  .pure-form .pw-wrap input { padding-right: 2.6em; }
+  .pw-eye { position: absolute; right: 0; top: 0; height: 100%; width: 2.6em; padding: 0; border: 0; background: none; color: #666; cursor: pointer; }
+  .pw-eye.on { color: #0078e7; }
+  .wifi-result { display: none; margin: 1em 0; padding: .7em 1em; border-radius: 4px; border: 1px solid #b3d4fc; background: #f0f7ff; }
+  .wifi-result.info, .wifi-result.ok, .wifi-result.fail { display: block; }
+  .wifi-result.ok { border-color: #1cb841; background: #eaf7ee; }
+  .wifi-result.fail { border-color: #e0786f; background: #fdecea; }
+  .wifi-form details summary { cursor: pointer; margin: 1.5em 0 1em 0; font-weight: bold; }
+  .wifi-reboot { margin: 2em 0; }
+  @media (min-width: 481px) {
+    .wifi-form .pure-form input[type=text], .wifi-form .pure-form input[type=password], .wifi-form .pure-form select { width: 13em; }
+  }
+  @media (max-width: 480px) {
+    .wifi-form .pure-form input[type=text], .wifi-form .pure-form input[type=password], .wifi-form .pure-form select { width: 100%; }
+    .wifi-form .pw-wrap { display: block; }
+    .wifi-form .wifi-main-btn { width: 100%; min-height: 44px; }
+    .wifi-form .wifiinfo { width: 100%; }
+  }
+</style>
+<div class="wifi-form">
+  <div class="wifi-nets">
+    <div class="wifi-nets-head">
+      <strong>Available networks</strong>
+      <button id="wifiscan" type="button" class="pure-button">Scan again</button>
+    </div>
+    <div id="wifiscanstatus" class="wifi-note"></div>
+    <div id="wifiscanresult" class="wifi-list"></div>
+    <button id="wifishowall" type="button" class="pure-button wifi-showall" style="display:none"></button>
+    <div class="wifi-note">Only 2.4 GHz networks are listed, the add-on cannot use 5 GHz.</div>
+  </div>
+  <form class="pure-form pure-form-aligned" id="wifiform" action="#">
+    <fieldset>
+      <div class="pure-control-group">
+        <label for="ssid">Network name</label>
+        <input id="ssid" maxlength="64" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
+          oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('ssid-msg').innerHTML = 'SSID truncated to 32 characters.'; } else { document.getElementById('ssid-msg').innerHTML = ''; }">
+        <span id="ssid-msg" style="color: red;"></span>
+      </div>
+      <div class="pure-control-group">
+        <label for="passwd">Password</label>
+        <span class="pw-wrap"><input id="passwd" type="password" maxlength="65" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
+            oninput="if(this.value.length > 64) { this.value = this.value.substring(0, 64); document.getElementById('passwd-msg').innerHTML = 'Password truncated to 64 characters.'; } else { document.getElementById('passwd-msg').innerHTML = ''; }"><button type="button" class="pw-eye" data-target="passwd" title="Show password" aria-label="Show password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+        <span id="passwd-msg" style="color: red;"></span>
+      </div>
+      <div class="pure-control-group">
+        <label for="hostname">Hostname</label>
+        <input id="hostname" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="wifi-result" class="wifi-result"></div>
+      <div class="pure-controls">
+        <button id="wifisubmit" type="button" class="pure-button pure-button-primary wifi-main-btn">Save and connect</button>
+      </div>
+      <details id="wifi-advanced">
+        <summary>Advanced network settings</summary>
+        <div class="pure-control-group">
+          <label class="pure-radio" for="option-dhcp-on">Use DHCP</label>
+          <input id="option-dhcp-on" type="radio" name="option-dhcp" onchange='radio("dhcp", "on")' value="on"> on
+          <input id="option-dhcp-off" type="radio" name="option-dhcp" onchange='radio("dhcp", "off")' value="off"> off
+        </div>
+        <div class="pure-control-group">
+          <label for="ip">IP address</label>
+          <input id="ip" type="text" inputmode="decimal">
+        </div>
+        <div class="pure-control-group">
+          <label for="subnet">Subnet</label>
+          <input id="subnet" type="text" inputmode="decimal">
+        </div>
+        <div class="pure-control-group">
+          <label for="gateway">Gateway</label>
+          <input id="gateway" type="text" inputmode="decimal">
+        </div>
+        <div class="pure-control-group">
+          <label for="dns1">DNS server 1</label>
+          <input id="dns1" type="text" inputmode="decimal">
+        </div>
+        <div class="pure-control-group">
+          <label for="dns2">DNS server 2</label>
+          <input id="dns2" type="text" inputmode="decimal">
+        </div>
+        <div class="pure-control-group">
+          <label for="ntpserver">NTP server</label>
+          <input id="ntpserver" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="pure-control-group">
+          <label for="timezone">Timezone</label>
+        <select name="timezone" id="timezone">
+          <option value="Europe/Amsterdam" selected>Europe/Amsterdam</option>
+          <option value="Europe/Andorra">Europe/Andorra</option>
+          <option value="Europe/Athens">Europe/Athens</option>
+          <option value="Europe/Belgrade">Europe/Belgrade</option>
+          <option value="Europe/Berlin">Europe/Berlin</option>
+          <option value="Europe/Bratislava">Europe/Bratislava</option>
+          <option value="Europe/Brussels">Europe/Brussels</option>
+          <option value="Europe/Bucharest">Europe/Bucharest</option>
+          <option value="Europe/Budapest">Europe/Budapest</option>
+          <option value="Europe/Busingen">Europe/Busingen</option>
+          <option value="Europe/Chisinau">Europe/Chisinau</option>
+          <option value="Europe/Copenhagen">Europe/Copenhagen</option>
+          <option value="Europe/Dublin">Europe/Dublin</option>
+          <option value="Europe/Gibraltar">Europe/Gibraltar</option>
+          <option value="Europe/Guernsey">Europe/Guernsey</option>
+          <option value="Europe/Helsinki">Europe/Helsinki</option>
+          <option value="Europe/Isle_of_Man">Europe/Isle_of_Man</option>
+          <option value="Europe/Istanbul">Europe/Istanbul</option>
+          <option value="Europe/Jersey">Europe/Jersey</option>
+          <option value="Europe/Kaliningrad">Europe/Kaliningrad</option>
+          <option value="Europe/Kyiv">Europe/Kyiv</option>
+          <option value="Europe/Kirov">Europe/Kirov</option>
+          <option value="Europe/Lisbon">Europe/Lisbon</option>
+          <option value="Europe/Ljubljana">Europe/Ljubljana</option>
+          <option value="Europe/London">Europe/London</option>
+          <option value="Europe/Luxembourg">Europe/Luxembourg</option>
+          <option value="Europe/Madrid">Europe/Madrid</option>
+          <option value="Europe/Malta">Europe/Malta</option>
+          <option value="Europe/Mariehamn">Europe/Mariehamn</option>
+          <option value="Europe/Minsk">Europe/Minsk</option>
+          <option value="Europe/Monaco">Europe/Monaco</option>
+          <option value="Europe/Moscow">Europe/Moscow</option>
+          <option value="Europe/Oslo">Europe/Oslo</option>
+          <option value="Europe/Paris">Europe/Paris</option>
+          <option value="Europe/Podgorica">Europe/Podgorica</option>
+          <option value="Europe/Prague">Europe/Prague</option>
+          <option value="Europe/Riga">Europe/Riga</option>
+          <option value="Europe/Rome">Europe/Rome</option>
+          <option value="Europe/Samara">Europe/Samara</option>
+          <option value="Europe/San_Marino">Europe/San_Marino</option>
+          <option value="Europe/Sarajevo">Europe/Sarajevo</option>
+          <option value="Europe/Saratov">Europe/Saratov</option>
+          <option value="Europe/Simferopol">Europe/Simferopol</option>
+          <option value="Europe/Skopje">Europe/Skopje</option>
+          <option value="Europe/Sofia">Europe/Sofia</option>
+          <option value="Europe/Stockholm">Europe/Stockholm</option>
+          <option value="Europe/Tallinn">Europe/Tallinn</option>
+          <option value="Europe/Tirane">Europe/Tirane</option>
+          <option value="Europe/Ulyanovsk">Europe/Ulyanovsk</option>
+          <option value="Europe/Uzhgorod">Europe/Uzhgorod</option>
+          <option value="Europe/Vaduz">Europe/Vaduz</option>
+          <option value="Europe/Vatican">Europe/Vatican</option>
+          <option value="Europe/Vienna">Europe/Vienna</option>
+          <option value="Europe/Vilnius">Europe/Vilnius</option>
+          <option value="Europe/Volgograd">Europe/Volgograd</option>
+          <option value="Europe/Warsaw">Europe/Warsaw</option>
+          <option value="Europe/Zagreb">Europe/Zagreb</option>
+          <option value="Europe/Zaporizhzhia">Europe/Zaporizhzhia</option>
+          <option value="Europe/Zurich">Europe/Zurich</option>
+          <option value="Etc/Greenwich">Etc/Greenwich</option>
+          <option value="Etc/Universal">Etc/Universal</option>
+        </select>
+        </div>
+        <div class="pure-control-group">
+          <label for="aptimeout">AP time out (min)</label>
+          <input id="aptimeout" type="number" min="0" max="255" size="6"
+            title="0-255 minutes, 0: access point always off, 255: always on">
+        </div>
+        <div class="pure-control-group">
+          <label for="appasswd">AP password</label>
+          <span class="pw-wrap"><input id="appasswd" type="password" maxlength="65" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
+              oninput="if(this.value.length > 64) { this.value = this.value.substring(0, 64); document.getElementById('appasswd-msg').innerHTML = 'Access point password truncated to 64 characters.'; } else { document.getElementById('appasswd-msg').innerHTML = ''; }"><button type="button" class="pw-eye" data-target="appasswd" title="Show password" aria-label="Show password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+          <span id="appasswd-msg" style="color: red;"></span>
+        </div>
+      </details>
+    </fieldset>
+  </form>
+  <table class="pure-table pure-table-bordered wifiinfo" style="margin: 1.5em 0;">
+    <thead style="white-space: nowrap;">
+      <tr>
+        <th colspan="2">WiFi status:</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>WiFi SSID:</td>
+        <td><span name="wifissid">unknown</span></td>
+      </tr>
+      <tr>
+        <td>WiFi status:</td>
+        <td><span name="wificonnstat">unknown</span></td>
+      </tr>
+      <tr>
+        <td>WiFi IP:</td>
+        <td><span name="wifiip">unknown</span></td>
+      </tr>
+      <tr class="wifi-page-only">
+        <td>WiFi security:</td>
+        <td><span name="wifiauth">unknown</span></td>
+      </tr>
+      <tr class="wifi-page-only">
+        <td>AP active:</td>
+        <td><span name="apactive">unknown</span></td>
+      </tr>
+      <tr class="wifi-page-only">
+        <td>AP remaining:</td>
+        <td><span name="apremain">unknown</span></td>
+      </tr>
+      <tr class="wifi-page-only">
+        <td>AP IP:</td>
+        <td><span name="apip">unknown</span></td>
+      </tr>
+      <tr class="wifi-page-only">
+        <td>AP SSID:</td>
+        <td><span name="apssid">unknown</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="wifi-reboot wifi-page-only">
+    <button id="reboot" type="button" class="pure-button">Reboot add-on</button>
+    <div id="rebootscript"></div>
+  </div>
+</div>
+
+`;
+
 var html_remotessetup = `
 <div class="header">
   <h1>RF devices setup</h1>
@@ -8681,6 +8836,37 @@ var html_wizard = `
     background: #1cb841;
   }
 
+  @media (max-width: 480px) {
+    .wizard-indicators li .wiz-lbl {
+      display: none;
+    }
+
+    .wizard-indicators li.active .wiz-lbl {
+      display: inline;
+    }
+
+    .wizard-indicators li .wiz-line {
+      width: 14px;
+      margin: 0 4px;
+    }
+
+    .wizard-step .pure-form input[type=text],
+    .wizard-step .pure-form input[type=password],
+    .wizard-step .pure-form select {
+      width: 100%;
+    }
+
+    .wizard-step .label-spacer {
+      display: none;
+    }
+  }
+
+  @media (min-width: 481px) {
+    .wizard-step .pure-form-aligned .pure-controls {
+      margin-left: 16em;
+    }
+  }
+
   .wizard-nav {
     margin: 2em 0;
     text-align: right;
@@ -8723,194 +8909,18 @@ var html_wizard = `
 </style>
 
 <ul class="wizard-indicators" id="wizard-indicators">
-  <li class="active" data-step="1"><span class="wiz-num">1</span> WiFi</li>
-  <li data-step="2"><span class="wiz-line"></span><span class="wiz-num">2</span> Device</li>
-  <li data-step="3" id="wiz-ind-rf"><span class="wiz-line"></span><span class="wiz-num">3</span> RF</li>
-  <li data-step="4"><span class="wiz-line"></span><span class="wiz-num">4</span> MQTT</li>
-  <li data-step="5" id="wiz-ind-ha"><span class="wiz-line"></span><span class="wiz-num">5</span> HA</li>
+  <li class="active" data-step="1"><span class="wiz-num">1</span><span class="wiz-lbl">WiFi</span></li>
+  <li data-step="2"><span class="wiz-line"></span><span class="wiz-num">2</span><span class="wiz-lbl">Device</span></li>
+  <li data-step="3" id="wiz-ind-rf"><span class="wiz-line"></span><span class="wiz-num">3</span><span class="wiz-lbl">RF</span></li>
+  <li data-step="4"><span class="wiz-line"></span><span class="wiz-num">4</span><span class="wiz-lbl">MQTT</span></li>
+  <li data-step="5" id="wiz-ind-ha"><span class="wiz-line"></span><span class="wiz-num">5</span><span class="wiz-lbl">HA</span></li>
 </ul>
 
-<!-- Step 1: WiFi Setup -->
+<!-- Step 1: WiFi Setup (form shared with the wifi page, see html_wifiform.html) -->
 <div class="wizard-step active" id="wizard-step-1">
   <h2>WiFi setup</h2>
-  <p>Connect your device to your WiFi network.</p>
-  <div class="pure-g">
-    <div class="pure-u-1 pure-u-md-3-5">
-      <form class="pure-form pure-form-aligned" id="wifiform" action="#">
-        <fieldset>
-          <div class="pure-control-group">
-            <label for="ssid">SSID</label>
-            <input id="ssid" maxlength="64" type="text"
-              oninput="if(this.value.length > 32) { this.value = this.value.substring(0, 32); document.getElementById('ssid-msg').innerHTML = 'SSID truncated to 32 characters.'; } else { document.getElementById('ssid-msg').innerHTML = ''; }">
-            <span id="ssid-msg" style="color: red;"></span>
-          </div>
-          <div class="pure-control-group">
-            <label for="passwd">Password</label>
-            <input id="passwd" type="Password" maxlength="65" type="text"
-              oninput="if(this.value.length > 64) { this.value = this.value.substring(0, 64); document.getElementById('passwd-msg').innerHTML = 'Password truncated to 64 characters.'; } else { document.getElementById('passwd-msg').innerHTML = ''; }">
-            <span id="passwd-msg" style="color: red;"></span>
-          </div>
-          <div class="pure-control-group">
-            <label for="wiz-showpwd">Show Password</label>
-            <input id="wiz-showpwd" type="checkbox"
-              onclick="var x=document.getElementById('passwd');x.type=x.type==='password'?'text':'password';">
-          </div>
-          <div class="pure-control-group">
-            <label for="hostname">Hostname</label>
-            <input id="hostname" type="text">
-          </div>
-          <div class="pure-control-group">
-            <span class="label-spacer">&nbsp;</span>
-            <button id="wiz-wifi-connect" type="button" class="pure-button pure-button-primary">Connect</button>
-          </div>
-          <details id="wiz-wifi-advanced">
-            <summary style="cursor:pointer; margin:1em 0; font-weight:bold;">Advanced network settings</summary>
-            <div class="pure-control-group">
-              <label class="pure-radio" for="option-dhcp-on">Use DHCP</label>
-              <input id="option-dhcp-on" type="radio" name="option-dhcp" onchange='radio("dhcp", "on")' value="on"> on
-              <input id="option-dhcp-off" type="radio" name="option-dhcp" onchange='radio("dhcp", "off")' value="off">
-              off
-            </div>
-            <div class="pure-control-group">
-              <label for="ip">IP address</label>
-              <input id="ip" type="text">
-            </div>
-            <div class="pure-control-group">
-              <label for="subnet">Subnet</label>
-              <input id="subnet" type="text">
-            </div>
-            <div class="pure-control-group">
-              <label for="gateway">Gateway</label>
-              <input id="gateway" type="text">
-            </div>
-            <div class="pure-control-group">
-              <label for="dns1">DNS server 1</label>
-              <input id="dns1" type="text">
-            </div>
-            <div class="pure-control-group">
-              <label for="dns2">DNS server 2</label>
-              <input id="dns2" type="text">
-            </div>
-            <div class="pure-control-group">
-              <label for="ntpserver">NTP server</label>
-              <input id="ntpserver" type="text">
-            </div>
-            <div class="pure-control-group">
-              <label for="timezone">Timezone</label>
-              <select name="timezone" id="timezone">
-                <option value="Europe/Amsterdam" selected>Europe/Amsterdam</option>
-                <option value="Europe/Andorra">Europe/Andorra</option>
-                <option value="Europe/Athens">Europe/Athens</option>
-                <option value="Europe/Belgrade">Europe/Belgrade</option>
-                <option value="Europe/Berlin">Europe/Berlin</option>
-                <option value="Europe/Bratislava">Europe/Bratislava</option>
-                <option value="Europe/Brussels">Europe/Brussels</option>
-                <option value="Europe/Bucharest">Europe/Bucharest</option>
-                <option value="Europe/Budapest">Europe/Budapest</option>
-                <option value="Europe/Busingen">Europe/Busingen</option>
-                <option value="Europe/Chisinau">Europe/Chisinau</option>
-                <option value="Europe/Copenhagen">Europe/Copenhagen</option>
-                <option value="Europe/Dublin">Europe/Dublin</option>
-                <option value="Europe/Gibraltar">Europe/Gibraltar</option>
-                <option value="Europe/Guernsey">Europe/Guernsey</option>
-                <option value="Europe/Helsinki">Europe/Helsinki</option>
-                <option value="Europe/Isle_of_Man">Europe/Isle_of_Man</option>
-                <option value="Europe/Istanbul">Europe/Istanbul</option>
-                <option value="Europe/Jersey">Europe/Jersey</option>
-                <option value="Europe/Kaliningrad">Europe/Kaliningrad</option>
-                <option value="Europe/Kyiv">Europe/Kyiv</option>
-                <option value="Europe/Kirov">Europe/Kirov</option>
-                <option value="Europe/Lisbon">Europe/Lisbon</option>
-                <option value="Europe/Ljubljana">Europe/Ljubljana</option>
-                <option value="Europe/London">Europe/London</option>
-                <option value="Europe/Luxembourg">Europe/Luxembourg</option>
-                <option value="Europe/Madrid">Europe/Madrid</option>
-                <option value="Europe/Malta">Europe/Malta</option>
-                <option value="Europe/Mariehamn">Europe/Mariehamn</option>
-                <option value="Europe/Minsk">Europe/Minsk</option>
-                <option value="Europe/Monaco">Europe/Monaco</option>
-                <option value="Europe/Moscow">Europe/Moscow</option>
-                <option value="Europe/Oslo">Europe/Oslo</option>
-                <option value="Europe/Paris">Europe/Paris</option>
-                <option value="Europe/Podgorica">Europe/Podgorica</option>
-                <option value="Europe/Prague">Europe/Prague</option>
-                <option value="Europe/Riga">Europe/Riga</option>
-                <option value="Europe/Rome">Europe/Rome</option>
-                <option value="Europe/Samara">Europe/Samara</option>
-                <option value="Europe/San_Marino">Europe/San_Marino</option>
-                <option value="Europe/Sarajevo">Europe/Sarajevo</option>
-                <option value="Europe/Saratov">Europe/Saratov</option>
-                <option value="Europe/Simferopol">Europe/Simferopol</option>
-                <option value="Europe/Skopje">Europe/Skopje</option>
-                <option value="Europe/Sofia">Europe/Sofia</option>
-                <option value="Europe/Stockholm">Europe/Stockholm</option>
-                <option value="Europe/Tallinn">Europe/Tallinn</option>
-                <option value="Europe/Tirane">Europe/Tirane</option>
-                <option value="Europe/Ulyanovsk">Europe/Ulyanovsk</option>
-                <option value="Europe/Uzhgorod">Europe/Uzhgorod</option>
-                <option value="Europe/Vaduz">Europe/Vaduz</option>
-                <option value="Europe/Vatican">Europe/Vatican</option>
-                <option value="Europe/Vienna">Europe/Vienna</option>
-                <option value="Europe/Vilnius">Europe/Vilnius</option>
-                <option value="Europe/Volgograd">Europe/Volgograd</option>
-                <option value="Europe/Warsaw">Europe/Warsaw</option>
-                <option value="Europe/Zagreb">Europe/Zagreb</option>
-                <option value="Europe/Zaporizhzhia">Europe/Zaporizhzhia</option>
-                <option value="Europe/Zurich">Europe/Zurich</option>
-                <option value="Etc/Greenwich">Etc/Greenwich</option>
-                <option value="Etc/Universal">Etc/Universal</option>
-              </select>
-            </div>
-            <div class="pure-control-group">
-              <label for="aptimeout">AP time out (min)</label>
-              <input id="aptimeout" type="number" min="0" max="255" size="6"
-                title="0-255 minutes, 0: AP always off, 255: always on">
-            </div>
-            <div class="pure-control-group">
-              <label for="appasswd">AP Password</label>
-              <input id="appasswd" maxlength="65" type="text"
-                oninput="if(this.value.length > 64) { this.value = this.value.substring(0, 64); document.getElementById('appasswd-msg').innerHTML = 'AP Password truncated to 64 characters.'; } else { document.getElementById('appasswd-msg').innerHTML = ''; }">
-              <span id="appasswd-msg" style="color: red;"></span>
-            </div>
-          </details>
-        </fieldset>
-      </form>
-      <br>
-      <table class="pure-table pure-table-bordered" style="margin-left:auto;margin-right:auto;">
-        <thead style="white-space: nowrap;">
-          <tr>
-            <th colspan="2">WiFi status:</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>WiFi SSID:</td>
-            <td><span name="wifissid">unknown</span></td>
-          </tr>
-          <tr>
-            <td>WiFi status:</td>
-            <td><span name="wificonnstat">unknown</span></td>
-          </tr>
-          <tr>
-            <td>WiFi IP:</td>
-            <td><span name="wifiip">unknown</span></td>
-          </tr>
-        </tbody>
-      </table>
-      <br>
-    </div>
-    <div class="pure-u-1 pure-u-md-2-5">
-      <div>
-        <div><button id="wifiscan" class="pure-button pure-button-active">Scan</button></div>
-      </div>
-      <div class="hidden">
-        <div>
-          <p>Scan results:</p>
-        </div>
-      </div>
-      <div id="wifiscanresult"></div>
-    </div>
-  </div>
+  <p>Connect the add-on to your wifi network.</p>
+  <div id="wififormslot"></div>
 </div>
 
 <!-- Step 2: Device & Defaults -->
@@ -9173,7 +9183,7 @@ var html_wizard = `
 
 <!-- Finish overlay -->
 <div id="wizard-reboot-overlay"
-  style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.95); z-index:9999; text-align:center; padding-top:15%;">
+  style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.95); z-index:9999; text-align:center; padding:15% 1em 0 1em; box-sizing:border-box;">
   <h2>Setup complete!</h2>
   <p id="wizard-finish-status">Saving configuration...</p>
   <p id="wizard-powercycle-msg" style="display:none"></p>
@@ -9185,7 +9195,7 @@ var html_wizard = `
 </div>
 
 <script>
-  getSettings('wifisetup');
+  wifiFormInit('wizard');
   getSettings('wifistat');
 </script>
 `;

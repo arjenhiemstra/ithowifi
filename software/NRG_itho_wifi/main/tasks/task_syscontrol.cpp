@@ -409,8 +409,10 @@ void execSystemControlTasks()
       digitalWrite(hardwareManager.wifi_led_pin, LOW);
     }
   }
-  if (runscan && !wifiSTAconnecting) // a scan would break off a reconnect that is still running
+  static unsigned long lastScanPoll = 0;
+  if (runscan && !wifiSTAconnecting && millis() - lastScanPoll > 250) // a scan would break off a reconnect that is still running
   {
+    lastScanPoll = millis();
     runscan = false;
     scan.once_ms(10, wifiScan);
   }
