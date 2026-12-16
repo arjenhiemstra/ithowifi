@@ -13,6 +13,11 @@ Fourth beta of the 3.4 line. A wifi setup that works on a phone, the heat recove
 - **Wifi setup redone, also for phones.** The wifi page and the first step of the setup wizard share one form. It scans when it opens and lists every network name once, strongest first; a tap fills in the name. After saving, the page tells whether the add-on connected and with which IP address, or why not (wrong password, network not found). The other network settings sit under "Advanced network settings". Fields are full width on a phone and the step bar of the wizard fits on a small screen.
 - **Smaller firmware.** About 130 KB less flash use: the TLS code is built as client only, error names and assert texts are left out, text formatting uses the routines in the ESP32 ROM, and the settings tables are stored more compactly. A failed assert still restarts the add-on and writes a coredump, without the file and line text.
 
+### Fixes
+
+- **Heat recovery overview: HRU 350 and HRU ECO.** These units measure in two places, both behind the heat exchanger. The overview now shows those as "supply to house" and "exhaust air out" and leaves out the room and outdoor temperatures the unit only repeats. The frost protection pill follows the unit status instead of a start-up counter, and a negative speed or a humidity above 100 % is not shown.
+- **Heat recovery overview: HRU 250-300 (#411).** The bypass was drawn the wrong way round: this unit reports 100 during heat recovery and 0 during summer bypass. Temperatures that a unit without those sensors reports as fixed values (22, 10 and 10 °C) are left out.
+
 ### Firmware binary
 
 https://github.com/arjenhiemstra/ithowifi/releases/download/Version-3.4.0-beta4/nrgitho-v3.4.0-beta4.bin
