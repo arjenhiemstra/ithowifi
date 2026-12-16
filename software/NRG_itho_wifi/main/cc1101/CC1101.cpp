@@ -318,6 +318,9 @@ void CC1101::sendData(CC1101Packet *packet)
   writeCommand(CC1101_SIDLE);
   // start sending packet
   writeCommand(CC1101_STX);
+  // The chip still reports IDLE right after the strobe. Wait until it transmits, otherwise the wait
+  // for IDLE below can end at once and the caller cuts off a frame that fits the FIFO.
+  waitMarcState(CC1101_MARCSTATE_TX, CC1101_MARCSTATE_TXFIFO_UNDERFLOW, TX_START_WAIT_MS);
 
   const uint32_t start = millis();
 
