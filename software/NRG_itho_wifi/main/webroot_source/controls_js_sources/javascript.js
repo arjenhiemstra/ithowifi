@@ -3451,6 +3451,7 @@ var hruKeys = {
   bypassPct: ['Current bypass share (%)'],
   // HRU 250-300: reads 100 during heat recovery and 0 during summer bypass (issue 411)
   bypassInv: ['Percentage that the bypass valve is open (%)'],
+  mixed: ['Measured temperature of mixed outside air (°C)'],
   bypassPos: ['Bypass position', 'Bypass position (pulse)'],
   frost: ['Frost status'],
   status: ['Status'],
@@ -3540,8 +3541,13 @@ function hruBuild(status) {
   }
   if (bypassInv !== undefined) {
     if (bypassPct === undefined) bypassPct = Math.max(0, Math.min(100, 100 - bypassInv));
-    // an HRU 250-300 without these sensors reports fixed values
-    if (supply === 22 && outdoor === 10 && exhaust === 10) supply = outdoor = exhaust = undefined;
+    // an HRU 250-300 without these sensors reports fixed values; the outdoor air is then only
+    // measured behind the frost valve (-327.68 = no sensor)
+    if (supply === 22 && outdoor === 10 && exhaust === 10) {
+      supply = outdoor = exhaust = undefined;
+      var mixed = num('mixed');
+      if (mixed > -100 && mixed < 100) outdoor = mixed;
+    }
   }
   if (speed < 0) speed = undefined;
   var any = [outdoor, supply, extract, exhaust, supRpm, exhRpm, rpm, speed].some(function (v) { return v !== undefined; });
