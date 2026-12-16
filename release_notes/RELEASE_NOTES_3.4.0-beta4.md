@@ -16,7 +16,7 @@ Fourth beta of the 3.4 line. A wifi setup that works on a phone, the heat recove
 ### Fixes
 
 - **Heat recovery overview: HRU 350 and HRU ECO.** These units measure in two places, both behind the heat exchanger. The overview now shows those as "supply to house" and "exhaust air out" and leaves out the room and outdoor temperatures the unit only repeats. The frost protection pill follows the unit status instead of a start-up counter, and a negative speed or a humidity above 100 % is not shown.
-- **Heat recovery overview: HRU 250-300 (#411).** The bypass was drawn the wrong way round: this unit reports 100 during heat recovery and 0 during summer bypass. Temperatures that a unit without those sensors reports as fixed values (22, 10 and 10 °C) are left out.
+- **Heat recovery overview: HRU 250-300 (#411).** The bypass was drawn the wrong way round: this unit reports 100 during heat recovery and 0 during summer bypass. Temperatures that a unit without those sensors reports as fixed values (22, 10 and 10 °C) are left out. The outdoor air temperature then comes from the sensor behind the frost valve ("mixed outside air").
 
 - **RF (old protocol): frames cut short.** The radio could be switched off in the middle of a short frame, so an old CVE missed commands now and then. The add-on now waits until the frame is really sent.
 
