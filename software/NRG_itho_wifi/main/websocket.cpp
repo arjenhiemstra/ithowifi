@@ -1,5 +1,7 @@
 #include "websocket.h"
 #include "managers/SecureWebCommLite.h"
+#include "managers/WiFiConnectionManager.h"
+#include "managers/wifi_fail_reason.h"
 #include "ithodevice/i2c_service.h"
 #include "ithodevice/WpuFaultSettings.h"
 #include "ithodevice/AutotempRooms.h"
@@ -115,6 +117,7 @@ void jsonWsSend(const char *rootName)
     wifiinfo["wifissid"] = WiFi.SSID();
     wifiinfo["wifimac"] = WiFi.macAddress();
     wifiinfo["wificonnstat"] = wifiConfig.wl_status_to_name(WiFi.status());
+    wifiinfo["wifireason"] = WiFi.isConnected() ? "" : wifiFailReasonKey(wifiLastDisconnectReason);
     wifiinfo["wifiip"] = wifiip;
     // Negotiated WiFi security of the STA link (confirms WPA2 vs WPA3 in use)
     {

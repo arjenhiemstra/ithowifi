@@ -1,6 +1,8 @@
 #include "tasks/task_syscontrol.h"
 
 DNSServer dnsServer;
+volatile uint8_t wifiLastDisconnectReason = 0;
+volatile unsigned long wifiScanDoneMs = 0;
 bool wifiModeAP = false;
 bool wifiSTAshouldConnect = false;
 bool wifiSTAconnected = false;
@@ -105,6 +107,7 @@ void WiFiEvent(WiFiEvent_t event, arduino_event_info_t info)
     strlcpy(buf, "WiFi interface ready", sizeof(buf));
     break;
   case ARDUINO_EVENT_WIFI_SCAN_DONE:
+    wifiScanDoneMs = millis();
     strlcpy(buf, "Completed scan for access points", sizeof(buf));
     break;
   case ARDUINO_EVENT_WIFI_STA_START:
@@ -118,6 +121,7 @@ void WiFiEvent(WiFiEvent_t event, arduino_event_info_t info)
     strlcpy(buf, "Connected to access point", sizeof(buf));
     break;
   case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
+    wifiLastDisconnectReason = info.wifi_sta_disconnected.reason;
     wifiSTAconnected = false;
     wifiSTAshouldConnect = true;
     strlcpy(buf, "Disconnected from WiFi access point", sizeof(buf));
@@ -128,6 +132,7 @@ void WiFiEvent(WiFiEvent_t event, arduino_event_info_t info)
   case ARDUINO_EVENT_WIFI_STA_GOT_IP:
   {
     wifiSTAconnected = true;
+    wifiLastDisconnectReason = 0;
     logWifiInfo();
     strlcpy(buf, "WiFi client got IP", sizeof(buf));
     break;

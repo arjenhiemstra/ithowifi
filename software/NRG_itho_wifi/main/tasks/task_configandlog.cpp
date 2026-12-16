@@ -183,6 +183,7 @@ void execLogAndConfigTasks()
         char buf[128]{};
         snprintf(buf, sizeof(buf), "Wifi settings changed, connecting to %s", wifiConfig.ssid);
         logMessagejson(buf, WEBINTERFACE);
+        wifiLastDisconnectReason = 0; // the web interface reports why this attempt fails
         connectWiFiSTA();
       }
       else

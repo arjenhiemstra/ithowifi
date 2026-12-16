@@ -274,20 +274,54 @@ const char *WifiConfig::getTimeZoneStr() const
   return tz_string;
 }
 
+// Tell the web interface that the list is complete; count -1 = the scan gave no result.
+static void wifiScanDone(int count)
+{
+  JsonDocument root;
+  root["wifiscandone"] = count;
+  notifyClients(root.as<JsonObject>());
+}
+
+// One scan request of the web interface. Results of a scan that finished less than a
+// minute ago are sent right away, otherwise a new scan is started and this function is
+// called again (runscan) until it is ready.
 void wifiScan()
 {
+  static unsigned long scanStarted = 0; // millis() of the scan started for this request, 0 = none
+  const unsigned long now = millis();
 
   int n = WiFi.scanComplete();
-  if (n == -2)
-  {
-    WiFi.scanNetworks(true);
-  }
-  else if (n)
-  {
-    char logBuff[LOG_BUF_SIZE]{};
-    snprintf(logBuff, sizeof(logBuff), "Wifi scan found %d networks", n);
-    logMessagejson(logBuff, WEBINTERFACE);
+  const bool usable = n >= 0 && (scanStarted != 0 || now - wifiScanDoneMs < 60000UL);
 
+  if (!usable)
+  {
+    if (scanStarted != 0 && now - scanStarted > 15000UL)
+    {
+      scanStarted = 0;
+      WiFi.scanDelete();
+      wifiScanDone(-1);
+      return;
+    }
+    if (n != WIFI_SCAN_RUNNING)
+    {
+      WiFi.scanDelete();
+      WiFi.scanNetworks(true);
+    }
+    if (scanStarted == 0)
+      scanStarted = now ? now : 1;
+    runscan = true; // poll again
+    return;
+  }
+  scanStarted = 0;
+
+  if (n == 0)
+  {
+    WiFi.scanDelete();
+    wifiScanDone(0);
+    return;
+  }
+
+  {
     // sort networks
     int indices[n];
     for (int i = 0; i < n; i++)
@@ -376,10 +410,7 @@ void wifiScan()
       delay(25);
     }
     WiFi.scanDelete();
-    if (WiFi.scanComplete() == -2)
-    {
-      WiFi.scanNetworks(true);
-    }
+    wifiScanDone(n);
   }
 }
 
