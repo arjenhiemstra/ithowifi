@@ -3437,8 +3437,10 @@ function dfDemoStatus() {
 var hruKeys = {
   outdoor: ['Outdoor temp (°C)', 'Measured outside temperature (°C)', 'Outside temperature (°C)'],
   supply: ['Supply temp (°C)', 'Temp of supply air (°C)', 'Inlet temperature (°C)'],
-  extract: ['Exhaust temp (°C)', 'Temp of exhaust air (°C)', 'Temperature of the extracted air (°C)'],
+  extract: ['Temperature of the extracted air (°C)'],
   exhaust: ['Temperature of the blown out air of the house (°C)', 'Air discharge temperature (°C)'],
+  // HRU 350 and HRU ECO: two sensors, both behind the exchanger (supply to the house, exhaust to outside)
+  exhaust2: ['Exhaust temp (°C)', 'Temp of exhaust air (°C)'],
   room: ['Room temp (°C)'],
   supRpm: ['Supply fan actual (RPM)', 'Supply actual (rpm)', 'Supply fan (RPM)', 'Supply fan speed (rpm)'],
   exhRpm: ['Exhaust fan actual (RPM)', 'Drain actual (rpm)', 'Exhaust fan (RPM)', 'Drain fan speed (rpm)'],
@@ -3447,10 +3449,13 @@ var hruKeys = {
   exhFlow: ['The flow of the blown air (m3/h)'],
   speed: ['Requested fanspeed (%)', 'Requested speed (%)', 'Relative fanspeed (%)', 'Ventilation setpoint (%)'],
   balance: ['Balance (%)'],
-  bypassPct: ['Percentage that the bypass valve is open (%)', 'Current bypass share (%)'],
+  bypassPct: ['Current bypass share (%)'],
+  // HRU 250-300: reads 100 during heat recovery and 0 during summer bypass (issue 411)
+  bypassInv: ['Percentage that the bypass valve is open (%)'],
   bypassPos: ['Bypass position', 'Bypass position (pulse)'],
-  frost: ['Frost block', 'Frost lock', 'Frost status'],
-  frostValve: ['Position of frost valve (%)', 'Number of steps the frost valve is open (steps)'],
+  frost: ['Frost status'],
+  status: ['Status'],
+  frostValve: ['Position of frost valve (%)', 'Number of steps the frost valve is open (steps)', 'Valve position', 'Valve position (pulse)'],
   filter: ['Airfilter counter', 'Air filter counter', 'Filter use counter (hour)'],
   co2: ['Highest received CO2 value (Ppm)', 'Highest measured CO2 (ppm)', 'Max. CO2 level (ppm)'],
   rh: ['Highest received RH value (%RH)', 'Highest measured RH (%)', 'Max. RH level (%)'],
@@ -3524,6 +3529,22 @@ function hruBuild(status) {
   var supRpm = num('supRpm'), exhRpm = num('exhRpm'), rpm = num('rpm'), supFlow = num('supFlow'), exhFlow = num('exhFlow');
   var speed = num('speed'), bypassPct = num('bypassPct'), bypassPos = num('bypassPos'), frost = num('frost'), frostValve = num('frostValve');
   var timer = num('timer'), fault = num('fault'), supPct = num('supPct'), exhPct = num('exhPct');
+  var room = num('room'), exhaust2 = num('exhaust2'), bypassInv = num('bypassInv');
+  if (exhaust2 !== undefined) {
+    exhaust = exhaust2;
+    // these units repeat their two sensors as outdoor and room temperature: not measured there
+    if (outdoor === supply || outdoor === exhaust2) outdoor = undefined;
+    if (room === supply || room === exhaust2) room = undefined;
+    // status 1 to 4 are the steps of the frost protection
+    var st = num('status');
+    if (st >= 1 && st <= 4) frost = st;
+  }
+  if (bypassInv !== undefined) {
+    if (bypassPct === undefined) bypassPct = Math.max(0, Math.min(100, 100 - bypassInv));
+    // an HRU 250-300 without these sensors reports fixed values
+    if (supply === 22 && outdoor === 10 && exhaust === 10) supply = outdoor = exhaust = undefined;
+  }
+  if (speed < 0) speed = undefined;
   var any = [outdoor, supply, extract, exhaust, supRpm, exhRpm, rpm, speed].some(function (v) { return v !== undefined; });
   var bypassKnown = bypassPct !== undefined || bypassPos !== undefined;
   var bypassOpen = (bypassPct || 0) > 0 || (bypassPos || 0) > 0;
@@ -3595,9 +3616,9 @@ function hruBuild(status) {
   o += '</svg>';
 
   var tile = function (k, v, unit) { return v === undefined ? '' : '<div class="hru-tile"><div class="k">' + k + '</div><div class="v">' + esc(v) + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>'; };
-  var co2 = num('co2'), rh = num('rh'), room = num('room'), aq = num('aq'), balance = num('balance'), filter = num('filter');
+  var co2 = num('co2'), rh = num('rh'), aq = num('aq'), balance = num('balance'), filter = num('filter');
   var tiles = tile('Room temperature', room === undefined ? undefined : r1(room), '°C') + tile('Highest CO2', co2 ? Math.round(co2) : undefined, 'ppm') +
-    tile('Highest humidity', rh ? Math.round(rh) : undefined, '%') + tile('Air quality', aq === undefined ? undefined : Math.round(aq), '%') +
+    tile('Highest humidity', rh && rh <= 100 ? Math.round(rh) : undefined, '%') + tile('Air quality', aq === undefined ? undefined : Math.round(aq), '%') +
     tile('Balance', balance === undefined ? undefined : Math.round(balance), '%') + tile('Filter counter', filter === undefined ? undefined : Math.round(filter), '');
   var rfCo2 = num('rfCo2'), rhIn = num('rhIn'), rhOut = num('rhOut'), preHeat = num('preHeat'), postHeat = num('postHeat');
   tiles += tile('CO2', rfCo2 ? Math.round(rfCo2) : undefined, 'ppm') + tile('Indoor humidity', rhIn === undefined ? undefined : Math.round(rhIn), '%') +
@@ -3656,11 +3677,11 @@ window.addEventListener('hashchange', function (e) {
   if ((demo.test(e.newURL || '') || demo.test(e.oldURL || '')) && $id('main')) update_page('index');
 });
 
-// made up values to look at the page without a heat recovery unit (bypass open, HRU 250-300 keys)
+// made up values to look at the page without a heat recovery unit (bypass open, HRU 250-300 keys: 0 = open)
 function hruDemoStatus() {
   return { 'Measured outside temperature (°C)': 16.4, 'Inlet temperature (°C)': 17.1, 'Temperature of the extracted air (°C)': 24.6,
     'Temperature of the blown out air of the house (°C)': 24.2, 'The flow of the inflated air (M3/h)': 180, 'The flow of the blown air (m3/h)': 176,
-    'Relative fanspeed (%)': 60, 'RPM of the motor (rpm)': 1650, 'Percentage that the bypass valve is open (%)': 100,
+    'Relative fanspeed (%)': 60, 'RPM of the motor (rpm)': 1650, 'Percentage that the bypass valve is open (%)': 0,
     'Number of steps the frost valve is open (steps)': 0, 'Highest measured RH (%)': 61, 'Highest measured CO2 (ppm)': 840, 'Error number': 0 };
 }
 
