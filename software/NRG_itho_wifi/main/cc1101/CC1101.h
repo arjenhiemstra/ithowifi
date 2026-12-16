@@ -209,6 +209,7 @@ protected:
 	void reset();
 	void setSpiClock(uint32_t hz);
 
+	static constexpr uint32_t TX_START_WAIT_MS = 5; // calibration and settling take about 0.8 ms
 	static constexpr uint32_t TX_WAIT_MS = 250; // a 255 byte packet at 38.4 kbaud takes 53 ms
 	uint32_t waitTimeoutCount{0};
 	uint8_t waitTimeoutState{0};
