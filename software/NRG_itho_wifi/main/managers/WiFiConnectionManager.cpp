@@ -132,6 +132,9 @@ void WiFiEvent(WiFiEvent_t event, arduino_event_info_t info)
   case ARDUINO_EVENT_WIFI_STA_GOT_IP:
   {
     wifiSTAconnected = true;
+    // arduino-esp32 2.x doesn't create the IPv6 link-local address (so no SLAAC); the netif must be up
+    if (!WiFi.enableIpV6())
+      W_LOG("NET: unable to enable IPv6");
     wifiLastDisconnectReason = 0;
     logWifiInfo();
     strlcpy(buf, "WiFi client got IP", sizeof(buf));
@@ -182,7 +185,8 @@ void WiFiEvent(WiFiEvent_t event, arduino_event_info_t info)
     strlcpy(buf, "AP IPv6 is preferred", sizeof(buf));
     break;
   case ARDUINO_EVENT_WIFI_STA_GOT_IP6:
-    strlcpy(buf, "STA IPv6 is preferred", sizeof(buf));
+    N_LOG("NET: got IPv6 " IPV6STR, IPV62STR(info.got_ip6.ip6_info.ip));
+    strlcpy(buf, "WiFi client got IPv6", sizeof(buf));
     break;
   case ARDUINO_EVENT_ETH_GOT_IP6:
     break;
