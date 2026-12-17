@@ -511,6 +511,8 @@ const messageHandlers = {
   },
   wifisettings: function (f) {
     processElements(f.wifisettings);
+    wifiSavedSsid = f.wifisettings.ssid || '';
+    wifiMarkSelected();
   },
   logsettings: function (f) {
     var x = f.logsettings;
@@ -532,18 +534,7 @@ const messageHandlers = {
     if (f.wifistat.wificonnstat && statusMap[f.wifistat.wificonnstat]) {
       f.wifistat.wificonnstat = statusMap[f.wifistat.wificonnstat];
     }
-    // While wizard is waiting for connection, keep showing "Connecting..." unless we get a definitive result
-    if (wizardConnectInterval) {
-      if (f.wifistat.wificonnstat === 'Connected') {
-        clearInterval(wizardConnectInterval);
-        wizardConnectInterval = null;
-      } else if (f.wifistat.wificonnstat === 'Network not found' || f.wifistat.wificonnstat === 'Connection failed') {
-        clearInterval(wizardConnectInterval);
-        wizardConnectInterval = null;
-      } else {
-        f.wifistat.wificonnstat = 'Connecting...';
-      }
-    }
+    wifiConnectCheck(f.wifistat);
     processElements(f.wifistat);
   },
   debuginfo: function (f) {
@@ -975,8 +966,10 @@ const messageHandlers = {
     restoreJobResult(x, txt, ok);
   },
   wifiscanresult: function (f) {
-    var x = f.wifiscanresult;
-    $id('wifiscanresult').insertAdjacentHTML('beforeend', `<div class='ScanResults'><input id='${x.id}' class='pure-input-1-5' name='optionsWifi' value='${x.ssid}' type='radio'>${returnSignalSVG(x.sigval)}${returnWifiSecSVG(x.sec)} ${x.ssid}</label></div>`);
+    wifiScanAdd(f.wifiscanresult);
+  },
+  wifiscandone: function (f) {
+    wifiScanDone(f.wifiscandone);
   },
   systemstat: function (f) {
     var x = f.systemstat;
@@ -1639,11 +1632,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (target.id === 'wiz-wifi-connect') {
       e.preventDefault();
       wizardSaveWifiSettings();
-      // Show connecting status immediately
-      var statEls = document.querySelectorAll('[name="wificonnstat"]');
-      statEls.forEach(function (el) { el.textContent = 'Connecting...'; });
-      if (wizardConnectInterval) clearInterval(wizardConnectInterval);
-      wizardConnectInterval = setInterval(function () { getSettings('wifistat'); }, 2000);
+      wifiConnectStart();
       return;
     }
     if (target.id === 'wiz-mqtt-connect') {
@@ -1676,11 +1665,20 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
   });
-  //handle wifi network select
-  document.addEventListener('change', function (e) {
-    if (e.target.tagName === 'INPUT' && e.target.getAttribute('name') === 'optionsWifi') {
-      $id('ssid').value = e.target.value;
+  //wifi form: pick a network from the list, show or hide a password
+  document.addEventListener('click', function (e) {
+    var net = e.target.closest('.wifi-net');
+    if (net) { wifiPickNetwork(net); return; }
+    var eye = e.target.closest('.pw-eye');
+    if (eye) {
+      var inp = $id(eye.getAttribute('data-target'));
+      if (inp) {
+        inp.type = (inp.type === 'password') ? 'text' : 'password';
+        eye.classList.toggle('on', inp.type === 'text');
+      }
     }
+  });
+  document.addEventListener('change', function (e) {
     if (e.target.id === 'restorefile') {
       settingsBackupLoad(e.target.files && e.target.files[0]);
     }
@@ -1732,8 +1730,9 @@ document.addEventListener('DOMContentLoaded', function () {
         wifiMsg.wifisettings.secure_credentials = secure_credentials;
       }
       websock_send(JSON.stringify(wifiMsg));
-
-      update_page('wifisetup');
+      wifiConnectStart();
+      // show the saved values again (passwords masked) once the add-on has stored them
+      setTimeout(function () { if ($id('wififormslot') && !wizardActive) getSettings('wifisetup'); }, 3000);
     }
     //syssubmit
     else if (btnId === 'syssumbit') {
@@ -2070,9 +2069,12 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
     else if (btnId === 'wifiscan') {
-      $qa('.ScanResults').forEach(function (el) { el.remove(); });
-      $qa('.hidden').forEach(function (el) { el.classList.remove('hidden'); });
-      websock_send('{"wifiscan":true}');
+      wifiScanStart();
+    }
+    else if (btnId === 'wifishowall') {
+      var wl = $id('wifiscanresult');
+      if (wl) wl.classList.add('all');
+      btn.style.display = 'none';
     }
     else if (btnId.startsWith('button_vremote-')) {
       const items = btnId.split('-');
@@ -2818,6 +2820,135 @@ function returnMqttState(state) {
   return { "state": states[state], "button": button };
 }
 
+// ---- wifi form, shared by the wifi page and step 1 of the setup wizard (html_wifiform.html) ----
+var WIFI_LIST_SHORT = 6;      // networks shown before "Show all"
+var wifiScanNames = [];       // names in the list, one line per name (strongest access point first)
+var wifiScanTimer = null;
+var wifiSavedSsid = '';
+var wifiConnectWatch = null;  // set while waiting for the result of a save
+
+function wifiFormInit(mode) {
+  var slot = $id('wififormslot');
+  if (!slot) return;
+  slot.innerHTML = html_wifiform;
+  if (mode === 'wizard') {
+    var b = $id('wifisubmit');
+    b.id = 'wiz-wifi-connect';
+    b.textContent = 'Connect';
+    slot.querySelectorAll('.wifi-page-only').forEach(function (el) { el.style.display = 'none'; });
+  }
+  wifiConnectWatch = null;
+  getSettings('wifisetup');
+  wifiScanStart();
+}
+
+function wifiScanStart() {
+  var list = $id('wifiscanresult');
+  if (!list) return;
+  list.innerHTML = '';
+  list.classList.remove('all');
+  wifiScanNames = [];
+  var all = $id('wifishowall');
+  if (all) all.style.display = 'none';
+  wifiScanStatus('Scanning...');
+  clearTimeout(wifiScanTimer);
+  wifiScanTimer = setTimeout(function () { wifiScanDone(-1); }, 25000);
+  getSettings('wifiscan');
+}
+
+function wifiScanStatus(txt) {
+  var st = $id('wifiscanstatus');
+  if (!st) return;
+  st.textContent = txt;
+  st.style.display = txt ? '' : 'none';
+}
+
+function wifiScanAdd(x) {
+  var list = $id('wifiscanresult');
+  if (!list || !x || !x.ssid || wifiScanNames.indexOf(x.ssid) !== -1) return;
+  wifiScanNames.push(x.ssid);
+  var row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'wifi-net' + (wifiScanNames.length > WIFI_LIST_SHORT ? ' more' : '');
+  row.setAttribute('data-ssid', x.ssid);
+  row.setAttribute('data-sec', x.sec);
+  row.innerHTML = returnSignalSVG(x.sigval) + returnWifiSecSVG(x.sec) + '<span class="wifi-nm"></span>';
+  row.querySelector('.wifi-nm').textContent = x.ssid;
+  list.appendChild(row);
+  wifiMarkSelected();
+}
+
+function wifiScanDone(count) {
+  clearTimeout(wifiScanTimer);
+  if (!$id('wifiscanresult')) return;
+  var n = wifiScanNames.length;
+  if (n === 0) wifiScanStatus(count < 0 ? 'The scan gave no result, try again.' : 'No networks found.');
+  else wifiScanStatus('');
+  var all = $id('wifishowall');
+  if (all && n > WIFI_LIST_SHORT && !$id('wifiscanresult').classList.contains('all')) {
+    all.textContent = 'Show all ' + n + ' networks';
+    all.style.display = '';
+  }
+}
+
+function wifiMarkSelected() {
+  var ssidEl = $id('ssid');
+  if (!ssidEl) return;
+  $qa('.wifi-net').forEach(function (el) {
+    el.classList.toggle('sel', el.getAttribute('data-ssid') === ssidEl.value);
+  });
+}
+
+function wifiPickNetwork(row) {
+  var ssidEl = $id('ssid');
+  var pw = $id('passwd');
+  if (!ssidEl) return;
+  var ssid = row.getAttribute('data-ssid');
+  // another network than the saved one: the masked password does not belong to it
+  if (pw && ssid !== wifiSavedSsid) pw.value = '';
+  ssidEl.value = ssid;
+  wifiMarkSelected();
+  if (pw && row.getAttribute('data-sec') != '1') pw.focus();
+}
+
+function wifiResult(cls, txt) {
+  var el = $id('wifi-result');
+  if (!el) return;
+  el.className = 'wifi-result ' + cls;
+  el.textContent = txt;
+}
+
+function wifiConnectStart() {
+  wifiConnectWatch = { t: Date.now(), down: false };
+  wifiResult('info', 'Saved. Connecting...');
+}
+
+// Called with every wifi status message; reports the outcome of the last save once.
+function wifiConnectCheck(stat) {
+  var w = wifiConnectWatch;
+  if (!w) return;
+  if (!$id('wifi-result')) { wifiConnectWatch = null; return; }
+  var elapsed = Date.now() - w.t;
+  if (stat.wificonnstat === 'Connected') {
+    // the add-on needs a moment to store the settings and drop the old connection
+    if (w.down || elapsed > 6000) {
+      wifiConnectWatch = null;
+      wifiResult('ok', 'Connected to ' + stat.wifissid + ', IP address ' + stat.wifiip);
+    }
+    return;
+  }
+  w.down = true;
+  if (elapsed < 4000) return;
+  var fail = '';
+  if (stat.wifireason === 'wrong_password') fail = 'Could not log in to the network. Check the password.';
+  else if (stat.wifireason === 'not_found' || stat.wificonnstat === 'Network not found') fail = 'Network not found. Check the name; only 2.4 GHz networks can be used.';
+  else if (elapsed > 40000) fail = 'Could not connect. Check the network name and the password.';
+  if (fail) {
+    wifiConnectWatch = null;
+    wifiResult('fail', fail);
+  }
+}
+
 //functions to generate SVG images
 function returnSignalSVG(signalVal) {
   var c = function (threshold) { return signalVal > threshold ? '000000' : 'cccccc'; };
@@ -3305,8 +3436,10 @@ function dfDemoStatus() {
 var hruKeys = {
   outdoor: ['Outdoor temp (°C)', 'Measured outside temperature (°C)', 'Outside temperature (°C)'],
   supply: ['Supply temp (°C)', 'Temp of supply air (°C)', 'Inlet temperature (°C)'],
-  extract: ['Exhaust temp (°C)', 'Temp of exhaust air (°C)', 'Temperature of the extracted air (°C)'],
+  extract: ['Temperature of the extracted air (°C)'],
   exhaust: ['Temperature of the blown out air of the house (°C)', 'Air discharge temperature (°C)'],
+  // HRU 350 and HRU ECO: two sensors, both behind the exchanger (supply to the house, exhaust to outside)
+  exhaust2: ['Exhaust temp (°C)', 'Temp of exhaust air (°C)'],
   room: ['Room temp (°C)'],
   supRpm: ['Supply fan actual (RPM)', 'Supply actual (rpm)', 'Supply fan (RPM)', 'Supply fan speed (rpm)'],
   exhRpm: ['Exhaust fan actual (RPM)', 'Drain actual (rpm)', 'Exhaust fan (RPM)', 'Drain fan speed (rpm)'],
@@ -3315,10 +3448,14 @@ var hruKeys = {
   exhFlow: ['The flow of the blown air (m3/h)'],
   speed: ['Requested fanspeed (%)', 'Requested speed (%)', 'Relative fanspeed (%)', 'Ventilation setpoint (%)'],
   balance: ['Balance (%)'],
-  bypassPct: ['Percentage that the bypass valve is open (%)', 'Current bypass share (%)'],
+  bypassPct: ['Current bypass share (%)'],
+  // HRU 250-300: reads 100 during heat recovery and 0 during summer bypass (issue 411)
+  bypassInv: ['Percentage that the bypass valve is open (%)'],
+  mixed: ['Measured temperature of mixed outside air (°C)'],
   bypassPos: ['Bypass position', 'Bypass position (pulse)'],
-  frost: ['Frost block', 'Frost lock', 'Frost status'],
-  frostValve: ['Position of frost valve (%)', 'Number of steps the frost valve is open (steps)'],
+  frost: ['Frost status'],
+  status: ['Status'],
+  frostValve: ['Position of frost valve (%)', 'Number of steps the frost valve is open (steps)', 'Valve position', 'Valve position (pulse)'],
   filter: ['Airfilter counter', 'Air filter counter', 'Filter use counter (hour)'],
   co2: ['Highest received CO2 value (Ppm)', 'Highest measured CO2 (ppm)', 'Max. CO2 level (ppm)'],
   rh: ['Highest received RH value (%RH)', 'Highest measured RH (%)', 'Max. RH level (%)'],
@@ -3392,6 +3529,27 @@ function hruBuild(status) {
   var supRpm = num('supRpm'), exhRpm = num('exhRpm'), rpm = num('rpm'), supFlow = num('supFlow'), exhFlow = num('exhFlow');
   var speed = num('speed'), bypassPct = num('bypassPct'), bypassPos = num('bypassPos'), frost = num('frost'), frostValve = num('frostValve');
   var timer = num('timer'), fault = num('fault'), supPct = num('supPct'), exhPct = num('exhPct');
+  var room = num('room'), exhaust2 = num('exhaust2'), bypassInv = num('bypassInv');
+  if (exhaust2 !== undefined) {
+    exhaust = exhaust2;
+    // these units repeat their two sensors as outdoor and room temperature: not measured there
+    if (outdoor === supply || outdoor === exhaust2) outdoor = undefined;
+    if (room === supply || room === exhaust2) room = undefined;
+    // status 1 to 4 are the steps of the frost protection
+    var st = num('status');
+    if (st >= 1 && st <= 4) frost = st;
+  }
+  if (bypassInv !== undefined) {
+    if (bypassPct === undefined) bypassPct = Math.max(0, Math.min(100, 100 - bypassInv));
+    // an HRU 250-300 without these sensors reports fixed values; the outdoor air is then only
+    // measured behind the frost valve (-327.68 = no sensor)
+    if (supply === 22 && outdoor === 10 && exhaust === 10) {
+      supply = outdoor = exhaust = undefined;
+      var mixed = num('mixed');
+      if (mixed > -100 && mixed < 100) outdoor = mixed;
+    }
+  }
+  if (speed < 0) speed = undefined;
   var any = [outdoor, supply, extract, exhaust, supRpm, exhRpm, rpm, speed].some(function (v) { return v !== undefined; });
   var bypassKnown = bypassPct !== undefined || bypassPos !== undefined;
   var bypassOpen = (bypassPct || 0) > 0 || (bypassPos || 0) > 0;
@@ -3463,9 +3621,9 @@ function hruBuild(status) {
   o += '</svg>';
 
   var tile = function (k, v, unit) { return v === undefined ? '' : '<div class="hru-tile"><div class="k">' + k + '</div><div class="v">' + esc(v) + (unit ? '<small>' + unit + '</small>' : '') + '</div></div>'; };
-  var co2 = num('co2'), rh = num('rh'), room = num('room'), aq = num('aq'), balance = num('balance'), filter = num('filter');
+  var co2 = num('co2'), rh = num('rh'), aq = num('aq'), balance = num('balance'), filter = num('filter');
   var tiles = tile('Room temperature', room === undefined ? undefined : r1(room), '°C') + tile('Highest CO2', co2 ? Math.round(co2) : undefined, 'ppm') +
-    tile('Highest humidity', rh ? Math.round(rh) : undefined, '%') + tile('Air quality', aq === undefined ? undefined : Math.round(aq), '%') +
+    tile('Highest humidity', rh && rh <= 100 ? Math.round(rh) : undefined, '%') + tile('Air quality', aq === undefined ? undefined : Math.round(aq), '%') +
     tile('Balance', balance === undefined ? undefined : Math.round(balance), '%') + tile('Filter counter', filter === undefined ? undefined : Math.round(filter), '');
   var rfCo2 = num('rfCo2'), rhIn = num('rhIn'), rhOut = num('rhOut'), preHeat = num('preHeat'), postHeat = num('postHeat');
   tiles += tile('CO2', rfCo2 ? Math.round(rfCo2) : undefined, 'ppm') + tile('Indoor humidity', rhIn === undefined ? undefined : Math.round(rhIn), '%') +
@@ -3524,11 +3682,11 @@ window.addEventListener('hashchange', function (e) {
   if ((demo.test(e.newURL || '') || demo.test(e.oldURL || '')) && $id('main')) update_page('index');
 });
 
-// made up values to look at the page without a heat recovery unit (bypass open, HRU 250-300 keys)
+// made up values to look at the page without a heat recovery unit (bypass open, HRU 250-300 keys: 0 = open)
 function hruDemoStatus() {
   return { 'Measured outside temperature (°C)': 16.4, 'Inlet temperature (°C)': 17.1, 'Temperature of the extracted air (°C)': 24.6,
     'Temperature of the blown out air of the house (°C)': 24.2, 'The flow of the inflated air (M3/h)': 180, 'The flow of the blown air (m3/h)': 176,
-    'Relative fanspeed (%)': 60, 'RPM of the motor (rpm)': 1650, 'Percentage that the bypass valve is open (%)': 100,
+    'Relative fanspeed (%)': 60, 'RPM of the motor (rpm)': 1650, 'Percentage that the bypass valve is open (%)': 0,
     'Number of steps the frost valve is open (steps)': 0, 'Highest measured RH (%)': 61, 'Highest measured CO2 (ppm)': 840, 'Error number': 0 };
 }
 
@@ -4376,7 +4534,6 @@ var wizardRfStandalone = false;
 var wizardSimDevType = null;
 var wizardRemotesInterval = null;
 var wizardWifistatInterval = null;
-var wizardConnectInterval = null;
 var wizardMqttInterval = null;
 var wizardRfCo2Device = false;
 var wizardHru250_300 = false;
@@ -4487,7 +4644,6 @@ function wizardGoTo(step) {
   // Clean up wifistat polling if leaving step 1
   if (wizardCurrentStep === 1) {
     if (wizardWifistatInterval) { clearInterval(wizardWifistatInterval); wizardWifistatInterval = null; }
-    if (wizardConnectInterval) { clearInterval(wizardConnectInterval); wizardConnectInterval = null; }
   }
   // Clean up remotes interval if leaving step 3
   if (wizardCurrentStep === 3 && wizardRemotesInterval) {
@@ -4559,7 +4715,6 @@ function wizardAbort() {
   if (!confirm('Are you sure you want to abort the wizard? No settings will be saved.')) return;
   // Clean up any active intervals
   if (wizardWifistatInterval) { clearInterval(wizardWifistatInterval); wizardWifistatInterval = null; }
-  if (wizardConnectInterval) { clearInterval(wizardConnectInterval); wizardConnectInterval = null; }
   if (wizardRemotesInterval) { clearInterval(wizardRemotesInterval); wizardRemotesInterval = null; }
   if (wizardMqttInterval) { clearInterval(wizardMqttInterval); wizardMqttInterval = null; }
   // Clear wizard state on device

@@ -8,6 +8,8 @@ extern bool wifiSTAshouldConnect;
 extern bool wifiSTAconnected;
 extern bool wifiSTAconnecting;
 extern unsigned long APmodeTimeout;
+extern volatile uint8_t wifiLastDisconnectReason; // WIFI_REASON_* of the last disconnect, 0 once connected
+extern volatile unsigned long wifiScanDoneMs;      // millis() of the last finished scan
 extern DNSServer dnsServer;
 
 // WiFi functions (moved from task_syscontrol.h)
