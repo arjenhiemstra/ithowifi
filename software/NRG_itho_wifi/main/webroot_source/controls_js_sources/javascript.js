@@ -3530,6 +3530,7 @@ function hruBuild(status) {
   var speed = num('speed'), bypassPct = num('bypassPct'), bypassPos = num('bypassPos'), frost = num('frost'), frostValve = num('frostValve');
   var timer = num('timer'), fault = num('fault'), supPct = num('supPct'), exhPct = num('exhPct');
   var room = num('room'), exhaust2 = num('exhaust2'), bypassInv = num('bypassInv');
+  var outdoorMixed = false;
   if (exhaust2 !== undefined) {
     exhaust = exhaust2;
     // these units repeat their two sensors as outdoor and room temperature: not measured there
@@ -3546,7 +3547,7 @@ function hruBuild(status) {
     if (supply === 22 && outdoor === 10 && exhaust === 10) {
       supply = outdoor = exhaust = undefined;
       var mixed = num('mixed');
-      if (mixed > -100 && mixed < 100) outdoor = mixed;
+      if (mixed > -100 && mixed < 100) { outdoor = mixed; outdoorMixed = true; }
     }
   }
   if (speed < 0) speed = undefined;
@@ -3614,7 +3615,7 @@ function hruBuild(status) {
     if (val === '') return '';
     return '<text x="' + xp + '" y="' + y + '" text-anchor="' + anchor + '" class="hru-lbl">' + name + '</text><text x="' + xp + '" y="' + (y + 18) + '" text-anchor="' + anchor + '" font-size="15" font-weight="bold">' + val + '</text>';
   };
-  o += side(16, 'start', 200, 'outdoor air in', temp(outdoor));
+  o += side(16, 'start', 200, outdoorMixed ? 'mixed air in (not outdoor)' : 'outdoor air in', temp(outdoor));
   o += side(16, 'start', 66, 'exhaust air out', temp(exhaust));
   o += side(744, 'end', 66, 'supply to house', temp(supply));
   o += side(744, 'end', 200, 'extract from house', temp(extract));
