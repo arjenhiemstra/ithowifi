@@ -979,10 +979,18 @@ bool loadRFTrackedSources()
     const char *idStr = entry["id"] | "";
     if (strlen(idStr) < 8)
       continue;
-    unsigned int b0, b1, b2; // no %hhX (nano scanf)
-    if (sscanf(idStr, "%02X:%02X:%02X", &b0, &b1, &b2) == 3)
+    // "AA:BB:CC"; strtoul because the nano sscanf does not read this format
+    uint8_t b[3];
+    bool ok = strlen(idStr) == 8;
+    for (int k = 0; ok && k < 3; k++)
     {
-      rfStatusSource *src = findOrAllocRFStatusSource(b0, b1, b2);
+      char *end = nullptr;
+      b[k] = static_cast<uint8_t>(strtoul(idStr + 3 * k, &end, 16));
+      ok = end == idStr + 3 * k + 2 && *end == (k < 2 ? ':' : '\0');
+    }
+    if (ok)
+    {
+      rfStatusSource *src = findOrAllocRFStatusSource(b[0], b[1], b[2]);
       if (src)
       {
         src->tracked = true;
