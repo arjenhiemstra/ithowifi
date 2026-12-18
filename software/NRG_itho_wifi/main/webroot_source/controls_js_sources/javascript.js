@@ -1934,6 +1934,13 @@ document.addEventListener('DOMContentLoaded', function () {
         var id = $id('id_remote-' + i).value;
         if (id == 'empty slot') id = "00,00,00";
         if (isHex(id.split(",")[0]) && isHex(id.split(",")[1]) && isHex(id.split(",")[2])) {
+          // A unit keeps the pairing it has for an id: a remote that was joined as another type is ignored
+          var idEl = $id('id_remote-' + i);
+          var sends = btnId === 'itho_update_vremote' || remfunc == 5;
+          if (sends && typeEl && typeEl.name != remtype && id != '00,00,00' && idEl.dataset.savedId == idEl.value &&
+            !confirm("The remote type changed but the ID is still the same.\n\nIf this remote was joined to the unit before, the unit remembers it as the old type and may ignore commands of the new type. Give the remote a new ID as well and join it again.\n\nSave with the same ID anyway?")) {
+            return;
+          }
           remotesRefreshNeeded = true;
           var txpEl = $id('txpower-' + i);
           var txp = txpEl ? parseInt(txpEl.value) : undefined;
