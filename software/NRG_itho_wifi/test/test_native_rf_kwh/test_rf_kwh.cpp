@@ -69,6 +69,11 @@ void test_parse_id(void)
   TEST_ASSERT_EQUAL_HEX8(0x4D, id[2]);
   TEST_ASSERT_TRUE(rfkwh::parseId("29:261032", id));
   TEST_ASSERT_EQUAL_HEX8(0xA8, id[2]);
+  // the format of /rftrack.json; also loaded with this parser
+  TEST_ASSERT_TRUE(rfkwh::parseId("82:22:65", id));
+  TEST_ASSERT_EQUAL_HEX8(0x82, id[0]);
+  TEST_ASSERT_EQUAL_HEX8(0x22, id[1]);
+  TEST_ASSERT_EQUAL_HEX8(0x65, id[2]);
   TEST_ASSERT_FALSE(rfkwh::parseId("77,FC", id));
   TEST_ASSERT_FALSE(rfkwh::parseId("77,FC,4D,00", id));
   TEST_ASSERT_FALSE(rfkwh::parseId("zz,FC,4D", id));
