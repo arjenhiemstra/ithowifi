@@ -39,7 +39,7 @@ void initI2cFunctions()
       }
 
       // Auto-set RF TX power for Send remotes based on device type (only for remotes still at default 0xC0)
-      // CVE/HRU200 (0x1B, 0x1D, 0x14, 0x04): add-on inside unit ~1cm → -30dBm (0x03)
+      // CVE/HRU150/HRU200 (0x1B, 0x1C, 0x1D, 0x14, 0x04): add-on inside unit ~1cm → -30dBm (0x03)
       // Other I2C devices: ~30cm → +5dBm (0x84)
       // Skip entirely if there is no CC1101 module — the value is meaningless and
       // logging it is misleading on I2C-only setups.
@@ -47,8 +47,8 @@ void initI2cFunctions()
       {
         uint8_t devId = currentIthoDeviceID();
         uint8_t defaultPower = 0xC0;
-        if (devId == 0x1B || devId == 0x1D || devId == 0x14 || devId == 0x04)
-          defaultPower = 0x03; // -30 dBm for CVE/HRU200
+        if (devId == 0x1B || devId == 0x1C || devId == 0x1D || devId == 0x14 || devId == 0x04)
+          defaultPower = 0x03; // -30 dBm for CVE/HRU150/HRU200
         else if (devId != 0)
           defaultPower = 0x84; // +5 dBm for other I2C devices
 

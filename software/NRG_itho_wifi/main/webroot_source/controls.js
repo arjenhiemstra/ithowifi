@@ -8442,7 +8442,7 @@ var html_co2control = `
       <input type="number" id="co2c_remote_idx" min="0" max="15" style="width:100px;">
       <span style="margin-left:1em;font-size:0.9em;color:#666;">Index of the remote on its page, counted from 0.</span>
     </div>
-    <p style="font-size:0.9em;color:#666;">Automatic: PWM2I2C speed on a CVE or HRU 200, on other units the RF CO2 remote of the add-on (RF settings), and without those the first virtual remote or RF send remote. A remote only knows low, medium and high: the lower third of the curve is low, the upper third high.</p>
+    <p style="font-size:0.9em;color:#666;">Automatic: PWM2I2C speed on a CVE or HRU ECO 150/200, on other units the RF CO2 remote of the add-on (RF settings), and without those the first virtual remote or RF send remote. A remote only knows low, medium and high: the lower third of the curve is low, the upper third high.</p>
     <div class="pure-controls">
       <button id="co2c_save" type="button" class="pure-button pure-button-primary">Save</button>
       <span id="co2c_warn" style="color:red; margin-left:10px;"></span>

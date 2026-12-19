@@ -97,7 +97,7 @@ namespace
   bool isCveGroup()
   {
     const int id = currentIthoDeviceID();
-    return currentIthoDeviceGroup() == 0x00 && (id == 0x04 || id == 0x14 || id == 0x1B || id == 0x1D);
+    return currentIthoDeviceGroup() == 0x00 && (id == 0x04 || id == 0x14 || id == 0x1B || id == 0x1C || id == 0x1D);
   }
 
   bool pwmUsable() { return systemConfig.itho_rf_standalone != 1 && systemConfig.itho_pwm2i2c == 1; }
