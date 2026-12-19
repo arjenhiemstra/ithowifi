@@ -112,7 +112,9 @@ inline const char *const ithoHRU200SettingsLabels[] = {
     "SummerNightDegree (Kh)",
     "SummerNightSetpoint (°C)",
     "SummerNightSpeed (%)",
-    "SummerNightMaxAreaDegreeHours (Kh)"};
+    "SummerNightMaxAreaDegreeHours (Kh)",
+    "Not used",
+    "MaxTimeSpeed (min)"};
 
 inline const uint8_t itho_HRU200status12_13[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 255};
 inline const uint8_t itho_HRU200status14[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 23, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 255};
@@ -153,3 +155,9 @@ inline const struct ithoLabels ithoHRU200StatusLabels[]{
 
 inline const uint8_t *const ithoHRU200SettingsMap[] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, itho_HRU200setting12_13, itho_HRU200setting12_13, itho_HRU200setting14, itho_HRU200setting15, nullptr, itho_HRU200setting17_18, itho_HRU200setting17_18, itho_HRU200setting19_20, itho_HRU200setting19_20, itho_HRU200setting21, nullptr, nullptr, nullptr, itho_HRU200setting25, itho_HRU200setting26, itho_HRU200setting27};
 inline const uint8_t *const ithoHRU200StatusMap[] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, itho_HRU200status12_13, itho_HRU200status12_13, itho_HRU200status14, itho_HRU200status15_17, nullptr, itho_HRU200status15_17, itho_HRU200status18, itho_HRU200status19, itho_HRU200status20_27, itho_HRU200status20_27, nullptr, nullptr, nullptr, itho_HRU200status20_27, itho_HRU200status20_27, itho_HRU200status20_27};
+
+inline const uint8_t itho_HRU150setting14[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 100, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 59, 55, 56, 57, 255};
+inline const uint8_t itho_HRU150setting15[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 101, 60, 65, 66, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 59, 55, 56, 57, 255};
+inline const uint8_t itho_HRU150status14[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 23, 24, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 21, 255};
+inline const uint8_t *const ithoHRU150SettingsMap[] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, itho_HRU200setting12_13, itho_HRU200setting12_13, itho_HRU150setting14, itho_HRU150setting15, nullptr, itho_HRU200setting17_18};
+inline const uint8_t *const ithoHRU150StatusMap[] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, itho_HRU200status12_13, itho_HRU200status12_13, itho_HRU150status14, itho_HRU200status15_17, nullptr, itho_HRU200status15_17};
