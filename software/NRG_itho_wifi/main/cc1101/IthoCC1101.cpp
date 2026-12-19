@@ -1254,6 +1254,32 @@ void IthoCC1101::sendRQ10D0(uint8_t remote_index)
   sendRFMessage(&message);
 }
 
+// Filter reset as sent by an RFT-RV remote: W 10D0 002 15FF, addr0 = remote, addr1 = unit (captured by a user, issue #362).
+// Whether the unit accepts it is not confirmed. Needs a joined remote with a destination id.
+bool IthoCC1101::sendW10D0FilterReset(uint8_t remote_index)
+{
+  if (remote_index > MAX_NUM_OF_REMOTES - 1)
+    return false;
+
+  const uint8_t *s = ithoRF.device[remote_index].sourceID;
+  const uint8_t *d = ithoRF.device[remote_index].destinationID;
+  if ((s[0] == 0 && s[1] == 0 && s[2] == 0) || (d[0] == 0 && d[1] == 0 && d[2] == 0))
+    return false;
+
+  const uint8_t command[] = {0x10, 0xD0, 0x02, 0x15, 0xFF};
+
+  RFmessage message;
+  message.header = HEADER_JOIN_REPLY; // 0x2C: W, addr0+addr1
+  for (uint8_t i = 0; i < 3; i++)
+  {
+    message.deviceid0[i] = s[i];
+    message.deviceid1[i] = d[i];
+  }
+  message.command = &command[0];
+  sendRFMessage(&message);
+  return true;
+}
+
 bool IthoCC1101::send2E10(uint8_t remote_index, IthoCommand command)
 {
   // if (remote_index > MAX_NUM_OF_REMOTES - 1)

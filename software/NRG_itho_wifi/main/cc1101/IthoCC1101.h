@@ -345,6 +345,7 @@ public:
   void sendOrconCO2DeviceInfo(uint8_t remote_index);
   void send31D9Orcon(uint8_t mode, const uint8_t to[3] = nullptr, bool reply = false);
   void sendRQ10D0(uint8_t remote_index);
+  bool sendW10D0FilterReset(uint8_t remote_index);
   void send10E0();
   bool send2E10(uint8_t remote_index, IthoCommand command);
   void send31D9(uint8_t speedstatus = 0, uint8_t info = 0);

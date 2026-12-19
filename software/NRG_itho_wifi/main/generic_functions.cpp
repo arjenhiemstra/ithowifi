@@ -798,6 +798,10 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
     else
       res = rfManager.radio.sendRFTimer(remote_index, IthoCommand::IthoTimer1, minutes);
   }
+  else if (strcmp(command, "filterreset") == 0)
+  {
+    res = bidirectional && isSendRemote && rfManager.radio.sendW10D0FilterReset(remote_index);
+  }
   else if (strcmp(command, "motion_on") == 0)
   {
     res = rfManager.radio.send2E10(remote_index, IthoCommand::IthoPIRmotionOn);
@@ -815,7 +819,7 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
   if (failreason != nullptr)
   {
     if (!known)
-      *failreason = "rf command unknown, options: low, medium, high, timer1, timer2, timer3, timer, away, cook30, cook60, auto, autonight, motion_on, motion_off, join, leave";
+      *failreason = "rf command unknown, options: low, medium, high, timer1, timer2, timer3, timer, away, cook30, cook60, auto, autonight, motion_on, motion_off, filterreset, join, leave";
     else if (badDuration)
       *failreason = "timer duration must be 1 to 255 minutes";
     else if (!res)
