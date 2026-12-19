@@ -3,6 +3,7 @@
 #include "tasks/task_cc1101.h"
 #include "cc1101/spider_protocol.h"
 #include "simulation/SimulatedDevice.h"
+#include "ithodevice/Co2Control.h"
 #include <HTTPUpdate.h>
 #include <esp_heap_caps.h>
 
@@ -1168,6 +1169,7 @@ bool ithoSetTimer(uint16_t timer, cmdOrigin origin)
     nextIthoTimer = timer;
     nextIthoVal = systemConfig.itho_high;
     updateItho();
+    co2ControlManualCommand(origin, timer);
   }
   else
   {
@@ -1195,6 +1197,7 @@ bool ithoSetSpeedTimer(uint16_t speed, uint16_t timer, cmdOrigin origin)
     nextIthoVal = speed;
     nextIthoTimer = timer;
     updateItho();
+    co2ControlManualCommand(origin, timer);
   }
   else
   {
@@ -1209,6 +1212,7 @@ bool ithoSetSpeedTimer(uint16_t speed, uint16_t timer, cmdOrigin origin)
 
 void logLastCommand(const char *command, cmdOrigin origin)
 {
+  co2ControlManualCommand(origin);
 
   if (origin != REMOTE)
   {
