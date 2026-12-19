@@ -7,6 +7,9 @@
 #include "spider_protocol.h"
 #include "legacy_protocol.h"
 #include "rf_kwh_meter.h"
+#include "rf_frame_length.h"
+
+static_assert(rfframe::MAX_PAYLOAD_LEN == MAX_PAYLOAD, "rf_frame_length.h must reject the same payload lengths as parseMessage()");
 #include "sys_log.h" // Spider bind/TX logging
 #include <string>
 
@@ -500,7 +503,7 @@ bool IthoCC1101::receivePacket()
   pkt->rssi = readRegisterWithSyncProblem(CC1101_RSSI, CC1101_STATUS_REGISTER);
   pkt->lqi = readRegisterWithSyncProblem(CC1101_LQI, CC1101_STATUS_REGISTER);
   pkt->freqest = readRegisterWithSyncProblem(CC1101_FREQEST, CC1101_STATUS_REGISTER);
-  readData(pkt, MAX_RAW);
+  readData(pkt, MAX_RAW, rfframe::rawBytesNeeded); // stops at the end of the frame (rf_frame_length.h)
   initReceiveMessage();
   inMessageIdx = 1 - inMessageIdx; // swap buffer so the next receive uses the other one
 
