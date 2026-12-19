@@ -34,6 +34,10 @@
       <input type="number" id="humc_rise_rate" min="0.1" max="30" step="0.1" style="width:100px;">
     </div>
     <div class="pure-control-group">
+      <label for="humc_samples">Rising readings in a row</label>
+      <input type="number" id="humc_samples" min="1" max="10" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
       <label for="humc_rise">Total rise needed (%)</label>
       <input type="number" id="humc_rise" min="0.5" max="30" step="0.1" style="width:100px;">
     </div>
@@ -50,7 +54,7 @@
       <input type="number" id="humc_drop_rate" min="0" max="100" step="0.1" style="width:100px;">
       <span style="margin-left:1em;font-size:0.9em;color:#666;">0 = off</span>
     </div>
-    <p style="font-size:0.9em;color:#666;">A boost starts after three readings in a row that each rise faster than the first value above and together add up to the total rise. A fast drop ends it early, for example when a window is opened.</p>
+    <p style="font-size:0.9em;color:#666;">A boost starts when that many readings in a row each rise faster than the first value above and together add up to the total rise. A fast drop ends it early, for example when a window is opened.</p>
     <div class="pure-control-group">
       <label for="humc_hold">Manual command holds (minutes)</label>
       <input type="number" id="humc_hold" min="0" max="720" style="width:100px;">
@@ -84,7 +88,7 @@
   </fieldset>
 </form>
 <script>
-  var humcInts = ['enabled', 'api', 'level', 'run_time', 'hold', 'output', 'remote_idx'];
+  var humcInts = ['enabled', 'api', 'level', 'run_time', 'samples', 'hold', 'output', 'remote_idx'];
   var humcFloats = ['rise_rate', 'rise', 'drop_rate'];
   var humcOutNames = { pwm2i2c: 'PWM2I2C speed', rfco2: 'RF CO2 remote', vremote: 'virtual remote', rfremote: 'RF remote', none: 'nothing available' };
   var humcOutKeys = ['', 'pwm2i2c', 'rfco2', 'vremote', 'rfremote'];

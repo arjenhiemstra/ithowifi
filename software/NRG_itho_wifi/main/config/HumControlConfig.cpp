@@ -12,6 +12,7 @@ HumControlConfig::HumControlConfig()
   level = 100;
   run_time = 30;
   rise_rate = 18;
+  samples = 3;
   rise = 20;
   drop_rate = 180;
   hold = 60;
@@ -66,6 +67,11 @@ bool HumControlConfig::set(JsonObject obj)
     rise_rate = static_cast<uint16_t>(clampInt(tenths(obj["rise_rate"]), 1, 300));
     updated = true;
   }
+  if (!obj["samples"].isNull())
+  {
+    samples = static_cast<uint8_t>(clampInt(obj["samples"].as<int>(), 1, 10));
+    updated = true;
+  }
   if (!obj["rise"].isNull())
   {
     rise = static_cast<uint16_t>(clampInt(tenths(obj["rise"]), 5, 300));
@@ -114,6 +120,7 @@ void HumControlConfig::get(JsonObject obj) const
   obj["level"] = level;
   obj["run_time"] = run_time;
   obj["rise_rate"] = rise_rate / 10.0f;
+  obj["samples"] = samples;
   obj["rise"] = rise / 10.0f;
   obj["drop_rate"] = drop_rate / 10.0f;
   obj["hold"] = hold;

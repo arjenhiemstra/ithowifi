@@ -93,7 +93,7 @@ namespace
 
   humctl::Rule rule()
   {
-    return humctl::Rule{humControlConfig.rise_rate, 3, humControlConfig.rise, humControlConfig.drop_rate};
+    return humctl::Rule{humControlConfig.rise_rate, humControlConfig.samples, humControlConfig.rise, humControlConfig.drop_rate};
   }
 
   bool usableSlot(int i)
