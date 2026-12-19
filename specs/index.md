@@ -37,6 +37,7 @@ A spec describes *what* is being built and its immediate risk/test/rollback plan
 - [rf-spider-thermostat-climate.md](active/rf-spider-thermostat-climate.md): Itho Spider heating thermostat over RF, read/set setpoint and HA climate ([ADR-0011](../docs/adr/ADR-0011-rf-spider-thermostat-role.md))
 - [rf-kwh-meter.md](active/rf-kwh-meter.md): Klimaatgarant RF kWh meters (type 29, RP 2401) listened for by the add-on, MQTT, HA energy sensors and REST
 - [rf-filter-status-10d0.md](active/rf-filter-status-10d0.md): filter status (RQ/RP 10D0) requested from monitored fans on an interval or on demand, MQTT `rfstatus/<name>/10D0`
+- [rf-rx-frame-end.md](active/rf-rx-frame-end.md): RF receive stops at the end of the frame instead of after 162 raw bytes, so a frame that follows within 40 ms is no longer missed
 
 ## Related
 
