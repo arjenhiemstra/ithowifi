@@ -3,6 +3,7 @@
 
 #include "devices/cve14.h"
 #include "devices/cve1B.h"
+#include "devices/hru150.h"
 #include "devices/hru200.h"
 #include "devices/hru250_300.h"
 #include "devices/hru350.h"
@@ -52,7 +53,7 @@ const struct ithoDeviceType ithoDevices[]{
     {0x00, 0x16, "Extended Plus", nullptr, 0, nullptr, nullptr, 0, nullptr},
     {0x00, 0x1A, "AreaFlow", nullptr, 0, nullptr, nullptr, 0, nullptr},
     {0x00, 0x1B, "CVE-Silent", itho1BSettingsMap, sizeof(itho1BSettingsMap) / sizeof(itho1BSettingsMap[0]), ithoCVE1BSettingsLabels, itho1BStatusMap, sizeof(itho1BStatusMap) / sizeof(itho1BStatusMap[0]), ithoCVE1BStatusLabels},
-    {0x00, 0x1C, "CVE-SilentExt", nullptr, 0, nullptr, nullptr, 0, nullptr},
+    {0x00, 0x1C, "CVE-SilentExt", ithoHRU150SettingsMap, sizeof(ithoHRU150SettingsMap) / sizeof(ithoHRU150SettingsMap[0]), ithoHRU150SettingsLabels, ithoHRU150StatusMap, sizeof(ithoHRU150StatusMap) / sizeof(ithoHRU150StatusMap[0]), ithoHRU150StatusLabels},
     {0x00, 0x1D, "CVE-SilentExtPlus", ithoHRU200SettingsMap, sizeof(ithoHRU200SettingsMap) / sizeof(ithoHRU200SettingsMap[0]), ithoHRU200SettingsLabels, ithoHRU200StatusMap, sizeof(ithoHRU200StatusMap) / sizeof(ithoHRU200StatusMap[0]), ithoHRU200StatusLabels},
     {0x00, 0x20, "RF_CO2", nullptr, 0, nullptr, nullptr, 0, nullptr},
     {0x00, 0x2B, "HRU 350", ithoHRU350SettingsMap, sizeof(ithoHRU350SettingsMap) / sizeof(ithoHRU350SettingsMap[0]), ithoHRU350SettingsLabels, ithoHRU350StatusMap, sizeof(ithoHRU350StatusMap) / sizeof(ithoHRU350StatusMap[0]), ithoHRU350StatusLabels},

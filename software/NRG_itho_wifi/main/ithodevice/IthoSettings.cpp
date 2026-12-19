@@ -248,7 +248,7 @@ static bool settingValueEquals(const uint8_t index, const double a, const double
 static bool settingWriteBlocked(const uint8_t index, const int32_t value)
 {
   // setting index 7 to 1 switches off I2C on these devices
-  return index == 7 && value == 1 && (currentIthoDeviceID() == 0x14 || currentIthoDeviceID() == 0x1B || currentIthoDeviceID() == 0x1D);
+  return index == 7 && value == 1 && (currentIthoDeviceID() == 0x14 || currentIthoDeviceID() == 0x1B || currentIthoDeviceID() == 0x1C || currentIthoDeviceID() == 0x1D);
 }
 
 // Write a setting and read it back, result goes to the web clients as "ithosetresult".
