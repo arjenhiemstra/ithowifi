@@ -1,6 +1,7 @@
 #include "IthoDevice.h"
 #include "devices/error_info_labels.h"
 #include "cc1101/rf_filter_status.h"
+#include "cc1101/rf_kwh_meter.h"
 #include "devices/wpu.h"
 #include "i2c_service.h"
 
@@ -976,13 +977,11 @@ bool loadRFTrackedSources()
   JsonArray arr = doc.as<JsonArray>();
   for (JsonObject entry : arr)
   {
-    const char *idStr = entry["id"] | "";
-    if (strlen(idStr) < 8)
-      continue;
-    unsigned int b0, b1, b2; // no %hhX (nano scanf)
-    if (sscanf(idStr, "%02X:%02X:%02X", &b0, &b1, &b2) == 3)
+    // Not sscanf "%02X": the ROM scanf (nano format) read "82:22:65" as decimal, 52:16:41
+    uint8_t id[3];
+    if (rfkwh::parseId(entry["id"] | "", id))
     {
-      rfStatusSource *src = findOrAllocRFStatusSource(b0, b1, b2);
+      rfStatusSource *src = findOrAllocRFStatusSource(id[0], id[1], id[2]);
       if (src)
       {
         src->tracked = true;
