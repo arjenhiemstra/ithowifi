@@ -29,6 +29,8 @@ bool resetHADiscConfig();
 bool loadKwhMeterConfig(const char *location);
 bool saveKwhMeterConfig(const char *location);
 bool resetKwhMeterConfig();
+bool loadCo2ControlConfig(const char *location);
+bool saveCo2ControlConfig(const char *location);
 bool loadAutotempConfig(const char *location);
 bool saveAutotempConfig(const char *location);
 bool resetAutotempConfig();

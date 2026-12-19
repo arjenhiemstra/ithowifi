@@ -1,0 +1,155 @@
+<div class="header">
+  <h1>CO2 control</h1>
+</div>
+<p>The add-on sets the fan speed from CO2 readings, without home automation software. It uses the highest reading of the chosen sensors: RF CO2 sensors joined to the add-on and readings posted on the API (<code>POST /api/v2/co2control/measurement</code>).</p>
+<p>A sensor that is also joined to the ventilation unit steers the unit itself. Choose one of the two: remove the sensor from the unit before using it here.</p>
+<table class="pure-table pure-table-bordered" style="margin-bottom:1em;">
+  <tbody>
+    <tr><td>State</td><td id="co2c_state">-</td></tr>
+    <tr><td>CO2 used</td><td id="co2c_ppm">-</td></tr>
+    <tr><td>Ventilation</td><td id="co2c_level">-</td></tr>
+    <tr><td>Fan is set with</td><td id="co2c_outused">-</td></tr>
+  </tbody>
+</table>
+<div id="co2c_holdrow" class="hidden" style="margin-bottom:1em;">
+  <button id="co2c_resume" type="button" class="pure-button">Resume CO2 control now</button>
+</div>
+<form class="pure-form pure-form-aligned" onsubmit="return false;">
+  <fieldset>
+    <legend>Sensors</legend>
+    <table class="pure-table pure-table-bordered" style="margin-bottom:1em;">
+      <thead><tr><th>Use</th><th>Sensor</th><th>CO2 (ppm)</th><th>Last reading</th></tr></thead>
+      <tbody id="co2c_sensors"></tbody>
+    </table>
+    <div class="pure-control-group">
+      <label for="co2c_api">Readings from the API</label>
+      <select id="co2c_api"><option value="1">Use</option><option value="0">Ignore</option></select>
+    </div>
+    <legend>Control</legend>
+    <div class="pure-control-group">
+      <label for="co2c_enabled">CO2 control</label>
+      <select id="co2c_enabled"><option value="0">Off</option><option value="1">On</option></select>
+    </div>
+    <div class="pure-control-group">
+      <label for="co2c_ppm_min">Minimum ventilation up to (ppm)</label>
+      <input type="number" id="co2c_ppm_min" min="400" max="4950" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="co2c_ppm_max">Maximum ventilation from (ppm)</label>
+      <input type="number" id="co2c_ppm_max" min="450" max="5000" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="co2c_vent_min">Minimum ventilation (%)</label>
+      <input type="number" id="co2c_vent_min" min="0" max="99" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="co2c_vent_max">Maximum ventilation (%)</label>
+      <input type="number" id="co2c_vent_max" min="1" max="100" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="co2c_max_step">Maximum change (% per minute)</label>
+      <input type="number" id="co2c_max_step" min="0" max="100" style="width:100px;">
+      <span style="margin-left:1em;font-size:0.9em;color:#666;">0 = no limit</span>
+    </div>
+    <div class="pure-control-group">
+      <label for="co2c_lost_wait">Sensor lost after (minutes)</label>
+      <input type="number" id="co2c_lost_wait" min="5" max="720" style="width:100px;">
+      <span style="margin-left:1em;font-size:0.9em;color:#666;">then: minimum ventilation</span>
+    </div>
+    <div class="pure-control-group">
+      <label for="co2c_hold">Manual command holds (minutes)</label>
+      <input type="number" id="co2c_hold" min="0" max="720" style="width:100px;">
+      <span style="margin-left:1em;font-size:0.9em;color:#666;">0 = no pause</span>
+    </div>
+    <p style="font-size:0.9em;color:#666;">A speed or remote command from the web interface, the API, MQTT or a remote joined to the add-on pauses the control for this time. A timer pauses it for the length of the timer.</p>
+    <legend>Fan</legend>
+    <div class="pure-control-group">
+      <label for="co2c_output">Set the fan with</label>
+      <select id="co2c_output">
+        <option value="0">Automatic</option>
+        <option value="1">PWM2I2C speed</option>
+        <option value="2">RF CO2 remote of the add-on</option>
+        <option value="3">Virtual remote (low, medium, high)</option>
+        <option value="4">RF remote (low, medium, high)</option>
+      </select>
+      <span id="co2c_outwarn" style="margin-left:1em;color:red;"></span>
+    </div>
+    <div id="co2c_idxrow" class="pure-control-group hidden">
+      <label for="co2c_remote_idx">Remote index</label>
+      <input type="number" id="co2c_remote_idx" min="0" max="15" style="width:100px;">
+      <span style="margin-left:1em;font-size:0.9em;color:#666;">Index of the remote on its page, counted from 0.</span>
+    </div>
+    <p style="font-size:0.9em;color:#666;">Automatic: PWM2I2C speed on a CVE or HRU 200, on other units the RF CO2 remote of the add-on (RF settings), and without those the first virtual remote or RF send remote. A remote only knows low, medium and high: the lower third of the curve is low, the upper third high.</p>
+    <div class="pure-controls">
+      <button id="co2c_save" type="button" class="pure-button pure-button-primary">Save</button>
+      <span id="co2c_warn" style="color:red; margin-left:10px;"></span>
+    </div>
+  </fieldset>
+</form>
+<script>
+  var co2cFields = ['enabled', 'api', 'ppm_min', 'ppm_max', 'vent_min', 'vent_max', 'max_step', 'lost_wait', 'hold', 'output', 'remote_idx'];
+  var co2cOutNames = { pwm2i2c: 'PWM2I2C speed', rfco2: 'RF CO2 remote', vremote: 'virtual remote', rfremote: 'RF remote', none: 'nothing available' };
+  var co2cOutKeys = ['', 'pwm2i2c', 'rfco2', 'vremote', 'rfremote'];
+  var co2cEditing = false;
+  var co2cLast = null;
+  function co2cAge(s) {
+    if (s === undefined) return '-';
+    if (s < 90) return s + ' s ago';
+    if (s < 5400) return Math.round(s / 60) + ' min ago';
+    return Math.round(s / 3600) + ' h ago';
+  }
+  function co2cOutputHint() {
+    var v = parseInt($id('co2c_output').value, 10);
+    $id('co2c_idxrow').classList.toggle('hidden', v < 3);
+    var warn = '';
+    if (co2cLast && v > 0 && co2cLast.outputs && !co2cLast.outputs[co2cOutKeys[v]] && v == co2cLast.output) warn = 'Not available with the current settings.';
+    $id('co2c_outwarn').textContent = warn;
+  }
+  function co2cRender(x) {
+    co2cLast = x;
+    var st = x.state || 'off';
+    $id('co2c_state').textContent = st + (x.hold_remaining ? ' (' + Math.ceil(x.hold_remaining / 60) + ' min left)' : '');
+    $id('co2c_ppm').textContent = x.co2 !== undefined ? x.co2 + ' ppm (' + x.source + ')' : '-';
+    $id('co2c_level').textContent = x.level !== undefined ? x.level + ' % (target ' + x.target + ' %)' : '-';
+    $id('co2c_outused').textContent = co2cOutNames[x.output_used] + (x.output_idx !== undefined && x.output_used != 'pwm2i2c' ? ' ' + x.output_idx : '');
+    $id('co2c_holdrow').classList.toggle('hidden', st != 'manual');
+    var rows = '';
+    (x.sensors || []).forEach(function (s) {
+      rows += '<tr><td><input type="checkbox" class="co2c-src" data-idx="' + s.index + '"' + (s.selected ? ' checked' : '') + '></td><td class="co2c-name"></td><td>' + (s.co2 !== undefined ? s.co2 : '-') + '</td><td>' + co2cAge(s.age) + '</td></tr>';
+    });
+    (x.posted || []).forEach(function (s) {
+      rows += '<tr><td>API</td><td class="co2c-name"></td><td>' + s.co2 + '</td><td>' + co2cAge(s.age) + '</td></tr>';
+    });
+    if (rows === '') rows = '<tr><td colspan="4">No CO2 sensor yet. Join an RF CO2 sensor to the add-on on the RF devices page (function receive) or post readings on the API.</td></tr>';
+    var checked = {};
+    if (co2cEditing) document.querySelectorAll('.co2c-src').forEach(function (c) { checked[c.getAttribute('data-idx')] = c.checked; });
+    $id('co2c_sensors').innerHTML = rows;
+    var names = (x.sensors || []).map(function (s) { return s.name + ' (' + s.function + ')'; }).concat((x.posted || []).map(function (s) { return s.source; }));
+    document.querySelectorAll('#co2c_sensors .co2c-name').forEach(function (td, i) { td.textContent = names[i]; });
+    if (co2cEditing) document.querySelectorAll('.co2c-src').forEach(function (c) { var k = c.getAttribute('data-idx'); if (k in checked) c.checked = checked[k]; });
+    if (!co2cEditing) {
+      co2cFields.forEach(function (k) { $id('co2c_' + k).value = x[k]; });
+    }
+    co2cOutputHint();
+  }
+  document.querySelector('#main form').addEventListener('input', function () { co2cEditing = true; });
+  $id('co2c_output').addEventListener('change', co2cOutputHint);
+  $id('co2c_resume').addEventListener('click', function () { websock_send(JSON.stringify({ co2control: { resume: true } })); });
+  $id('co2c_save').addEventListener('click', function () {
+    var o = {}, warn = '';
+    co2cFields.forEach(function (k) { o[k] = parseInt($id('co2c_' + k).value, 10) || 0; });
+    if (o.ppm_max < o.ppm_min + 50) warn = 'Maximum ventilation ppm must be at least 50 above the minimum ventilation ppm.';
+    else if (o.vent_max <= o.vent_min) warn = 'Maximum ventilation must be above minimum ventilation.';
+    o.sources = [];
+    document.querySelectorAll('.co2c-src').forEach(function (c) { if (c.checked) o.sources.push(parseInt(c.getAttribute('data-idx'), 10)); });
+    $id('co2c_warn').textContent = warn;
+    if (warn) return;
+    co2cEditing = false;
+    websock_send(JSON.stringify({ co2control: o }));
+  });
+  function repeatCo2c() {
+    getSettings('co2control');
+    co2c_to = setTimeout(repeatCo2c, 10000);
+  }
+  repeatCo2c();
+</script>

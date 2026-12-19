@@ -15,6 +15,8 @@
 #include "simulation/SimulatedDevice.h"
 #include "tasks/task_syscontrol.h"
 #include "ithodevice/RFKwhMeters.h"
+#include "ithodevice/Co2Control.h"
+#include "config/Co2ControlConfig.h"
 #include "config/KwhMeterConfig.h"
 
 #include <ESPAsyncWebServer.h>
@@ -366,6 +368,60 @@ static void handleGetKwhMeters(AsyncWebServerRequest *request)
   data["enabled"] = systemConfig.itho_rf_kwh;
   data["interval"] = kwhMeterConfig.interval;
   getRFKwhMetersJSON(data["kwhmeters"].to<JsonObject>());
+  sendSuccess(request, data);
+}
+
+// GET /api/v2/co2control: settings, state and sensors of the CO2 control
+static void handleGetCo2Control(AsyncWebServerRequest *request)
+{
+  if (!checkRestAuth(request))
+    return;
+  JsonDocument data;
+  getCo2ControlJSON(data.to<JsonObject>());
+  sendSuccess(request, data);
+}
+
+// PUT /api/v2/co2control: any of the settings, e.g. {"enabled":1,"ppm_min":750,"ppm_max":1100}
+static void handlePutCo2Control(AsyncWebServerRequest *request, JsonVariant &json)
+{
+  if (!checkRestAuth(request))
+    return;
+  if (!json.is<JsonObject>() || !co2ControlConfig.set(json.as<JsonObject>()))
+  {
+    sendFail(request, "no CO2 control setting in the body");
+    return;
+  }
+  saveCo2ControlConfigflag = true;
+  co2ControlSettingsChanged();
+  JsonDocument data;
+  co2ControlConfig.get(data.to<JsonObject>());
+  sendSuccess(request, data);
+}
+
+// POST /api/v2/co2control/measurement: a CO2 reading from another sensor
+// Body: {"co2":820,"source":"living"}; source is optional, four sources at most
+static void handlePostCo2Measurement(AsyncWebServerRequest *request, JsonVariant &json)
+{
+  if (!checkRestAuth(request))
+    return;
+  JsonObject body = json.as<JsonObject>();
+  if (!body["co2"].is<int>())
+  {
+    sendFail(request, "missing required field: co2");
+    return;
+  }
+  const int co2 = body["co2"].as<int>();
+  const char *source = body["source"] | "";
+  if (!co2ControlPost(source, co2))
+  {
+    sendFail(request, "co2 value out of range (1-10000)");
+    return;
+  }
+  JsonDocument data;
+  data["result"] = "co2 reading stored";
+  data["co2"] = co2;
+  data["source"] = source[0] ? source : "api";
+  data["used"] = co2ControlConfig.enabled == 1 && co2ControlConfig.api == 1;
   sendSuccess(request, data);
 }
 
@@ -1295,6 +1351,8 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/vremotes", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/rfstatus", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/kwhmeters", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/co2control", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/co2control/measurement", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/settings", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/command", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/vremote", HTTP_OPTIONS, handleOptions);
@@ -1333,6 +1391,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/demandflow/zones", HTTP_GET, handleGetDemandFlowZones);
   server.on("/api/v2/rfstatus", HTTP_GET, handleGetRFStatus);
   server.on("/api/v2/kwhmeters", HTTP_GET, handleGetKwhMeters);
+  server.on("/api/v2/co2control", HTTP_GET, handleGetCo2Control);
   server.on("/api/v2/settings", HTTP_GET, handleGetSettings);
 #ifdef SIM_DEVICE
   server.on("/api/v2/simulation", HTTP_GET, handleGetSimulation);
@@ -1394,6 +1453,44 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
           }
           JsonVariant v = json.as<JsonVariant>();
           handlePostRFRemote(request, v);
+        }
+      });
+
+  server.on(
+      "/api/v2/co2control/measurement", HTTP_POST,
+      [](AsyncWebServerRequest *request) {},
+      nullptr,
+      [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+      {
+        if (index + len == total)
+        {
+          JsonDocument json;
+          if (deserializeJson(json, data, len))
+          {
+            sendFail(request, "invalid JSON body");
+            return;
+          }
+          JsonVariant v = json.as<JsonVariant>();
+          handlePostCo2Measurement(request, v);
+        }
+      });
+
+  server.on(
+      "/api/v2/co2control", HTTP_PUT,
+      [](AsyncWebServerRequest *request) {},
+      nullptr,
+      [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+      {
+        if (index + len == total)
+        {
+          JsonDocument json;
+          if (deserializeJson(json, data, len))
+          {
+            sendFail(request, "invalid JSON body");
+            return;
+          }
+          JsonVariant v = json.as<JsonVariant>();
+          handlePutCo2Control(request, v);
         }
       });
 

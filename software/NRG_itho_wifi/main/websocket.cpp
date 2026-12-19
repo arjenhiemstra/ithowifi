@@ -7,6 +7,8 @@
 #include "ithodevice/AutotempRooms.h"
 #include "ithodevice/RFKwhMeters.h"
 #include "config/KwhMeterConfig.h"
+#include "config/Co2ControlConfig.h"
+#include "ithodevice/Co2Control.h"
 #include "config/AutotempConfig.h"
 
 static std::unordered_map<uint32_t, std::string> g_wsBuffers;
@@ -152,6 +154,7 @@ void jsonWsSend(const char *rootName)
     // Mask passwords before sending to web UI
     nested["sys_password"] = strlen(systemConfig.sys_password) > 0 ? "********" : "";
     nested["mqtt_password"] = strlen(systemConfig.mqtt_password) > 0 ? "********" : "";
+    nested["co2ctl_menu"] = co2ControlMenuVisible();
     // get() caps these for older firmware reading the file
     if (!nested["itho_numvrem"].isNull())
       nested["itho_numvrem"] = systemConfig.itho_numvrem;
@@ -258,6 +261,11 @@ void jsonWsSend(const char *rootName)
   {
     JsonObject nested = root[rootName].to<JsonObject>();
     getRFKwhSettingsJSON(nested);
+  }
+  else if (strcmp(rootName, "co2control") == 0)
+  {
+    JsonObject nested = root[rootName].to<JsonObject>();
+    getCo2ControlJSON(nested);
   }
   else if (strcmp(rootName, "chkpart") == 0)
   {
@@ -630,6 +638,22 @@ void handle_ws_message(JsonObject root)
       updateMQTTKwhMeters = true;
     }
     jsonWsSend("kwhsettings");
+  }
+  if (root["co2control"].is<bool>() && root["co2control"].as<bool>())
+  {
+    jsonWsSend("co2control");
+  }
+  if (root["co2control"].is<JsonObject>())
+  {
+    JsonObject co2Obj = root["co2control"].as<JsonObject>();
+    if (co2Obj["resume"].is<bool>() && co2Obj["resume"].as<bool>())
+      co2ControlResume();
+    else if (co2ControlConfig.set(co2Obj))
+    {
+      saveCo2ControlConfigflag = true;
+      co2ControlSettingsChanged();
+    }
+    jsonWsSend("co2control");
   }
   if (root["rftrack"].is<JsonObject>())
   {

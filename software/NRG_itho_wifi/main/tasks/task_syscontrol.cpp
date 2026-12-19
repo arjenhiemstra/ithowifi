@@ -5,6 +5,7 @@
 #include "../sys_log.h"
 #include "generic_functions.h"
 #include "ithodevice/RFKwhMeters.h"
+#include "ithodevice/Co2Control.h"
 #include <esp_heap_caps.h>
 #include "simulation/SimulatedDevice.h"
 
@@ -243,6 +244,8 @@ void execSystemControlTasks()
         filterAsked = true;
     }
   }
+
+  co2ControlLoop();
 
   if (systemConfig.itho_rf_standalone != 1)
   {
@@ -669,6 +672,9 @@ bool ithoI2CCommand(uint8_t remoteIndex, const char *command, cmdOrigin origin, 
   snprintf(originchar, sizeof(originchar), "%s-vremote-%d", source, remoteIndex);
 
   if (known)
+  {
+    co2ControlManualCommand(origin);
     logLastCommand(command, originchar);
+  }
   return known;
 }

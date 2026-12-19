@@ -7,5 +7,6 @@ enum cmdOrigin
     MQTTAPI,
     REMOTE,
     WEB,
-    KEEPALIVE
+    KEEPALIVE,
+    CO2CONTROL
 };
