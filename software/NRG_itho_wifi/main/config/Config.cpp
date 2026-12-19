@@ -1,6 +1,7 @@
 #include "config/Config.h"
 #include "config/KwhMeterConfig.h"
 #include "config/Co2ControlConfig.h"
+#include "config/HumControlConfig.h"
 #include "config/AutotempConfig.h"
 
 // Write via <file>.tmp + rename: a reset during the write leaves the old file intact instead of an empty one
@@ -259,6 +260,16 @@ bool saveCo2ControlConfig(const char *location)
   return saveConfigFile(location, "/co2control.json", 1024, "co2ctlconfig", co2ControlConfig);
 }
 
+bool loadHumControlConfig(const char *location)
+{
+  return loadConfigFile(location, "usehumcconfb", "/humcontrol.json", 1024, "humctlconfig", humControlConfig);
+}
+
+bool saveHumControlConfig(const char *location)
+{
+  return saveConfigFile(location, "/humcontrol.json", 1024, "humctlconfig", humControlConfig);
+}
+
 bool loadAutotempConfig(const char *location)
 {
   return loadConfigFile(location, "useatconfb", "/autotemp.json", 1024, "autotempconfig", autotempConfig);
@@ -305,6 +316,7 @@ bool resetSystemConfigs()
   res = resetConfigFile("/hadisc.json");
   res = resetConfigFile("/kwhmeters.json");
   res = resetConfigFile("/co2control.json");
+  res = resetConfigFile("/humcontrol.json");
   res = resetConfigFile("/autotemp.json");
   res = resetConfigFile("/remotes.json");
   res = resetConfigFile("/vremotes.json");

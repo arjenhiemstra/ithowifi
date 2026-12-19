@@ -32,6 +32,7 @@ const std::map<cmdOrigin, const char *> cmdOriginMap = {
     {cmdOrigin::WEB, "web interface"},
     {cmdOrigin::KEEPALIVE, "RF keep-alive"},
     {cmdOrigin::CO2CONTROL, "CO2 control"},
+    {cmdOrigin::HUMCONTROL, "Humidity control"},
     {cmdOrigin::UNKNOWN, "unknown"}};
 
 const struct ithoDeviceType ithoDevices[]{

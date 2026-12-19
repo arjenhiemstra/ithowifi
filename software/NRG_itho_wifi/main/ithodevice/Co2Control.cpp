@@ -7,7 +7,9 @@
 #include "config/IthoRemote.h"
 #include "config/SystemConfig.h"
 #include "generic_functions.h"
+#include "ithodevice/HumControl.h"
 #include "ithodevice/IthoDevice.h"
+#include "ithodevice/VentOutput.h"
 #include "ithodevice/co2_control_logic.h"
 #include "managers/RFManager.h"
 #include "sys_log.h"
@@ -42,11 +44,13 @@ namespace
   portMUX_TYPE postedMux = portMUX_INITIALIZER_UNLOCKED;
 
   State state = State::OFF;
-  uint8_t outputInUse = Co2ControlConfig::OUT_AUTO; // resolved output, OUT_AUTO = none
+  uint8_t outputInUse = ventout::OUT_AUTO; // resolved output, OUT_AUTO = none
   int outputIdx = -1;
   int curPct = -1;       // ramped level, -1 = not started
   int sentPct = -1;      // last level sent
   int sentStep = -1;     // last low/medium/high sent
+  int basePct = -1;      // last level the CO2 side asked for, -1 = none
+  bool boostSent = false; // the fan is at the level of a humidity boost
   bool autoSent = false; // RF CO2 remote: "auto" sent for this run
   uint16_t usedPpm = 0;  // last reading used
   bool haveReading = false;
@@ -75,90 +79,6 @@ namespace
     default:
       return "off";
     }
-  }
-
-  const char *outputName(uint8_t o)
-  {
-    switch (o)
-    {
-    case Co2ControlConfig::OUT_PWM2I2C:
-      return "pwm2i2c";
-    case Co2ControlConfig::OUT_RFCO2:
-      return "rfco2";
-    case Co2ControlConfig::OUT_VREMOTE:
-      return "vremote";
-    case Co2ControlConfig::OUT_RFREMOTE:
-      return "rfremote";
-    default:
-      return "none";
-    }
-  }
-
-  bool isCveGroup()
-  {
-    const int id = currentIthoDeviceID();
-    return currentIthoDeviceGroup() == 0x00 && (id == 0x04 || id == 0x14 || id == 0x1B || id == 0x1C || id == 0x1D);
-  }
-
-  bool pwmUsable() { return systemConfig.itho_rf_standalone != 1 && systemConfig.itho_pwm2i2c == 1; }
-
-  bool rfco2Usable() { return systemConfig.rfInitOK && rfco2RemoteValid(systemConfig.itho_rf_co2_remote_idx); }
-
-  bool vremoteUsable(int idx)
-  {
-    return systemConfig.itho_rf_standalone != 1 && idx >= 0 && idx < virtualRemotes.getMaxRemotes() && !virtualRemotes.isEmptySlot(idx);
-  }
-
-  bool rfremoteUsable(int idx)
-  {
-    return systemConfig.rfInitOK && idx >= 0 && idx < remotes.getMaxRemotes() && !remotes.isEmptySlot(idx) &&
-           remotes.getRemoteFunction(idx) == RemoteFunctions::SEND;
-  }
-
-  int firstRfSendRemote()
-  {
-    for (int i = 0; i < remotes.getMaxRemotes(); i++)
-      if (rfremoteUsable(i))
-        return i;
-    return -1;
-  }
-
-  // The output to use and its remote index; OUT_AUTO = nothing usable
-  uint8_t resolveOutput(int &idx)
-  {
-    const Co2ControlConfig &c = co2ControlConfig;
-    idx = -1;
-    switch (c.output)
-    {
-    case Co2ControlConfig::OUT_PWM2I2C:
-      return pwmUsable() ? Co2ControlConfig::OUT_PWM2I2C : Co2ControlConfig::OUT_AUTO;
-    case Co2ControlConfig::OUT_RFCO2:
-      idx = systemConfig.itho_rf_co2_remote_idx;
-      return rfco2Usable() ? Co2ControlConfig::OUT_RFCO2 : Co2ControlConfig::OUT_AUTO;
-    case Co2ControlConfig::OUT_VREMOTE:
-      idx = c.remote_idx;
-      return vremoteUsable(idx) ? Co2ControlConfig::OUT_VREMOTE : Co2ControlConfig::OUT_AUTO;
-    case Co2ControlConfig::OUT_RFREMOTE:
-      idx = c.remote_idx;
-      return rfremoteUsable(idx) ? Co2ControlConfig::OUT_RFREMOTE : Co2ControlConfig::OUT_AUTO;
-    default:
-      break;
-    }
-    // automatic: PWM2I2C on a CVE / HRU 200, else the emulated CO2 remote, else a remote
-    if (isCveGroup() && pwmUsable())
-      return Co2ControlConfig::OUT_PWM2I2C;
-    if (rfco2Usable())
-    {
-      idx = systemConfig.itho_rf_co2_remote_idx;
-      return Co2ControlConfig::OUT_RFCO2;
-    }
-    if (systemConfig.itho_rf_standalone != 1 && vremoteUsable(0))
-    {
-      idx = 0;
-      return Co2ControlConfig::OUT_VREMOTE;
-    }
-    idx = firstRfSendRemote();
-    return idx >= 0 ? Co2ControlConfig::OUT_RFREMOTE : Co2ControlConfig::OUT_AUTO;
   }
 
   bool isCo2SensorSlot(int i)
@@ -262,21 +182,23 @@ namespace
     curPct = -1;
     sentPct = -1;
     sentStep = -1;
+    basePct = -1;
     autoSent = false;
   }
 
-  void sendLevel(uint8_t pct, bool lost)
+  // boost: the level comes from the humidity control (remotes: high)
+  void sendLevel(uint8_t pct, bool lost, bool boost = false)
   {
     static const char *const stepCmd[] = {"low", "medium", "high"};
     const co2ctl::Curve curve{co2ControlConfig.ppm_min, co2ControlConfig.ppm_max, co2ControlConfig.vent_min, co2ControlConfig.vent_max};
 
     switch (outputInUse)
     {
-    case Co2ControlConfig::OUT_PWM2I2C:
+    case ventout::OUT_PWM2I2C:
       if (pct != sentPct)
         ithoSetSpeed(static_cast<uint16_t>((pct * 255) / 100), cmdOrigin::CO2CONTROL);
       break;
-    case Co2ControlConfig::OUT_RFCO2:
+    case ventout::OUT_RFCO2:
     {
       // The unit takes a demand only in auto. Ask for auto once per run: after that a remote
       // on the unit itself wins until the unit is back in auto.
@@ -299,13 +221,13 @@ namespace
       }
       break;
     }
-    case Co2ControlConfig::OUT_VREMOTE:
-    case Co2ControlConfig::OUT_RFREMOTE:
+    case ventout::OUT_VREMOTE:
+    case ventout::OUT_RFREMOTE:
     {
-      const uint8_t step = lost ? 0 : co2ctl::stepFor(co2ctl::curvePosition(pct, curve), sentStep < 0 ? 0 : static_cast<uint8_t>(sentStep));
+      const uint8_t step = boost ? 2 : lost ? 0 : co2ctl::stepFor(co2ctl::curvePosition(pct, curve), sentStep < 0 ? 0 : static_cast<uint8_t>(sentStep));
       if (step != sentStep)
       {
-        if (outputInUse == Co2ControlConfig::OUT_VREMOTE)
+        if (outputInUse == ventout::OUT_VREMOTE)
           ithoI2CCommand(static_cast<uint8_t>(outputIdx), stepCmd[step], cmdOrigin::CO2CONTROL);
         else
           ithoExecRFCommand(static_cast<uint8_t>(outputIdx), stepCmd[step], cmdOrigin::CO2CONTROL);
@@ -319,23 +241,11 @@ namespace
     sentPct = pct;
   }
 
-  void evaluate()
+  // Level the CO2 side wants now, -1 = leave the fan alone
+  int baseLevel(bool &lost, bool boosting)
   {
     const Co2ControlConfig &c = co2ControlConfig;
-
-    int idx;
-    const uint8_t out = resolveOutput(idx);
-    if (out != outputInUse || idx != outputIdx)
-    {
-      outputInUse = out;
-      outputIdx = idx;
-      resetRun();
-    }
-    if (out == Co2ControlConfig::OUT_AUTO)
-    {
-      setState(State::NO_OUTPUT);
-      return;
-    }
+    lost = false;
 
     uint16_t ppm = 0;
     uint32_t age = 0;
@@ -350,20 +260,17 @@ namespace
     if (holdActive())
     {
       setState(State::MANUAL);
-      return;
+      return -1;
     }
     if (state == State::MANUAL)
       resetRun(); // the fan is where the manual command left it
 
-    bool lost = false;
     if (!found)
     {
       if (millis() - lastValidMs < c.lost_wait * 60000UL)
       {
         setState(State::WAITING);
-        if (sentPct >= 0)
-          sendLevel(static_cast<uint8_t>(sentPct), false); // output stays; repeats the RF frames
-        return;
+        return basePct; // output stays; repeats the RF frames
       }
       lost = true;
     }
@@ -375,14 +282,49 @@ namespace
     {
       // start from where the fan is, so the first step obeys the ramp as well
       int start = c.vent_min;
-      if (outputInUse == Co2ControlConfig::OUT_PWM2I2C)
+      if (outputInUse == ventout::OUT_PWM2I2C && !boosting && !boostSent)
         start = (static_cast<int>(ithoCurrentVal) * 100 + 127) / 255;
       curPct = start < c.vent_min ? c.vent_min : (start > c.vent_max ? c.vent_max : start);
     }
     curPct = co2ctl::rampToward(static_cast<uint8_t>(curPct), targetPct, c.max_step);
 
     setState(lost ? State::LOST : State::ACTIVE);
-    sendLevel(static_cast<uint8_t>(curPct), lost);
+    basePct = curPct;
+    return curPct;
+  }
+
+  void evaluate()
+  {
+    int idx;
+    const uint8_t out = ventout::resolve(co2ControlConfig.output, co2ControlConfig.remote_idx, idx);
+    if (out != outputInUse || idx != outputIdx)
+    {
+      outputInUse = out;
+      outputIdx = idx;
+      resetRun();
+    }
+    if (out == ventout::OUT_AUTO)
+    {
+      setState(State::NO_OUTPUT);
+      return;
+    }
+
+    // a humidity boost wins when it asks for more, also during a hold or without a reading
+    const int boost = humControlBoostLevel();
+    bool lost = false;
+    const int base = baseLevel(lost, boost >= 0);
+
+    if (boost >= 0 && boost >= base)
+    {
+      sendLevel(static_cast<uint8_t>(boost), false, true);
+      boostSent = true;
+      return;
+    }
+    if (base >= 0)
+      sendLevel(static_cast<uint8_t>(base), lost);
+    else if (boostSent)
+      sendLevel(co2ControlConfig.vent_min, true); // boost over and nothing else to go back to
+    boostSent = false;
   }
 } // namespace
 
@@ -449,10 +391,12 @@ bool co2ControlPost(const char *source, int ppm)
 
 void co2ControlManualCommand(cmdOrigin origin, uint16_t minutes)
 {
+  humControlManualCommand(origin, minutes); // every hook for this one serves the humidity control as well
   if (co2ControlConfig.enabled != 1)
     return;
   if (origin != cmdOrigin::HTMLAPI && origin != cmdOrigin::MQTTAPI && origin != cmdOrigin::REMOTE && origin != cmdOrigin::WEB)
     return;
+  boostSent = false; // the command has set the fan
   const uint32_t mins = minutes > 0 ? minutes : co2ControlConfig.hold;
   if (mins == 0)
     return;
@@ -495,9 +439,9 @@ void getCo2ControlJSON(JsonObject root)
   co2ControlConfig.get(root);
 
   int idx;
-  const uint8_t out = resolveOutput(idx);
+  const uint8_t out = ventout::resolve(co2ControlConfig.output, co2ControlConfig.remote_idx, idx);
   root["state"] = co2ControlConfig.enabled == 1 ? stateName(state) : "off";
-  root["output_used"] = outputName(out);
+  root["output_used"] = ventout::name(out);
   if (idx >= 0)
     root["output_idx"] = idx;
   if (haveReading)
@@ -513,12 +457,9 @@ void getCo2ControlJSON(JsonObject root)
   if (state == State::MANUAL && holdActive())
     root["hold_remaining"] = (holdMs - (millis() - holdStartMs)) / 1000UL;
 
-  // what each output choice would use, for the page
-  JsonObject avail = root["outputs"].to<JsonObject>();
-  avail["pwm2i2c"] = pwmUsable();
-  avail["rfco2"] = rfco2Usable();
-  avail["vremote"] = vremoteUsable(co2ControlConfig.remote_idx);
-  avail["rfremote"] = rfremoteUsable(co2ControlConfig.remote_idx);
+  if (humControlBoostLevel() >= 0)
+    root["boost"] = humControlBoostLevel();
+  ventout::availabilityJSON(root["outputs"].to<JsonObject>(), co2ControlConfig.remote_idx);
 
   JsonArray sensors = root["sensors"].to<JsonArray>();
   for (int i = 0; i < remotes.getMaxRemotes() && i < 16; i++)

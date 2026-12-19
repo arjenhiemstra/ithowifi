@@ -6,6 +6,7 @@
 #include "generic_functions.h"
 #include "ithodevice/RFKwhMeters.h"
 #include "ithodevice/Co2Control.h"
+#include "ithodevice/HumControl.h"
 #include <esp_heap_caps.h>
 #include "simulation/SimulatedDevice.h"
 
@@ -245,6 +246,7 @@ void execSystemControlTasks()
     }
   }
 
+  humControlLoop(); // first: a boost that starts is picked up by the CO2 control in the same pass
   co2ControlLoop();
 
   if (systemConfig.itho_rf_standalone != 1)

@@ -17,6 +17,7 @@ var remotesRefreshInterval;
 var rfstatus_to;
 var kwh_to;
 var co2c_to;
+var humc_to;
 var saved_status_count = 0;
 var current_status_count = 0;
 var cachedRemotes = null; // last seen `ithoremotes` payload, used to populate the RF CO2 dropdown on the system settings page
@@ -600,6 +601,8 @@ const messageHandlers = {
       if (km && 'itho_rf_kwh' in x) km.classList.toggle('hidden', !(x.itho_rf_support == 1 && x.rfInitOK == true && x.itho_rf_kwh == 1));
       var cm = $id('co2menu');
       if (cm && 'co2ctl_menu' in x) cm.classList.toggle('hidden', !x.co2ctl_menu);
+      var hm = $id('hummenu');
+      if (hm && 'humctl_menu' in x) hm.classList.toggle('hidden', !x.humctl_menu);
       if (x.itho_rf_support == 1 && x.rfInitOK == true) {
         $id('remotemenu').classList.remove('hidden');
         $id('rfstatusmenu').classList.remove('hidden');
@@ -847,6 +850,9 @@ const messageHandlers = {
   },
   co2control: function (f) {
     if (typeof co2cRender === 'function' && $id('co2c_sensors')) co2cRender(f.co2control);
+  },
+  humcontrol: function (f) {
+    if (typeof humcRender === 'function' && $id('humc_sensors')) humcRender(f.humcontrol);
   },
   kwhsettings: function (f) {
     if (typeof kwhRender === 'function' && $id('kwh_rows')) kwhRender(f.kwhsettings);
@@ -2695,6 +2701,7 @@ function update_page(page) {
   clearTimeout(rfstatus_to);
   clearTimeout(kwh_to);
   clearTimeout(co2c_to);
+  clearTimeout(humc_to);
   if (remotesRefreshInterval) { clearInterval(remotesRefreshInterval); remotesRefreshInterval = null; }
   var main = $id('main');
   main.innerHTML = '';
@@ -2721,6 +2728,7 @@ function update_page(page) {
   if (page == 'wpu') { main.insertAdjacentHTML('beforeend', html_wpu); main.style.maxWidth = '1200px'; }
   if (page == 'kwhmeters') { main.insertAdjacentHTML('beforeend', html_kwhmeters); }
   if (page == 'co2control') { main.insertAdjacentHTML('beforeend', html_co2control); }
+  if (page == 'humcontrol') { main.insertAdjacentHTML('beforeend', html_humcontrol); }
   if (page == 'vremotes') { main.insertAdjacentHTML('beforeend', html_vremotessetup); }
   if (page == 'mqtt') { main.insertAdjacentHTML('beforeend', html_mqttsetup); }
   if (page == 'api') { main.insertAdjacentHTML('beforeend', html_api); }
@@ -7401,6 +7409,171 @@ var html_mqttsetup = `
     }
   }  
 </script>
+`;
+
+var html_humcontrol = `
+<div class="header">
+  <h1>Humidity control</h1>
+</div>
+<p>The add-on boosts the fan when the humidity rises fast, for example during a shower, without home automation software. It watches the sensor of the add-on or the unit, RF sensors joined to the add-on and readings posted on the API (<code>POST /api/v2/humcontrol/measurement</code>).</p>
+<p id="humc_viaco2" class="hidden">CO2 control is on: the boost goes through it and uses its fan output. The higher of the two levels wins.</p>
+<table class="pure-table pure-table-bordered" style="margin-bottom:1em;">
+  <tbody>
+    <tr><td>State</td><td id="humc_state">-</td></tr>
+    <tr><td>Fan is set with</td><td id="humc_outused">-</td></tr>
+  </tbody>
+</table>
+<div style="margin-bottom:1em;">
+  <button id="humc_start" type="button" class="pure-button">Start a boost now</button>
+  <button id="humc_stop" type="button" class="pure-button">Stop</button>
+</div>
+<form class="pure-form pure-form-aligned" onsubmit="return false;">
+  <fieldset>
+    <legend>Sensors</legend>
+    <table class="pure-table pure-table-bordered" style="margin-bottom:1em;">
+      <thead><tr><th>Use</th><th>Sensor</th><th>Humidity (%)</th><th>Change (% per minute)</th><th>Last reading</th></tr></thead>
+      <tbody id="humc_sensors"></tbody>
+    </table>
+    <div class="pure-control-group">
+      <label for="humc_api">Readings from the API</label>
+      <select id="humc_api"><option value="1">Use</option><option value="0">Ignore</option></select>
+    </div>
+    <legend>Control</legend>
+    <div class="pure-control-group">
+      <label for="humc_enabled">Humidity control</label>
+      <select id="humc_enabled"><option value="0">Off</option><option value="1">On</option></select>
+    </div>
+    <div class="pure-control-group">
+      <label for="humc_rise_rate">Rising above (% per minute)</label>
+      <input type="number" id="humc_rise_rate" min="0.1" max="30" step="0.1" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="humc_rise">Total rise needed (%)</label>
+      <input type="number" id="humc_rise" min="0.5" max="30" step="0.1" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="humc_level">Boost ventilation (%)</label>
+      <input type="number" id="humc_level" min="10" max="100" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="humc_run_time">Boost lasts (minutes)</label>
+      <input type="number" id="humc_run_time" min="1" max="240" style="width:100px;">
+    </div>
+    <div class="pure-control-group">
+      <label for="humc_drop_rate">Stop on a drop above (% per minute)</label>
+      <input type="number" id="humc_drop_rate" min="0" max="100" step="0.1" style="width:100px;">
+      <span style="margin-left:1em;font-size:0.9em;color:#666;">0 = off</span>
+    </div>
+    <p style="font-size:0.9em;color:#666;">A boost starts after three readings in a row that each rise faster than the first value above and together add up to the total rise. A fast drop ends it early, for example when a window is opened.</p>
+    <div class="pure-control-group">
+      <label for="humc_hold">Manual command holds (minutes)</label>
+      <input type="number" id="humc_hold" min="0" max="720" style="width:100px;">
+      <span style="margin-left:1em;font-size:0.9em;color:#666;">0 = no pause</span>
+    </div>
+    <p style="font-size:0.9em;color:#666;">A speed or remote command from the web interface, the API, MQTT or a remote joined to the add-on ends a boost and blocks a new one for this time. A timer blocks it for the length of the timer.</p>
+    <div id="humc_fan">
+      <legend>Fan</legend>
+      <div class="pure-control-group">
+        <label for="humc_output">Set the fan with</label>
+        <select id="humc_output">
+          <option value="0">Automatic</option>
+          <option value="1">PWM2I2C speed</option>
+          <option value="2">RF CO2 remote of the add-on</option>
+          <option value="3">Virtual remote (high, then low)</option>
+          <option value="4">RF remote (high, then low)</option>
+        </select>
+        <span id="humc_outwarn" style="margin-left:1em;color:red;"></span>
+      </div>
+      <div id="humc_idxrow" class="pure-control-group hidden">
+        <label for="humc_remote_idx">Remote index</label>
+        <input type="number" id="humc_remote_idx" min="0" max="15" style="width:100px;">
+        <span style="margin-left:1em;font-size:0.9em;color:#666;">Index of the remote on its page, counted from 0.</span>
+      </div>
+      <p style="font-size:0.9em;color:#666;">Automatic: PWM2I2C speed on a CVE or HRU ECO 150/200, on other units the RF CO2 remote of the add-on (RF settings), and without those the first virtual remote or RF send remote. After the boost the fan goes back to the speed from before it (PWM2I2C), to no demand (RF CO2 remote) or to low (remotes, which send high during the boost).</p>
+    </div>
+    <div class="pure-controls">
+      <button id="humc_save" type="button" class="pure-button pure-button-primary">Save</button>
+      <span id="humc_warn" style="color:red; margin-left:10px;"></span>
+    </div>
+  </fieldset>
+</form>
+<script>
+  var humcInts = ['enabled', 'api', 'level', 'run_time', 'hold', 'output', 'remote_idx'];
+  var humcFloats = ['rise_rate', 'rise', 'drop_rate'];
+  var humcOutNames = { pwm2i2c: 'PWM2I2C speed', rfco2: 'RF CO2 remote', vremote: 'virtual remote', rfremote: 'RF remote', none: 'nothing available' };
+  var humcOutKeys = ['', 'pwm2i2c', 'rfco2', 'vremote', 'rfremote'];
+  var humcEditing = false;
+  var humcLast = null;
+  function humcAge(s) {
+    if (s === undefined) return '-';
+    if (s < 90) return s + ' s ago';
+    if (s < 5400) return Math.round(s / 60) + ' min ago';
+    return Math.round(s / 3600) + ' h ago';
+  }
+  function humcMin(s) { return Math.ceil(s / 60) + ' min left'; }
+  function humcOutputHint() {
+    var v = parseInt($id('humc_output').value, 10);
+    $id('humc_idxrow').classList.toggle('hidden', v < 3);
+    var warn = '';
+    if (humcLast && v > 0 && humcLast.outputs && !humcLast.outputs[humcOutKeys[v]] && v == humcLast.output) warn = 'Not available with the current settings.';
+    $id('humc_outwarn').textContent = warn;
+  }
+  function humcRender(x) {
+    humcLast = x;
+    var st = x.state || 'off';
+    if (st == 'boost') st += ' (' + humcMin(x.boost_remaining) + ', started by ' + x.boost_source + ')';
+    else if (st == 'manual') st += ' (' + humcMin(x.hold_remaining) + ')';
+    $id('humc_state').textContent = st;
+    $id('humc_viaco2').classList.toggle('hidden', !x.via_co2);
+    $id('humc_fan').classList.toggle('hidden', !!x.via_co2);
+    $id('humc_outused').textContent = x.via_co2 ? 'CO2 control' : humcOutNames[x.output_used] + (x.output_idx !== undefined && x.output_used != 'pwm2i2c' ? ' ' + x.output_idx : '');
+    var rows = '', names = [];
+    var b = x.builtin_sensor || {};
+    if (b.present) {
+      rows += '<tr><td><input type="checkbox" id="humc_builtin"' + (x.builtin ? ' checked' : '') + '></td><td class="humc-name"></td><td>' + b.hum + '</td><td>' + b.rate + '</td><td>-</td></tr>';
+      names.push('Sensor of the add-on or unit');
+    }
+    (x.sensors || []).forEach(function (s) {
+      rows += '<tr><td><input type="checkbox" class="humc-src" data-idx="' + s.index + '"' + (s.selected ? ' checked' : '') + '></td><td class="humc-name"></td><td>' + s.hum + '</td><td>' + s.rate + '</td><td>' + humcAge(s.age) + '</td></tr>';
+      names.push(s.name);
+    });
+    (x.posted || []).forEach(function (s) {
+      rows += '<tr><td>API</td><td class="humc-name"></td><td>' + s.hum + '</td><td>' + s.rate + '</td><td>' + humcAge(s.age) + '</td></tr>';
+      names.push(s.source);
+    });
+    if (rows === '') rows = '<tr><td colspan="5">No humidity reading yet. Switch on the sensor support of the add-on, join an RF humidity sensor to the add-on on the RF devices page (function receive) or post readings on the API.</td></tr>';
+    var checked = {};
+    if (humcEditing) document.querySelectorAll('#humc_sensors input').forEach(function (c) { checked[c.id || c.getAttribute('data-idx')] = c.checked; });
+    $id('humc_sensors').innerHTML = rows;
+    document.querySelectorAll('#humc_sensors .humc-name').forEach(function (td, i) { td.textContent = names[i]; });
+    if (humcEditing) document.querySelectorAll('#humc_sensors input').forEach(function (c) { var k = c.id || c.getAttribute('data-idx'); if (k in checked) c.checked = checked[k]; });
+    if (!humcEditing) {
+      humcInts.concat(humcFloats).forEach(function (k) { $id('humc_' + k).value = x[k]; });
+    }
+    humcOutputHint();
+  }
+  document.querySelector('#main form').addEventListener('input', function () { humcEditing = true; });
+  $id('humc_output').addEventListener('change', humcOutputHint);
+  $id('humc_start').addEventListener('click', function () { websock_send(JSON.stringify({ humcontrol: { start: true } })); setTimeout(function () { getSettings('humcontrol'); }, 1000); });
+  $id('humc_stop').addEventListener('click', function () { websock_send(JSON.stringify({ humcontrol: { stop: true } })); setTimeout(function () { getSettings('humcontrol'); }, 1000); });
+  $id('humc_save').addEventListener('click', function () {
+    var o = {};
+    humcInts.forEach(function (k) { o[k] = parseInt($id('humc_' + k).value, 10) || 0; });
+    humcFloats.forEach(function (k) { o[k] = parseFloat($id('humc_' + k).value) || 0; });
+    var bi = $id('humc_builtin');
+    if (bi) o.builtin = bi.checked ? 1 : 0;
+    o.sources = [];
+    document.querySelectorAll('.humc-src').forEach(function (c) { if (c.checked) o.sources.push(parseInt(c.getAttribute('data-idx'), 10)); });
+    humcEditing = false;
+    websock_send(JSON.stringify({ humcontrol: o }));
+  });
+  function repeatHumc() {
+    getSettings('humcontrol');
+    humc_to = setTimeout(repeatHumc, 10000);
+  }
+  repeatHumc();
+</script>
+
 `;
 
 var html_systemsettings_cc1101 = `

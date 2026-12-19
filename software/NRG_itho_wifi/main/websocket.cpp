@@ -8,7 +8,9 @@
 #include "ithodevice/RFKwhMeters.h"
 #include "config/KwhMeterConfig.h"
 #include "config/Co2ControlConfig.h"
+#include "config/HumControlConfig.h"
 #include "ithodevice/Co2Control.h"
+#include "ithodevice/HumControl.h"
 #include "config/AutotempConfig.h"
 
 static std::unordered_map<uint32_t, std::string> g_wsBuffers;
@@ -155,6 +157,7 @@ void jsonWsSend(const char *rootName)
     nested["sys_password"] = strlen(systemConfig.sys_password) > 0 ? "********" : "";
     nested["mqtt_password"] = strlen(systemConfig.mqtt_password) > 0 ? "********" : "";
     nested["co2ctl_menu"] = co2ControlMenuVisible();
+    nested["humctl_menu"] = humControlMenuVisible();
     // get() caps these for older firmware reading the file
     if (!nested["itho_numvrem"].isNull())
       nested["itho_numvrem"] = systemConfig.itho_numvrem;
@@ -266,6 +269,11 @@ void jsonWsSend(const char *rootName)
   {
     JsonObject nested = root[rootName].to<JsonObject>();
     getCo2ControlJSON(nested);
+  }
+  else if (strcmp(rootName, "humcontrol") == 0)
+  {
+    JsonObject nested = root[rootName].to<JsonObject>();
+    getHumControlJSON(nested);
   }
   else if (strcmp(rootName, "chkpart") == 0)
   {
@@ -654,6 +662,21 @@ void handle_ws_message(JsonObject root)
       co2ControlSettingsChanged();
     }
     jsonWsSend("co2control");
+  }
+  if (root["humcontrol"].is<bool>() && root["humcontrol"].as<bool>())
+  {
+    jsonWsSend("humcontrol");
+  }
+  if (root["humcontrol"].is<JsonObject>())
+  {
+    JsonObject humObj = root["humcontrol"].as<JsonObject>();
+    if (humObj["start"].is<bool>() && humObj["start"].as<bool>())
+      humControlStart();
+    else if (humObj["stop"].is<bool>() && humObj["stop"].as<bool>())
+      humControlStop();
+    else if (humControlConfig.set(humObj))
+      saveHumControlConfigflag = true;
+    jsonWsSend("humcontrol");
   }
   if (root["rftrack"].is<JsonObject>())
   {

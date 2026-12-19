@@ -8,5 +8,6 @@ enum cmdOrigin
     REMOTE,
     WEB,
     KEEPALIVE,
-    CO2CONTROL
+    CO2CONTROL,
+    HUMCONTROL
 };

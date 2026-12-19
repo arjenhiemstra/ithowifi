@@ -17,6 +17,8 @@
 #include "ithodevice/RFKwhMeters.h"
 #include "ithodevice/Co2Control.h"
 #include "config/Co2ControlConfig.h"
+#include "ithodevice/HumControl.h"
+#include "config/HumControlConfig.h"
 #include "config/KwhMeterConfig.h"
 
 #include <ESPAsyncWebServer.h>
@@ -422,6 +424,76 @@ static void handlePostCo2Measurement(AsyncWebServerRequest *request, JsonVariant
   data["co2"] = co2;
   data["source"] = source[0] ? source : "api";
   data["used"] = co2ControlConfig.enabled == 1 && co2ControlConfig.api == 1;
+  sendSuccess(request, data);
+}
+
+// GET /api/v2/humcontrol: settings, state and sensors of the humidity control
+static void handleGetHumControl(AsyncWebServerRequest *request)
+{
+  if (!checkRestAuth(request))
+    return;
+  JsonDocument data;
+  getHumControlJSON(data.to<JsonObject>());
+  sendSuccess(request, data);
+}
+
+// PUT /api/v2/humcontrol: any of the settings, e.g. {"enabled":1,"level":80,"run_time":20};
+// {"start":true} starts a boost now, {"stop":true} ends the boost and a hold
+static void handlePutHumControl(AsyncWebServerRequest *request, JsonVariant &json)
+{
+  if (!checkRestAuth(request))
+    return;
+  JsonObject body = json.as<JsonObject>();
+  bool done = false;
+  if (body["start"].is<bool>() && body["start"].as<bool>())
+  {
+    humControlStart();
+    done = true;
+  }
+  else if (body["stop"].is<bool>() && body["stop"].as<bool>())
+  {
+    humControlStop();
+    done = true;
+  }
+  else if (json.is<JsonObject>() && humControlConfig.set(body))
+  {
+    saveHumControlConfigflag = true;
+    done = true;
+  }
+  if (!done)
+  {
+    sendFail(request, "no humidity control setting in the body");
+    return;
+  }
+  JsonDocument data;
+  humControlConfig.get(data.to<JsonObject>());
+  sendSuccess(request, data);
+}
+
+// POST /api/v2/humcontrol/measurement: a humidity reading from another sensor
+// Body: {"hum":63.5,"source":"bathroom"}; source is optional, four sources at most
+static void handlePostHumMeasurement(AsyncWebServerRequest *request, JsonVariant &json)
+{
+  if (!checkRestAuth(request))
+    return;
+  JsonObject body = json.as<JsonObject>();
+  if (!body["hum"].is<float>())
+  {
+    sendFail(request, "missing required field: hum");
+    return;
+  }
+  const float hum = body["hum"].as<float>();
+  const char *source = body["source"] | "";
+  if (!humControlPost(source, hum))
+  {
+    sendFail(request, "hum value out of range (1-100)");
+    return;
+  }
+  JsonDocument data;
+  data["result"] = "humidity reading stored";
+  data["hum"] = hum;
+  data["source"] = source[0] ? source : "api";
+  data["used"] = humControlConfig.enabled == 1 && humControlConfig.api == 1;
   sendSuccess(request, data);
 }
 
@@ -1353,6 +1425,8 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/kwhmeters", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/co2control", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/co2control/measurement", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/humcontrol", HTTP_OPTIONS, handleOptions);
+  server.on("/api/v2/humcontrol/measurement", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/settings", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/command", HTTP_OPTIONS, handleOptions);
   server.on("/api/v2/vremote", HTTP_OPTIONS, handleOptions);
@@ -1392,6 +1466,7 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
   server.on("/api/v2/rfstatus", HTTP_GET, handleGetRFStatus);
   server.on("/api/v2/kwhmeters", HTTP_GET, handleGetKwhMeters);
   server.on("/api/v2/co2control", HTTP_GET, handleGetCo2Control);
+  server.on("/api/v2/humcontrol", HTTP_GET, handleGetHumControl);
   server.on("/api/v2/settings", HTTP_GET, handleGetSettings);
 #ifdef SIM_DEVICE
   server.on("/api/v2/simulation", HTTP_GET, handleGetSimulation);
@@ -1453,6 +1528,44 @@ void registerRestAPIv2Routes(AsyncWebServer &server)
           }
           JsonVariant v = json.as<JsonVariant>();
           handlePostRFRemote(request, v);
+        }
+      });
+
+  server.on(
+      "/api/v2/humcontrol/measurement", HTTP_POST,
+      [](AsyncWebServerRequest *request) {},
+      nullptr,
+      [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+      {
+        if (index + len == total)
+        {
+          JsonDocument json;
+          if (deserializeJson(json, data, len))
+          {
+            sendFail(request, "invalid JSON body");
+            return;
+          }
+          JsonVariant v = json.as<JsonVariant>();
+          handlePostHumMeasurement(request, v);
+        }
+      });
+
+  server.on(
+      "/api/v2/humcontrol", HTTP_PUT,
+      [](AsyncWebServerRequest *request) {},
+      nullptr,
+      [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+      {
+        if (index + len == total)
+        {
+          JsonDocument json;
+          if (deserializeJson(json, data, len))
+          {
+            sendFail(request, "invalid JSON body");
+            return;
+          }
+          JsonVariant v = json.as<JsonVariant>();
+          handlePutHumControl(request, v);
         }
       });
 

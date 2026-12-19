@@ -33,6 +33,7 @@ extern volatile bool saveVremotesflag;
 extern volatile bool saveRFTrackedConfigflag;
 extern volatile bool saveKwhMeterConfigflag;
 extern volatile bool saveCo2ControlConfigflag;
+extern volatile bool saveHumControlConfigflag;
 extern volatile bool saveAutotempConfigflag;
 extern bool chkpartition;
 extern int chk_partition_res;

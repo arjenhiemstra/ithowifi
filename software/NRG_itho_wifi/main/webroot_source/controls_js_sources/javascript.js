@@ -16,6 +16,7 @@ var remotesRefreshInterval;
 var rfstatus_to;
 var kwh_to;
 var co2c_to;
+var humc_to;
 var saved_status_count = 0;
 var current_status_count = 0;
 var cachedRemotes = null; // last seen `ithoremotes` payload, used to populate the RF CO2 dropdown on the system settings page
@@ -599,6 +600,8 @@ const messageHandlers = {
       if (km && 'itho_rf_kwh' in x) km.classList.toggle('hidden', !(x.itho_rf_support == 1 && x.rfInitOK == true && x.itho_rf_kwh == 1));
       var cm = $id('co2menu');
       if (cm && 'co2ctl_menu' in x) cm.classList.toggle('hidden', !x.co2ctl_menu);
+      var hm = $id('hummenu');
+      if (hm && 'humctl_menu' in x) hm.classList.toggle('hidden', !x.humctl_menu);
       if (x.itho_rf_support == 1 && x.rfInitOK == true) {
         $id('remotemenu').classList.remove('hidden');
         $id('rfstatusmenu').classList.remove('hidden');
@@ -846,6 +849,9 @@ const messageHandlers = {
   },
   co2control: function (f) {
     if (typeof co2cRender === 'function' && $id('co2c_sensors')) co2cRender(f.co2control);
+  },
+  humcontrol: function (f) {
+    if (typeof humcRender === 'function' && $id('humc_sensors')) humcRender(f.humcontrol);
   },
   kwhsettings: function (f) {
     if (typeof kwhRender === 'function' && $id('kwh_rows')) kwhRender(f.kwhsettings);
@@ -2694,6 +2700,7 @@ function update_page(page) {
   clearTimeout(rfstatus_to);
   clearTimeout(kwh_to);
   clearTimeout(co2c_to);
+  clearTimeout(humc_to);
   if (remotesRefreshInterval) { clearInterval(remotesRefreshInterval); remotesRefreshInterval = null; }
   var main = $id('main');
   main.innerHTML = '';
@@ -2720,6 +2727,7 @@ function update_page(page) {
   if (page == 'wpu') { main.insertAdjacentHTML('beforeend', html_wpu); main.style.maxWidth = '1200px'; }
   if (page == 'kwhmeters') { main.insertAdjacentHTML('beforeend', html_kwhmeters); }
   if (page == 'co2control') { main.insertAdjacentHTML('beforeend', html_co2control); }
+  if (page == 'humcontrol') { main.insertAdjacentHTML('beforeend', html_humcontrol); }
   if (page == 'vremotes') { main.insertAdjacentHTML('beforeend', html_vremotessetup); }
   if (page == 'mqtt') { main.insertAdjacentHTML('beforeend', html_mqttsetup); }
   if (page == 'api') { main.insertAdjacentHTML('beforeend', html_api); }

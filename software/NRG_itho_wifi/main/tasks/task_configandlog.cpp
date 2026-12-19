@@ -13,6 +13,7 @@ volatile bool saveVremotesflag = false;
 volatile bool saveRFTrackedConfigflag = false;
 volatile bool saveKwhMeterConfigflag = false;
 volatile bool saveCo2ControlConfigflag = false;
+volatile bool saveHumControlConfigflag = false;
 volatile bool saveAutotempConfigflag = false;
 bool chkpartition = false;
 int chk_partition_res = -1;
@@ -89,6 +90,7 @@ void TaskConfigAndLog(void *pvParameters)
   loadRFTrackedSources();
   loadKwhMeterConfig("flash");
   loadCo2ControlConfig("flash");
+  loadHumControlConfig("flash");
   loadAutotempConfig("flash");
 
   setPhase(PHASE_CONFIG); // filesystem mounted + config loaded + logging up
@@ -240,6 +242,14 @@ void execLogAndConfigTasks()
       logMessagejson("CO2 control settings saved", WEBINTERFACE);
     else
       logMessagejson("Failed saving CO2 control settings: Unable to write config file", WEBINTERFACE);
+  }
+  if (saveHumControlConfigflag)
+  {
+    saveHumControlConfigflag = false;
+    if (saveHumControlConfig("flash"))
+      logMessagejson("Humidity control settings saved", WEBINTERFACE);
+    else
+      logMessagejson("Failed saving humidity control settings: Unable to write config file", WEBINTERFACE);
   }
   if (saveAutotempConfigflag)
   {
