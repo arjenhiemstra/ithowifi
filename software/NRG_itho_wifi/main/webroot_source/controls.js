@@ -3671,9 +3671,9 @@ function hruShowStatus(x) {
 
 // A heat recovery unit gets the system overview above the fan controls on the landing page.
 // Returns true when the overview is (now) shown. Called by the index page script and when the device type arrives.
-// The HRU ECO 200 reports itself as CVE-SilentExtPlus.
+// The HRU ECO 200 reports itself as CVE-SilentExtPlus, the HRU ECO 150 as CVE-SilentExt.
 function hruIsHru(devtype) {
-  return devtype.indexOf('HRU') >= 0 || devtype === 'CVE-SilentExtPlus';
+  return devtype.indexOf('HRU') >= 0 || devtype === 'CVE-SilentExtPlus' || devtype === 'CVE-SilentExt';
 }
 
 // Status of a heat recovery unit heard over RF (hruFromRf), null when there is none. Then the overview is
