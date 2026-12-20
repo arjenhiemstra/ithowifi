@@ -29,7 +29,7 @@ inline const char *const ithoHRU350SettingsLabels[] = {
     "High frequency var pwm (kHz)",
     "Low frequency var pwm (kHz)",
     "High frequency fixed pwm (kHz)",
-    "Low frequentie fixed pwm (kHz)",
+    "Low frequency fixed pwm (kHz)",
     "Start speed vkk exhaust fan (%)",
     "Vkk valve close time (Sec)",
     "Rpm exhaust fan with min position potmeter low (RPM)",
