@@ -32,7 +32,7 @@ const uint16_t itho_WPUsetting37[]{130, 1, 2, 3, 4, 5, 6, 7, 126, 223, 10, 109, 
 const uint16_t itho_WPUsetting41[]{130, 1, 2, 3, 4, 5, 6, 7, 126, 223, 10, 109, 234, 110, 124, 125, 142, 143, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 131, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 32, 33, 34, 35, 36, 37, 38, 40, 59, 235, 236, 237, 41, 42, 43, 44, 45, 46, 47, 238, 239, 240, 241, 242, 243, 244, 134, 135, 136, 53, 54, 55, 111, 56, 57, 112, 58, 60, 61, 62, 63, 64, 65, 144, 145, 66, 67, 68, 69, 70, 71, 72, 73, 138, 74, 75, 76, 167, 139, 113, 114, 115, 116, 117, 118, 119, 80, 81, 82, 83, 140, 141, 158, 159, 160, 161, 162, 163, 164, 165, 168, 169, 170, 223, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 156, 157, 97, 98, 99, 100, 101, 102, 103, 104, 105, 127, 128, 129, 48, 49, 50, 51, 52, 137, 198, 199, 200, 201, 202, 222, 106, 107, 120, 166, 172, 173, 223, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 8, 256, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 999};
 
 const char *ithoWPUSettingsLabels[] = {
-    "Niet gebruikt",                                                  //0
+    "Not used",                                                       //0
     "Hardware configuration",                                         //1
     "Year of commissioning",                                          //2
     "Date of commissioning",                                          //3
@@ -44,22 +44,22 @@ const char *ithoWPUSettingsLabels[] = {
     "Log interval (sec)",                                             //9
     "Switch-on delay (sec)",                                          //10
     "Speed expansion valve (ticks)",                                  //11
-    "Max open expansion valve (puls)",                                //12
-    "Extra closing pulses (puls)",                                    //13
+    "Max open expansion valve (pulses)",                              //12
+    "Extra closing pulses (pulses)",                                  //13
     "Waiting time first valve adjustment (sec)",                      //14
     "Expansion valve correction interval (sec)",                      //15
-    "Min pulse expansion valve at start (puls)",                      //16
-    "Min opening expansion valve (puls)",                             //17
-    "Position expansion valve start compressor (puls)",               //18
-    "Position expansion valve pressure equalization (puls)",          //19
+    "Min pulse expansion valve at start (pulses)",                    //16
+    "Min opening expansion valve (pulses)",                           //17
+    "Position expansion valve start compressor (pulses)",             //18
+    "Position expansion valve pressure equalization (pulses)",        //19
     "Pressure equalization time (sec)",                               //20
-    "Position expansion valve 5 - 30 (puls)",                         //21
-    "Position expansion valve 5 - 50 (puls)",                         //22
-    "Position expansion valve 10 - 30 (puls)",                        //23
-    "Position expansion valve 10 - 50 (puls)",                        //24
+    "Position expansion valve 5 - 30 (pulses)",                       //21
+    "Position expansion valve 5 - 50 (pulses)",                       //22
+    "Position expansion valve 10 - 30 (pulses)",                      //23
+    "Position expansion valve 10 - 50 (pulses)",                      //24
     "Pulse opening expansion valve (pls_K)",                          //25
     "Pulse closing expansion valve (pls_K)",                          //26
-    "Max. number of correction pulses (puls)",                        //27
+    "Max. number of correction pulses (pulses)",                      //27
     "Overheating (K)",                                                //28
     "Min deviation for adjustment (K)",                               //29
     "Max gain",                                                       //30
@@ -71,7 +71,7 @@ const char *ithoWPUSettingsLabels[] = {
     "Minimum evaporation temperature (°C)",                           //36
     "Maximum condensation temperature (°C)",                          //37
     "Maximum compressed gas temperature (°C)",                        //38
-    "Extra oververhitting bij 20°c cond temp (K)",                    //39
+    "Additional superheat at 20 °C condensing temperature (K)",       //39
     "Maximum compressed gas temperature overheating (K)",             //40
     "Free cooling interval time (min)",                               //41
     "Return temp secure free cooling (°C)",                           //42
@@ -81,10 +81,10 @@ const char *ithoWPUSettingsLabels[] = {
     "Differential dhw daily (K)",                                     //46
     "Setpoint dhw daily_mft lt (°C)",                                 //47
     "Speed stepper valves (ticks)",                                   //48
-    "Max position ch_dhw and free cool valve (puls)",                 //49
-    "Number of release pulses valve (puls)",                          //50
-    "Extra close pulse (puls)",                                       //51
-    "Position ch_dhw valve after dhw mode (puls)",                    //52
+    "Max position ch_dhw and free cool valve (pulses)",               //49
+    "Number of release pulses valve (pulses)",                        //50
+    "Extra close pulse (pulses)",                                     //51
+    "Position ch_dhw valve after dhw mode (pulses)",                  //52
     "Type compressor",                                                //53
     "Max compressor current (Amp)",                                   //54
     "Min compressor current (Amp)",                                   //55
@@ -109,9 +109,9 @@ const char *ithoWPUSettingsLabels[] = {
     "Pre-run time ch pump (sec)",                                     //74
     "Pre-run time source pump (sec)",                                 //75
     "After-run time source pump (sec)",                               //76
-    "Snelheid in laag toeren cv pomp (%)",                            //77
-    "Snelheid in laag toeren boiler pomp (%)",                        //78
-    "Snelheid in laag toeren bron pomp (%)",                          //79
+    "Low CH pump speed (%)",                                          //77
+    "Low DHW pump speed (%)",                                         //78
+    "Low source pump speed (%)",                                      //79
     "Differential ch temp (K)",                                       //80
     "Ch temp ch pump switch to low (°C)",                             //81
     "Differential liquid dhw pump high_low (K)",                      //82
@@ -128,21 +128,21 @@ const char *ithoWPUSettingsLabels[] = {
     "Min room temp thermostat (°C)",                                  //93
     "Max room temp thermostat (°C)",                                  //94
     "Frost protection AutoTemp <v23 (°C)",                            //95
-    "Koel setpoint tijdens “uit” (°C)",                               //96
+    "Cooling setpoint when off (°C)",                                 //96
     "Offset cooling (K)",                                             //97
     "Differential offset cooling (K)",                                //98
-    "Max time extra cooling (uur)",                                   //99
+    "Max time extra cooling (h)",                                     //99
     "Differential stop extra cooling (K)",                            //100
-    "Max release time element (24 hour) (uur)",                       //101
-    "Blocking time heating to cooling (uur)",                         //102
+    "Max release time element (24 hour) (h)",                         //101
+    "Blocking time heating to cooling (h)",                           //102
     "P-band mft (K)",                                                 //103
     "I-time mft (min)",                                               //104
     "Differential for free cooling mode (K)",                         //105
     "Division factor compressor current measure",                     //106
     "Division factor element current measure",                        //107
-    "Alternatieve drukvereffening",                                   //108
+    "Alternative pressure equalization",                              //108
     "Heatpump capacity (kW)",                                         //109
-    "Period time ch mode (uur)",                                      //110
+    "Period time ch mode (h)",                                        //110
     "Start-up time (old hardware)",                                   //111
     "Ch request compressor continuously running (%)",                 //112
     "After-run time dhw pump (sec)",                                  //113
@@ -153,9 +153,9 @@ const char *ithoWPUSettingsLabels[] = {
     "High dhw pump speed (%)",                                        //118
     "High source pump speed (%)",                                     //119
     "Oem code",                                                       //120
-    "Historie log interval",                                          //121
-    "Max tijd live data (Sec)",                                       //122
-    "Niet gebruikt",                                                  //123
+    "History log interval",                                           //121
+    "Maximum live data duration (Sec)",                               //122
+    "Not used",                                                       //123
     "Max ch temp mft",                                                //124
     "Type current measure circuit",                                   //125
     "Outdoor sensor",                                                 //126
@@ -164,12 +164,12 @@ const char *ithoWPUSettingsLabels[] = {
     "Max days element release user",                                  //129
     "Not used",                                                       //130
     "Calculate start opening expansion valve",                        //131
-    "Invloed extra oververhitting als brontemp < 8 °c (K)",           //132
-    "Eindtemp extra oververhitting tgv brontemperatuur (°C)",         //133
+    "Additional superheat adjustment below 8 °C source temperature (K)", //132
+    "Source temperature at which additional superheat ends (°C)",     //133
     "Free cooling dhw mode",                                          //134
     "Ch pump during boiler mode",                                     //135
     "Ch restart dhw mode",                                            //136
-    "Functie free cooling valve",                                     //137
+    "Free cooling valve function",                                    //137
     "Electrical element setup",                                       //138
     "Pre-run time dhw pump (Sec)",                                    //139
     "Time venting mode (Sec)",                                        //140
@@ -191,8 +191,8 @@ const char *ithoWPUSettingsLabels[] = {
     "Frost protection AutoTemp (°C)",                                 //156
     "Cooling setpoint (°C)",                                          //157
     "Choice source pump or source valve",                             //158
-    "Setpoint source flow (l_u)",                                     //159
-    "Dead zone source flow control (l_u)",                            //160
+    "Setpoint source flow (l_h)",                                     //159
+    "Dead zone source flow control (l_h)",                            //160
     "Source valve circulation time (Sec)",                            //161
     "P value source pump",                                            //162
     "I value source pump",                                            //163
@@ -235,9 +235,9 @@ const char *ithoWPUSettingsLabels[] = {
     "Fct i-factor source pump cooling",                               //200
     "Fct p-band free cooling control valve (K)",                      //201
     "Fct i-factor free cooling control valve",                        //202
-    "Gecombineerde vrijkoelklep positie tijdens cv (Steps)",          //203
-    "Vrijkoel temp. regelklep positie 0% bypass (Steps)",             //204
-    "Vrijkoel temp. regelklep positie 100% bypass (Steps)",           //205
+    "Combined free cooling valve position during heating (Steps)",    //203
+    "Free cooling control valve position at 0% bypass (Steps)",       //204
+    "Free cooling control valve position at 100% bypass (Steps)",     //205
     "Control time to high source temp free cooling (Sec)",            //206
     "Offset cooling setpoint (K)",                                    //207
     "Co-valve regulation",                                            //208
@@ -268,16 +268,16 @@ const char *ithoWPUSettingsLabels[] = {
     "Maximum time remote control (min)",                              //233
     "Bounded ch-power (%)",                                           //234
     "Reduced compressor temp trickle heating (°C)",                   //235
-    "Minimum time normal trickle heating (uur)",                      //236
+    "Minimum time normal trickle heating (h)",                        //236
     "Low boiler temperature reduced trickle heating (°C)",            //237
     "Differential dhw weekly (K)",                                    //238
     "Setpoint dhw weekly (°C)",                                       //239
-    "Max time boiler (uur)",                                          //240
+    "Max time boiler (h)",                                            //240
     "Second boiler",                                                  //241
     "Interval pre-heating dhw (min)",                                 //242
     "Differential stop pre-heating dhw (K)",                          //243
     "Pre-heating dhw",                                                //244
-    "Blocking time cooling to heating (uur)",                         //245
+    "Blocking time cooling to heating (h)",                           //245
     "Ch pump on cooling break",                                       //246
     "Max time sourcepump slow start (sec)",                           //247
     "Stop rampup flow (%)",                                           //248
@@ -373,9 +373,9 @@ const struct ithoLabels ithoWPUStatusLabels[]{
     {"Logging (sec)", "logging_sec"},                                                                                   //46
     {"Compr block (sec)", "compr-block_sec"},                                                                           //47
     {"Elek block (sec)", "elek-block_sec"},                                                                             //48
-    {"Cv for _ naddraai (sec)", "cv-for_-naddraai_sec"},                                                                //49
-    {"Source for _ nadraai (sec)", "source-for_-nadraai_sec"},                                                          //50
-    {"Boiler for _ nadraai (sec)", "boiler-for_-nadraai_sec"},                                                          //51
+    {"CH pump pre-run / after-run (sec)", "cv-for_-naddraai_sec"},                                                      //49
+    {"Source pump pre-run / after-run (sec)", "source-for_-nadraai_sec"},                                               //50
+    {"DHW pump pre-run / after-run (sec)", "boiler-for_-nadraai_sec"},                                                  //51
     {"Delay electr (sec)", "delay-electr_sec"},                                                                         //52
     {"Drain time (sec)", "Drain-time_sec"},                                                                             //53
     {"Min running time compr (sec)", "min-running-time-compr_sec"},                                                     //54
