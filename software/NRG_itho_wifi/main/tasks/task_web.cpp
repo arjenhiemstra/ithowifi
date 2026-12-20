@@ -34,6 +34,17 @@ StackType_t xTaskWebStack[STACK_SIZE_MEDIUM];
 unsigned long lastSysMessage = 0;
 unsigned long previousUpdate = 0;
 bool onOTA = false;
+// An upload that fails or breaks off leaves the update open and the RF, MQTT and config/log tasks suspended:
+// drop the update and restart on the current firmware.
+static AsyncWebServerRequest *otaRequest = nullptr;
+static unsigned long otaLastChunk = 0;
+static void otaUploadFailed()
+{
+  otaRequest = nullptr;
+  if (Update.isRunning())
+    Update.abort();
+  shouldReboot = true;
+}
 bool TaskWebStarted = false;
 
 void startTaskWeb()
@@ -88,6 +99,10 @@ void TaskWeb(void *pvParameters)
 void execWebTasks()
 {
   ws.cleanupClients();
+
+  // upload stalled without a disconnect (wifi gone)
+  if (otaRequest != nullptr && millis() - otaLastChunk > 60000)
+    otaUploadFailed();
 
   if (millis() - previousUpdate >= 5000 || sysStatReq)
   {
@@ -311,14 +326,24 @@ void webServerInit()
       if (!request->authenticate(systemConfig.sys_username, systemConfig.sys_password))
         return request->requestAuthentication();
     }
-    shouldReboot = !Update.hasError();
-    AsyncWebServerResponse *response = request->beginResponse(200, "text/plain", shouldReboot ? "OK" : "FAIL");
+    const bool ok = !Update.hasError();
+    if (ok)
+      shouldReboot = true;
+    AsyncWebServerResponse *response = request->beginResponse(200, "text/plain", ok ? "OK" : "FAIL");
     response->addHeader("Connection", "close");
     request->send(response); },
       [](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final)
       {
+        otaLastChunk = millis();
         if (!index)
         {
+          if (Update.isRunning())
+            Update.abort(); // left over from an upload that broke off
+          otaRequest = request;
+          request->onDisconnect([request]()
+                                {
+            if (otaRequest == request)
+              otaUploadFailed(); });
           D_LOG("OTA: Begin OTA update");
           onOTA = true;
           dontReconnectMQTT = true;
@@ -371,6 +396,7 @@ void webServerInit()
         }
         if (final)
         {
+          otaRequest = nullptr;
           if (Update.end(true))
           {
             D_LOG("OTA: Update Success: %uB", index + len);
@@ -380,6 +406,7 @@ void webServerInit()
 #if defined(ENABLE_SERIAL)
             Update.printError(Serial);
 #endif
+            otaUploadFailed();
           }
           onOTA = false;
         }
