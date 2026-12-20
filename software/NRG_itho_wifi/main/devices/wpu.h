@@ -45,10 +45,10 @@ const char *ithoWPUSettingsLabels[] = {
     "Switch-on delay (sec)",                                          //10
     "Speed expansion valve (ticks)",                                  //11
     "Max open expansion valve (pulses)",                              //12
-    "Extra closing pulses (pulses)",                                  //13
+    "Extra closing pulses",                                           //13
     "Waiting time first valve adjustment (sec)",                      //14
     "Expansion valve correction interval (sec)",                      //15
-    "Min pulse expansion valve at start (pulses)",                    //16
+    "Minimum expansion valve pulses at startup",                      //16
     "Min opening expansion valve (pulses)",                           //17
     "Position expansion valve start compressor (pulses)",             //18
     "Position expansion valve pressure equalization (pulses)",        //19
@@ -59,7 +59,7 @@ const char *ithoWPUSettingsLabels[] = {
     "Position expansion valve 10 - 50 (pulses)",                      //24
     "Pulse opening expansion valve (pls_K)",                          //25
     "Pulse closing expansion valve (pls_K)",                          //26
-    "Max. number of correction pulses (pulses)",                      //27
+    "Max. number of correction pulses",                               //27
     "Overheating (K)",                                                //28
     "Min deviation for adjustment (K)",                               //29
     "Max gain",                                                       //30
@@ -82,8 +82,8 @@ const char *ithoWPUSettingsLabels[] = {
     "Setpoint dhw daily_mft lt (°C)",                                 //47
     "Speed stepper valves (ticks)",                                   //48
     "Max position ch_dhw and free cool valve (pulses)",               //49
-    "Number of release pulses valve (pulses)",                        //50
-    "Extra close pulse (pulses)",                                     //51
+    "Number of valve release pulses",                                 //50
+    "Extra closing pulse",                                            //51
     "Position ch_dhw valve after dhw mode (pulses)",                  //52
     "Type compressor",                                                //53
     "Max compressor current (Amp)",                                   //54
