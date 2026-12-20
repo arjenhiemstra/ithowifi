@@ -17,7 +17,7 @@ inline const char *const ithoHRU250_300SettingsLabels[] = {
     "Max. Speed (rpm)",
     "Nominal speed (%)",
     "Init energy outgoing counter (h)",
-    "Init energy incomming counter (h)",
+    "Init energy incoming counter (h)",
     "Desired inside temperature (°C)",
     "Hysteresis bypass temperature (K)",
     "Frost protection temperature (°C)",

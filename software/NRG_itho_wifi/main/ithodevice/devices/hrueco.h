@@ -53,7 +53,7 @@ inline const char *const ithoHRUecoSettingsLabels[] = {
     "Manual",
     "Manual speed supply fan (rpm)",
     "Manual speed exhaust fan (rpm)",
-    "Manual valve position (puls)",
+    "Manual valve position (pulses)",
     "Not in use",
     "Not used",
     "Supply fan of during vkk test",
@@ -90,7 +90,7 @@ inline const char *const ithoHRUecoSettingsLabels[] = {
     "BoilerTestTimer",
     "SummerCounter",
     "BypassTimer",
-    "MaimumOpenCounter",
+    "MaximumOpenCounter",
     "FilterUsagePerMin",
     "Balance"};
 

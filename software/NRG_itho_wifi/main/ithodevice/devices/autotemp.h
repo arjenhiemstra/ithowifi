@@ -179,7 +179,7 @@ inline const char *const ithoAutoTempSettingsLabels[] = {
     "Maximum IBS time (min)",
     "Available power (kW)",
     "Max outdoor temperature enable heating (°C)",
-    "Room temp stop verw as AT determines (°C)",
+    "Room temp stop heating as AT determines (°C)",
     "Clone function",
     "Increased min room setpoint low outdoor temp",
     "Minimum room temperature frost protection (°C)",
