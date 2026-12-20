@@ -242,10 +242,11 @@ uint8_t CC1101::getChipVersion()
   return readRegister(CC1101_VERSION, CC1101_STATUS_REGISTER);
 }
 
-size_t CC1101::readData(CC1101Packet *packet, size_t maxLen)
+size_t CC1101::readData(CC1101Packet *packet, size_t maxLen, FrameLengthFn frameLength)
 {
   packet->length = 0;
   size_t length = maxLen;
+  bool lengthKnown = (frameLength == nullptr);
   uint8_t bytesInFIFO = 0;
 
   bytesInFIFO = readRegisterWithSyncProblem(CC1101_RXBYTES, CC1101_READ_BURST) & CC1101_BITS_RX_BYTES_IN_FIFO;
@@ -278,6 +279,17 @@ size_t CC1101::readData(CC1101Packet *packet, size_t maxLen)
     readBytes += bytesToRead;
     packet->length = readBytes;
     lastFIFORead = millis();
+
+    // stop at the end of the frame instead of after maxLen bytes, so the radio is back in RX right away
+    if (!lengthKnown)
+    {
+      const size_t needed = frameLength(packet->data, readBytes);
+      if (needed != 0)
+      {
+        lengthKnown = true;
+        length = needed < readBytes ? readBytes : (needed < maxLen ? needed : maxLen);
+      }
+    }
 
     // Get how many bytes are left in FIFO.
     bytesInFIFO = readRegisterWithSyncProblem(CC1101_RXBYTES, CC1101_READ_BURST) & CC1101_BITS_RX_BYTES_IN_FIFO;

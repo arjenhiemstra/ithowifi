@@ -184,7 +184,10 @@ public:
 	uint8_t getChipVersion();
 
 	void sendData(CC1101Packet *packet);
-	size_t readData(CC1101Packet *packet, size_t len);
+	// frameLength (optional): given the bytes read so far, the total the frame needs (0 = not known yet). Without it
+	// readData reads len bytes, which in infinite packet length mode means len bytes of air time.
+	using FrameLengthFn = size_t (*)(const uint8_t *data, size_t have);
+	size_t readData(CC1101Packet *packet, size_t len, FrameLengthFn frameLength = nullptr);
 
 	// Every wait on the chip is bounded: a chip that stops answering (SPI glitch, brownout) must not hang the
 	// caller. The counters tell the app how often a wait gave up and in which MARCSTATE.

@@ -7,6 +7,9 @@
 #include "spider_protocol.h"
 #include "legacy_protocol.h"
 #include "rf_kwh_meter.h"
+#include "rf_frame_length.h"
+
+static_assert(rfframe::MAX_PAYLOAD_LEN == MAX_PAYLOAD, "rf_frame_length.h must reject the same payload lengths as parseMessage()");
 #include "sys_log.h" // Spider bind/TX logging
 #include <string>
 
@@ -27,6 +30,7 @@ RFStatusCallback_t IthoCC1101::rf10D0Callback = nullptr;
 
 // alternative sync byte pattern (filter much more non-itho messages out)
 #define STARTBYTE 0 // relevant data starts 0 bytes after the sync pattern bytes 179/42/171/42
+static_assert(STARTBYTE == 0, "rf_frame_length.h counts from the first byte after the sync word");
 #define SYNC1 187   // byte11 = 179, byte13 = 171 with SYNC1 = 187, 179 and 171 differ only by 1 bit
 #define SYNC0 42
 #define MDMCFG2 0x03 // 32bit sync word / 30bit specific
@@ -500,7 +504,7 @@ bool IthoCC1101::receivePacket()
   pkt->rssi = readRegisterWithSyncProblem(CC1101_RSSI, CC1101_STATUS_REGISTER);
   pkt->lqi = readRegisterWithSyncProblem(CC1101_LQI, CC1101_STATUS_REGISTER);
   pkt->freqest = readRegisterWithSyncProblem(CC1101_FREQEST, CC1101_STATUS_REGISTER);
-  readData(pkt, MAX_RAW);
+  readData(pkt, MAX_RAW, rfframe::rawBytesNeeded); // stops at the end of the frame (rf_frame_length.h)
   initReceiveMessage();
   inMessageIdx = 1 - inMessageIdx; // swap buffer so the next receive uses the other one
 
