@@ -127,7 +127,7 @@ const char *ithoWPUSettingsLabels[] = {
     "Delta compressor (K)",                                           //92
     "Min room temp thermostat (°C)",                                  //93
     "Max room temp thermostat (°C)",                                  //94
-    "Vorstbewaking autotemp <v23 (°C)",                               //95
+    "Frost protection AutoTemp <v23 (°C)",                            //95
     "Koel setpoint tijdens “uit” (°C)",                               //96
     "Offset cooling (K)",                                             //97
     "Differential offset cooling (K)",                                //98
