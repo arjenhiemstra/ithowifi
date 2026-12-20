@@ -90,6 +90,8 @@ void failSafeBoot()
             {
               content_len = request->contentLength();
               D_LOG("OTA: Update Start: %s", filename.c_str());
+              if (Update.isRunning())
+                Update.abort(); // left over from an upload that broke off
               if (!Update.begin(UPDATE_SIZE_UNKNOWN))
               {
                 Update.printError(Serial);
