@@ -1126,6 +1126,244 @@
           }
         }
       }
+    },
+    "/api/v2/co2control": {
+      "get": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "CO2 control of the add-on: settings, state and sensors. The add-on sets the fan from CO2 readings: ppm_min to ppm_max is mapped to vent_min to vent_max (%), with at most max_step % change per minute. Settings: enabled, output (0 auto, 1 PWM2I2C speed, 2 RF CO2 remote, 3 virtual remote, 4 RF remote), remote_idx (remote for output 3 and 4), lost_wait (minutes without a reading before the fan goes to vent_min), hold (minutes a manual command pauses the control), sources (RF device slots used as sensor), api (use posted readings). State: state, output_used, outputs (which outputs are possible on this unit), sensors (RF CO2 sensors joined to the add-on) and posted (readings posted on the API).",
+        "responses": {
+          "200": {
+            "description": "Settings and state",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "success",
+                  "data": {
+                    "enabled": 1,
+                    "output": 0,
+                    "remote_idx": 0,
+                    "ppm_min": 800,
+                    "ppm_max": 1200,
+                    "vent_min": 20,
+                    "vent_max": 100,
+                    "max_step": 4,
+                    "lost_wait": 30,
+                    "hold": 60,
+                    "sources": [
+                      0
+                    ],
+                    "api": 1,
+                    "state": "off",
+                    "output_used": "pwm2i2c",
+                    "outputs": {
+                      "pwm2i2c": true,
+                      "rfco2": false,
+                      "vremote": true,
+                      "rfremote": false
+                    },
+                    "sensors": [
+                      {
+                        "index": 0,
+                        "name": "remote0",
+                        "function": "receive",
+                        "selected": true
+                      }
+                    ],
+                    "posted": [],
+                    "timestamp": 1797722421
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "Change CO2 control settings: any of the settings of the GET, values outside their range are limited to it (ppm_min 400 to 4950, ppm_max 450 to 5000, vent_min 0 to 99, vent_max 1 to 100, max_step 0 to 100, lost_wait 5 to 720, hold 0 to 720). Returns the settings.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "enabled": 1,
+                "ppm_min": 750,
+                "ppm_max": 1100
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "No CO2 control setting in the body"
+          }
+        }
+      }
+    },
+    "/api/v2/co2control/measurement": {
+      "post": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "Post a CO2 reading (ppm, 1 to 10000) from another sensor for the CO2 control. source is an optional name, at most four sources are kept. used tells whether the control is on and uses posted readings.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "co2": 820,
+                "source": "living"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "success",
+                  "data": {
+                    "result": "co2 reading stored",
+                    "co2": 820,
+                    "source": "living",
+                    "used": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "co2 missing or out of range"
+          }
+        }
+      }
+    },
+    "/api/v2/humcontrol": {
+      "get": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "Humidity control of the add-on: settings, state and sensors. A fast humidity rise (a shower) starts a fan boost: samples readings in a row that each rise faster than rise_rate (% per minute) and together at least rise (%). Settings: enabled, level (boost in %), run_time (minutes), drop_rate (% per minute, a faster drop ends the boost, 0 = off), hold (minutes a manual command blocks a new boost), builtin (use the sensor of the add-on or unit), sources (RF device slots used as sensor), api (use posted readings), output and remote_idx as for the CO2 control. State: state (off, no output, watching, boost, manual), via_co2 (the boost goes through the CO2 control), output_used, outputs, builtin_sensor, sensors and posted, each with hum and rate (% per minute).",
+        "responses": {
+          "200": {
+            "description": "Settings and state",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "success",
+                  "data": {
+                    "enabled": 1,
+                    "output": 0,
+                    "remote_idx": 0,
+                    "level": 100,
+                    "run_time": 30,
+                    "rise_rate": 1.8,
+                    "samples": 3,
+                    "rise": 2,
+                    "drop_rate": 18,
+                    "hold": 60,
+                    "builtin": 1,
+                    "sources": [],
+                    "api": 1,
+                    "state": "watching",
+                    "via_co2": false,
+                    "output_used": "pwm2i2c",
+                    "outputs": {
+                      "pwm2i2c": true,
+                      "rfco2": false,
+                      "vremote": true,
+                      "rfremote": false
+                    },
+                    "builtin_sensor": {
+                      "present": true,
+                      "hum": 59.1,
+                      "rate": 0
+                    },
+                    "sensors": [],
+                    "posted": [],
+                    "timestamp": 1797722421
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "Change humidity control settings: any of the settings of the GET, values outside their range are limited to it (level 10 to 100, run_time 1 to 240, rise_rate 0.1 to 30, samples 1 to 10, rise 0.5 to 30, drop_rate 0 to 100, hold 0 to 720). {\"start\":true} starts a boost now, {\"stop\":true} ends the boost and a hold. Returns the settings.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "enabled": 1,
+                "level": 80,
+                "run_time": 20
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved or done"
+          },
+          "400": {
+            "description": "No humidity control setting in the body"
+          }
+        }
+      }
+    },
+    "/api/v2/humcontrol/measurement": {
+      "post": {
+        "tags": [
+          "REST API v2"
+        ],
+        "summary": "Post a relative humidity reading (%, 1 to 100) from another sensor for the humidity control. source is an optional name, at most four sources are kept. Post at a steady interval of 5 seconds or more: readings closer together are ignored for the rate. used tells whether the control is on and uses posted readings.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "hum": 63.5,
+                "source": "bathroom"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "success",
+                  "data": {
+                    "result": "humidity reading stored",
+                    "hum": 63.5,
+                    "source": "bathroom",
+                    "used": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "hum missing or out of range"
+          }
+        }
+      }
     }
   },
   "components": {

@@ -171,7 +171,7 @@ The Itho can now be controlled via the add-on's web interface (<http://nrg-itho-
 
 There are several ways to control the Itho and change its settings.
 
-For CVE's and the HRU ECO 200 there are 2 ways to control the speed: remote commands (virtual or RF) and the stepless PWM2I2C protocol. For other devices (for example the HRU ECO 350) only the remote commands (virtual remote and/or RF remote) are available. For the HRU ECO 250 and HRU ECO 300 only RF remote commands work. To send RF remote commands the CC1101 RF module must be present on the add-on. Virtual remote commands (where the add-on emulates a physical remote) are sent via the physical I2C connection with the Itho.
+For CVE's, the HRU ECO 150 and the HRU ECO 200 there are 2 ways to control the speed: remote commands (virtual or RF) and the stepless PWM2I2C protocol. For other devices (for example the HRU ECO 350) only the remote commands (virtual remote and/or RF remote) are available. For the HRU ECO 250 and HRU ECO 300 only RF remote commands work. To send RF remote commands the CC1101 RF module must be present on the add-on. Virtual remote commands (where the add-on emulates a physical remote) are sent via the physical I2C connection with the Itho.
 
 What is exactly possible per device is described in the [Device-specific information](#device-specific-information) chapter.
 
@@ -185,7 +185,7 @@ More details about the various options and any limitations can be found on the w
 
 - **The add-on reports "success", but the Itho does not react to a virtual remote.** The Itho does not know the virtual remote (any more). Pair again: power the Itho off and on and press the blue join button behind that remote on the **Virtual remotes** page within 2 minutes. Or take over the ID of your physical remote: select the virtual remote, click **Copy ID** and press the join combination on your physical remote within the countdown. The Itho already knows that ID, so no pairing is needed.
 - **Some modes work from the physical remote, but not from the add-on.** This happens when the physical remote has put the Itho in a mode other than auto or medium. Create a virtual remote that sends an auto or medium command for every command, see <https://github.com/arjenhiemstra/ithowifi/wiki/Controlling-the-speed-of-a-fan#help-a-speed-command-does-not-work>.
-- **A speed percentage does not work, or the speed command returns an error.** The stepless PWM2I2C protocol only exists on the CVE's and the HRU ECO 200. On other devices use the remote commands (low, medium, high, timers), or an emulated RFT CO2 remote via RF for stepless control (see [RF Module](#rf-module)).
+- **A speed percentage does not work, or the speed command returns an error.** The stepless PWM2I2C protocol only exists on the CVE's, the HRU ECO 150 and the HRU ECO 200. On other devices use the remote commands (low, medium, high, timers), or an emulated RFT CO2 remote via RF for stepless control (see [RF Module](#rf-module)).
 - **RF control of a CVE is unreliable.** On the CVE's the antennas of the add-on and the unit are close together. Control a CVE via I2C instead: with a virtual remote or PWM2I2C.
 - **The Itho shows a sensor error (red LEDs) after you emulated an RFT CO2 remote.** The Itho expects a message from its CO2 sensor regularly. Switch on the keep-alive under *RF CO2 control* on the **System settings** page (from firmware 3.3.0, currently beta).
 - **Does my physical remote lose its pairing when I pair the add-on?** No. An Itho remembers multiple remotes, the physical remote keeps working next to the add-on.
@@ -205,6 +205,84 @@ How to make a backup and restore it later:
 6. Check the *Result* column (for example confirmed, unchanged, value outside the allowed range, failed) and the summary line with the number of confirmed, unchanged and failed settings.
 
 The *Update* button of a single setting also writes the value and reads it back; the result is shown above the table.
+
+### CO2 control
+
+The add-on can set the fan speed from CO2 readings itself, without home automation software. This is on the **CO2 control** page. The menu item appears when an RF CO2 sensor (RFT CO2 or Orcon CO2) is joined to the add-on, when a CO2 reading has been posted on the API, or when the control is on. It is off by default.
+
+**Sensors.** The control uses the highest reading of the sensors you choose:
+
+- RF CO2 sensors joined to the add-on on the **RF devices** page with the *Remote function* **Receive** or **Monitor Only**. Tick *Use* for every sensor that should count.
+- Readings posted on the API with `POST /api/v2/co2control/measurement`, for example `{"co2":820,"source":"living"}`. `co2` is in ppm (1 to 10000), `source` is an optional name; up to four sources. Set *Readings from the API* to *Ignore* to leave them out.
+
+A reading older than 15 minutes is no longer used (or older than the *Sensor lost after* time when that is shorter), so a sensor on the API has to post at least that often.
+
+> **Note:** a sensor that is also joined to the ventilation unit steers the unit itself. Choose one of the two: remove the sensor from the unit before you use it here.
+
+**Settings.** Once per minute the add-on calculates the ventilation level from the reading:
+
+| Setting | Meaning | Default | Range |
+|---|---|---|---|
+| *CO2 control* | On or off | Off | |
+| *Minimum ventilation up to (ppm)* | Up to this value the fan runs at the minimum ventilation | 800 | 400 to 4950 |
+| *Maximum ventilation from (ppm)* | From this value the fan runs at the maximum ventilation; at least 50 above the previous value | 1200 | 450 to 5000 |
+| *Minimum ventilation (%)* | Lowest level of the control | 20 | 0 to 99 |
+| *Maximum ventilation (%)* | Highest level of the control | 100 | 1 to 100 |
+| *Maximum change (% per minute)* | Largest step up or down per minute; 0 = no limit | 4 | 0 to 100 |
+| *Sensor lost after (minutes)* | Time without a reading after which the fan goes to the minimum ventilation | 30 | 5 to 720 |
+| *Manual command holds (minutes)* | Pause after a manual command; 0 = no pause | 60 | 0 to 720 |
+
+Between the two ppm values the level rises in a straight line from the minimum to the maximum ventilation.
+
+**Manual commands.** A speed or remote command from the web interface, the API, MQTT or a remote joined to the add-on pauses the control for the time set at *Manual command holds*. A timer pauses it for the length of the timer. During the pause the state is *manual* and the button **Resume CO2 control now** ends the pause.
+
+**Sensor lost.** Without a reading the fan stays where it is (state *waiting*). After the time set at *Sensor lost after* the fan goes to the minimum ventilation (state *sensor lost*).
+
+**Fan.** At *Set the fan with* you choose how the add-on sets the fan:
+
+- **Automatic** (default): PWM2I2C speed on a CVE or HRU ECO 150/200, on other units the RF CO2 remote of the add-on (the *RFT CO2 send remote* under *RF CO2 control* on the **System settings** page), and without those the first virtual remote or the first RF remote with the function Send.
+- **PWM2I2C speed**, **RF CO2 remote of the add-on**, **Virtual remote (low, medium, high)** or **RF remote (low, medium, high)**: your own choice. For the last two, fill in the *Remote index*: the index of the remote on its page, counted from 0.
+
+A virtual remote or RF remote only knows low, medium and high: the lower third of the curve is low, the upper third high. If the chosen output cannot be used the page shows *Not available with the current settings.* and the state is *no output*.
+
+The table at the top of the page shows the state, the CO2 value used with its sensor, the ventilation level with its target and the output in use. The settings and the state are also on the API: `GET /api/v2/co2control` reads them, `PUT /api/v2/co2control` changes settings, for example `{"enabled":1,"ppm_min":750,"ppm_max":1100}`.
+
+### Humidity control
+
+The add-on can boost the fan itself when the humidity rises fast, for example during a shower, without home automation software. This is on the **Humidity control** page. The menu item appears when a humidity reading is available (from the sensor of the add-on or unit, an RF sensor or the API) or when the control is on. It is off by default.
+
+**Sensors.** The control watches:
+
+- the humidity sensor of the add-on or unit (see [Temperature/Humidity sensor](#temperaturehumidity-sensor)), every 10 seconds;
+- RF sensors that report humidity and are joined to the add-on on the **RF devices** page with the *Remote function* **Receive** or **Monitor Only**;
+- readings posted on the API with `POST /api/v2/humcontrol/measurement`, for example `{"hum":63.5,"source":"bathroom"}`. `hum` is in % (1 to 100), `source` is an optional name; up to four sources. Set *Readings from the API* to *Ignore* to leave them out.
+
+Tick *Use* for every sensor that should count. Every sensor is judged on its own. Readings of one sensor less than 5 seconds apart are skipped; after more than 15 minutes without a reading the detection for that sensor starts again.
+
+**Settings.**
+
+| Setting | Meaning | Default | Range |
+|---|---|---|---|
+| *Humidity control* | On or off | Off | |
+| *Rising above (% per minute)* | A reading counts when the humidity rises faster than this | 1.8 | 0.1 to 30 |
+| *Rising readings in a row* | Number of such readings in a row that is needed | 3 | 1 to 10 |
+| *Total rise needed (%)* | Rise those readings must add up to | 2 | 0.5 to 30 |
+| *Boost ventilation (%)* | Fan level during the boost | 100 | 10 to 100 |
+| *Boost lasts (minutes)* | Length of the boost | 30 | 1 to 240 |
+| *Stop on a drop above (% per minute)* | A faster drop ends the boost early, for example when a window is opened; 0 = off | 18 | 0 to 100 |
+| *Manual command holds (minutes)* | Time a manual command blocks a new boost; 0 = no pause | 60 | 0 to 720 |
+
+A boost starts when that many readings in a row each rise faster than *Rising above* and together add up to the *Total rise needed*. A new rise during a boost starts the boost time again.
+
+**Manual commands.** A speed or remote command from the web interface, the API, MQTT or a remote joined to the add-on ends a boost and blocks a new one for the time set at *Manual command holds*. A timer blocks it for the length of the timer.
+
+**Start and stop by hand.** With the control on, the button **Start a boost now** starts a boost at once and **Stop** ends the boost. Both also end the pause after a manual command.
+
+**Fan.** At *Set the fan with* you choose the output in the same way as for [CO2 control](#co2-control): **Automatic** (default), **PWM2I2C speed**, **RF CO2 remote of the add-on**, **Virtual remote (high, then low)** or **RF remote (high, then low)**. After the boost the fan goes back to the speed from before the boost (PWM2I2C), to no demand (RF CO2 remote) or to low (a virtual remote or RF remote, which sends high during the boost).
+
+**Together with CO2 control.** When CO2 control is on, the boost goes through CO2 control and uses its fan output; the *Fan* settings on this page are hidden. The higher of the two levels wins.
+
+The settings and the state are also on the API: `GET /api/v2/humcontrol` reads them, `PUT /api/v2/humcontrol` changes settings, for example `{"enabled":1,"level":80,"run_time":20}`. `{"start":true}` starts a boost and `{"stop":true}` ends it.
 
 ---
 
@@ -273,6 +351,8 @@ There are two variants:
   - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (room names) and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration, see [AutoTemp](#autotemp)
   - `GET /api/v2/demandflow/zones` and `PUT /api/v2/demandflow/zones` (zone names): the twelve zones of a DemandFlow / QualityFlow with their values, see [DemandFlow / QualityFlow](#demandflow-qualityflow)
   - `GET /api/v2/kwhmeters`: the RF kWh meters with their counters, see *RF kWh meters* in the [RF Module](#rf-module) chapter
+  - `GET` and `PUT /api/v2/co2control` and `POST /api/v2/co2control/measurement`: settings and state of the CO2 control, and posting a CO2 reading, see [CO2 control](#co2-control)
+  - `GET` and `PUT /api/v2/humcontrol` and `POST /api/v2/humcontrol/measurement`: settings and state of the humidity control, and posting a humidity reading, see [Humidity control](#humidity-control)
 - **Legacy API (v1)**: a simple read-only API in query style via `/api.html`, for example:
   - `http://<add-on>/api.html?get=ithostatus`
   - `http://<add-on>/api.html?get=currentspeed` (other values: `lastcmd`, `queue`, `remotesinfo`)
@@ -334,12 +414,12 @@ The article number is on the nameplate/sticker of your Itho. x is any digit. A l
 
 ### CVE family (CVE, CVE-Silent, HRU ECO 200)
 
-**Models:** CVE, CVE-Silent and the HRU ECO 200 (recognized in the web interface as *CVE-SilentExtPlus*). The CVE ECO2 and CVE-SilentExt are also recognized, but only provide basic status.
+**Models:** CVE, CVE-Silent, the HRU ECO 150 (recognized in the web interface as *CVE-SilentExt*) and the HRU ECO 200 (recognized in the web interface as *CVE-SilentExtPlus*). The CVE ECO2 is also recognized, but only provides basic status.
 
 **Control:** these units communicate via the physical I2C connection on the main board. The speed can be controlled in two ways:
 
 - **Remote commands**: a *virtual remote* emulated by the add-on, or a physical/RF remote (RF requires the CC1101 module).
-- **PWM2I2C**: a stepless protocol for continuous control (0-100%). This is only available on the CVE's and the HRU ECO 200, not on the other devices.
+- **PWM2I2C**: a stepless protocol for continuous control (0-100%). This is only available on the CVE's, the HRU ECO 150 and the HRU ECO 200, not on the other devices.
 
 By default the add-on is in PWM2I2C mode; the remote mode can be set via *System settings*.
 
@@ -347,7 +427,7 @@ By default the add-on is in PWM2I2C mode; the remote mode can be set via *System
 
 **What the add-on reads out (among others):** ventilation level/setpoint (%), requested and actual speed (rpm), selected mode, error code, startup counter, operating hours, **CO2 value (ppm)**, valve position and presence timer. Newer CVE's have a built-in humidity sensor; see the [Temperature/Humidity sensor](#temperaturehumidity-sensor) chapter.
 
-The **CVE-Silent** additionally reports, among other things, the highest measured CO2 (ppm) and RH (%), the internal humidity (%) and temperature (°C), and absence timers. The **HRU ECO 200** has the most extensive set of the family, additionally including filter usage (hours), outside and exhaust temperature, average outlet temperature, bypass mode and position, and the maximum CO2/RH levels.
+The **CVE-Silent** additionally reports, among other things, the highest measured CO2 (ppm) and RH (%), the internal humidity (%) and temperature (°C), and absence timers. The **HRU ECO 200** has the most extensive set of the family, additionally including filter usage (hours), outside and exhaust temperature, average outlet temperature, bypass mode and position, and the maximum CO2/RH levels. The **HRU ECO 150** has its own settings and status list, with the same labels as the HRU ECO 200 for the values it reports.
 
 > **Note (RF with CVE's):** on the CVE's the antennas of the add-on and the unit are close together. This can cause communication problems with RF control (such as an emulated RFT CO2 remote). On the CVE's, therefore, preferably use I2C control (virtual remote or PWM2I2C).
 
@@ -359,7 +439,7 @@ The **CVE-Silent** additionally reports, among other things, the highest measure
 
 **What the add-on reads out (among others):** requested ventilation level (%), balance (%), supply and exhaust fan (both requested and actual speed), supply, exhaust, room and outside temperature (°C), valve and bypass position, frost and boiler timers, filter counter, global fault code, current mode, highest measured CO2 (ppm) and RH (%), air quality (%) and the remaining override timer. The HRU ECO BAL reports a comparable set around supply/exhaust, temperatures, bypass and filter usage.
 
-**System overview (landing page):** when the add-on recognizes the unit as *HRU 350*, *HRU ECO-fan*, *HRU 250-300* or *CVE-SilentExtPlus* (the HRU ECO 200), the landing page of the web interface shows a drawing of the unit above the fan controls: the heat exchanger, the four air flows with their temperatures (outdoor air in, supply to the house, extract from the house, exhaust air out), the supply and exhaust fan with speed or airflow, the bypass (open or closed) and the frost valve. When the temperature difference between the outdoor air and the extracted air is at least 3 °C and the bypass is closed, the heat exchanger shows a calculated heat recovery percentage. Next to the title are the requested speed and, while active, the timer, bypass open, frost protection and a fault. Below the drawing are tiles with the values the unit reports: room temperature, highest CO2, highest humidity, air quality, balance and filter counter.
+**System overview (landing page):** when the add-on recognizes the unit as *HRU 350*, *HRU ECO-fan*, *HRU 250-300*, *CVE-SilentExt* (the HRU ECO 150) or *CVE-SilentExtPlus* (the HRU ECO 200), the landing page of the web interface shows a drawing of the unit above the fan controls: the heat exchanger, the four air flows with their temperatures (outdoor air in, supply to the house, extract from the house, exhaust air out), the supply and exhaust fan with speed or airflow, the bypass (open or closed) and the frost valve. When the temperature difference between the outdoor air and the extracted air is at least 3 °C and the bypass is closed, the heat exchanger shows a calculated heat recovery percentage. Next to the title are the requested speed and, while active, the timer, bypass open, frost protection and a fault. Below the drawing are tiles with the values the unit reports: room temperature, highest CO2, highest humidity, air quality, balance and filter counter.
 
 > **DuoZone:** HRU units with two zones (DuoZone) are recognized; the zone data appears on the RF Status page of the web interface (and via `GET /api/v2/rfstatus`).
 
@@ -502,6 +582,8 @@ The most commonly sold Itho remotes are supported.
 Before an emulated RF remote works, it must be joined to the Itho once, just like a physical remote. Put the Itho in its pairing/learn mode (see your Itho's manual) and start the join with the blue join button next to the relevant remote on the **RF devices** page. After that, the add-on can be used like a real physical remote.
 
 **Remote types.** On the **RF devices** page you choose which remote the add-on emulates: RFT CVE, RFT AUTO, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT CO2, RFT PIR, RFT Spider, Orcon 15RF, Orcon CO2 and the two old-protocol types. Each type sends the commands of the real remote; the RFT AUTO also sends `away` via the API. The Orcon CO2 sensor type is bidirectional: it joins with a handshake, like the Orcon 15RF, and sends away, low, medium, high, auto and timer 1 to 3 to an Orcon unit.
+
+**Changing the type of a remote.** An Itho remembers a joined remote by its ID, together with the type it was joined as. If you change the type of a remote with the function Send (or of a virtual remote on the **Virtual remotes** page) and click **Update** while the ID stays the same, the web interface asks for confirmation: the Itho may ignore commands of the new type. Give the remote a new ID as well and join it again.
 
 **Older Itho units (old RF protocol).** Older Itho units that only know the old Itho RF protocol (tested on an old CVE ECO 2) do not respond to the regular emulated RF remotes. For these, use a remote of type **RF (old protocol)** on the **RF devices** page, with the *Remote function* set to **Send**. Such a remote can only send: low, medium, high, timer 1, 2 and 3, join and leave. The Itho sends nothing back, so the add-on shows no status for this unit. This type is not available for virtual remotes.
 
