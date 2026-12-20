@@ -1,4 +1,4 @@
-// Native unit tests for rf_frame_length.h: the length of a RAMSES-II frame, known from its first bytes,
+// Native unit tests for rf_frame_length.h: the length of an RF frame (newer RF protocol), known from its first bytes,
 // so readData() can stop at the end of the frame instead of reading MAX_RAW bytes.
 //
 // Frames are encoded with the same nibble -> 10-bit group table as IthoCC1101::messageEncode and fed to

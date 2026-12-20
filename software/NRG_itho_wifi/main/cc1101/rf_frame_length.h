@@ -1,5 +1,5 @@
 #pragma once
-// Length of a RAMSES-II frame while it is still being received.
+// Length of an RF frame (newer RF protocol) while it is still being received.
 // The receive mode runs the CC1101 in infinite packet length mode, so the radio does not know where a frame ends.
 // The first decoded bytes tell: header (address fields, param bits), opcode and the payload length byte, the same
 // fields parseMessage() walks. readData() stops at rawBytesNeeded() instead of reading MAX_RAW bytes (about 34 ms),

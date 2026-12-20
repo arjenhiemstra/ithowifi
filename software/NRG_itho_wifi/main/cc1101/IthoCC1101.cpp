@@ -30,6 +30,7 @@ RFStatusCallback_t IthoCC1101::rf10D0Callback = nullptr;
 
 // alternative sync byte pattern (filter much more non-itho messages out)
 #define STARTBYTE 0 // relevant data starts 0 bytes after the sync pattern bytes 179/42/171/42
+static_assert(STARTBYTE == 0, "rf_frame_length.h counts from the first byte after the sync word");
 #define SYNC1 187   // byte11 = 179, byte13 = 171 with SYNC1 = 187, 179 and 171 differ only by 1 bit
 #define SYNC0 42
 #define MDMCFG2 0x03 // 32bit sync word / 30bit specific

@@ -7,7 +7,7 @@ Related issue:
 
 Frames that follow another frame within about 40 ms are often missed, and some of them come through with a checksum error even at a strong signal. A typical case: a remote sends its command three times about 130 ms apart and the ventilation unit answers each one 11 to 44 ms later, so the add-on misses part of both.
 
-Measured 2026-12-19 on an add-on with a straight wire antenna, against a RAMSES gateway (evofw3 style) logging the same traffic, 30 minutes, frames of at least -85 dBm at the gateway, RF log level 3:
+Measured 2026-12-19 on an add-on with a straight wire antenna, against an RF gateway (evofw3 style) logging the same traffic, 30 minutes, frames of at least -85 dBm at the gateway, RF log level 3:
 
 | Time since the previous frame | Received by the add-on |
 |---|---|
@@ -18,7 +18,7 @@ Measured 2026-12-19 on an add-on with a straight wire antenna, against a RAMSES 
 
 ## Root Cause
 
-The RAMSES receive mode runs the CC1101 in infinite packet length mode (`initReceiveMessage()`, `PKTCTRL0 = 0x02`). On sync word detect `receivePacket()` calls `readData(pkt, MAX_RAW)` (`main/cc1101/CC1101.cpp`), which keeps reading until `MAX_RAW` (162) raw bytes are in, whatever the real frame length: in infinite mode the FIFO keeps filling with noise after the frame. 162 bytes at 38.4 kbaud take about 34 ms. Only then is the radio flushed and put back in RX, so a sync word that arrives during those 34 ms is read as noise of the previous frame. A short frame (a 31E0 of 19 decoded bytes is 48 raw bytes, 10 ms) leaves the radio deaf for about 24 ms after its end.
+The receive mode of the newer RF protocol runs the CC1101 in infinite packet length mode (`initReceiveMessage()`, `PKTCTRL0 = 0x02`). On sync word detect `receivePacket()` calls `readData(pkt, MAX_RAW)` (`main/cc1101/CC1101.cpp`), which keeps reading until `MAX_RAW` (162) raw bytes are in, whatever the real frame length: in infinite mode the FIFO keeps filling with noise after the frame. 162 bytes at 38.4 kbaud take about 34 ms. Only then is the radio flushed and put back in RX, so a sync word that arrives during those 34 ms is read as noise of the previous frame. A short frame (a 31E0 of 19 decoded bytes is 48 raw bytes, 10 ms) leaves the radio deaf for about 24 ms after its end.
 
 ## Fix
 
