@@ -13,6 +13,7 @@ Fifth beta of the 3.4 line. The add-on can now control the fan itself on CO2 and
 
 - **Remotes: warning when the type changes and the id stays the same (#444).** A unit keeps the pairing it has for an id, so a remote that was joined as another type can be ignored after a type change. The remotes pages now ask for confirmation and advise to give the remote a new id and join it again.
 - **Setting labels corrected (#452, thanks to Dandandan).** Spelling errors and Dutch texts in the setting labels of the heat pump are fixed, and a few on the HRU ECO, HRU ECO 200, HRU 250/300, HRU 350 and Autotemp. Status labels are unchanged, so keys on MQTT and the Web API stay the same. Note: a setting entity in the Home Assistant integration gets a new id when its label changed, and a settings backup that is restored on another Itho firmware version does not match the renamed settings.
+- **Wifi LED can switch off.** New system setting "LED off after (min)": the wifi LED goes off that many minutes after the add-on has connected. 0 keeps it on, as before. Without a connection the LED shows the state as usual.
 
 ### Fixes
 
