@@ -1778,6 +1778,7 @@ document.addEventListener('DOMContentLoaded', function () {
           fw_check: checkedVal('option-fw_check'),
           api_settings_activated: JSON.parse($val('api_settings_activated')),
           syssht30: checkedVal('option-syssht30'),
+          wifi_led_off: $val('wifi_led_off'),
           itho_rf_support: checkedVal('option-itho_rf_support'),
           itho_control_interface: checkedVal('option-itho_control_interface'),
           itho_rf_standalone: checkedVal('option-itho_rf_standalone'),
@@ -7020,6 +7021,13 @@ var html_systemsettings_start = `
       <label class="pure-radio" for="option-vremoteapi-1">Map API key "command" to virtual remote 0</label>
       <input id="option-vremoteapi-1" type="radio" name="option-itho_vremoteapi" value="1"> on
       <input id="option-vremoteapi-0" type="radio" name="option-itho_vremoteapi" value="0"> off
+    </div>
+    <legend><br>Wifi LED:</legend>
+    <p>The wifi LED is on while the add-on is connected. Set a number of minutes (1-255) to switch it off that long
+      after connecting, 0 keeps it on. Without a connection the LED always shows the state.</p>
+    <div class="pure-control-group">
+      <label for="wifi_led_off">LED off after (min)</label>
+      <input id="wifi_led_off" type="number" min="0" max="255" size="6">
     </div>
     <legend><br>Built-in humidity/temp sensor support (reboot needed):</legend>
     <p>The add-on firmware by default makes available the humidity/temperature data (via web page, API, MQTT) if an
