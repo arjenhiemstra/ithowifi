@@ -19,6 +19,7 @@ public:
   uint8_t syssec_edit;
   uint8_t api_normalize;
   uint8_t syssht30;
+  uint8_t wifi_led_off; // minutes after connecting, 0 = led stays on
   uint8_t mqtt_active;
   char mqtt_serverName[65];
   char mqtt_username[33];

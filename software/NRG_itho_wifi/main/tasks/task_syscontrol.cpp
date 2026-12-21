@@ -407,12 +407,26 @@ void execSystemControlTasks()
   default:
     break;
   }
+  // led on (LOW) while connected; with wifi_led_off set it goes off that many minutes after connecting
+  static unsigned long wifiConnectedSince = 0;
+  static bool wifiWasConnected = false;
   if (WiFi.status() == WL_CONNECTED && wifiSTAshouldConnect)
   {
-    if (digitalRead(hardwareManager.wifi_led_pin) == HIGH)
+    if (!wifiWasConnected)
     {
-      digitalWrite(hardwareManager.wifi_led_pin, LOW);
+      wifiWasConnected = true;
+      wifiConnectedSince = millis();
     }
+    const bool ledOff = systemConfig.wifi_led_off > 0 && millis() - wifiConnectedSince >= systemConfig.wifi_led_off * 60000UL;
+    const int level = ledOff ? HIGH : LOW;
+    if (digitalRead(hardwareManager.wifi_led_pin) != level)
+    {
+      digitalWrite(hardwareManager.wifi_led_pin, level);
+    }
+  }
+  else
+  {
+    wifiWasConnected = false;
   }
   static unsigned long lastScanPoll = 0;
   if (runscan && !wifiSTAconnecting && millis() - lastScanPoll > 250) // a scan would break off a reconnect that is still running

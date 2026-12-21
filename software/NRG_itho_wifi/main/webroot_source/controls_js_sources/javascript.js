@@ -1777,6 +1777,7 @@ document.addEventListener('DOMContentLoaded', function () {
           fw_check: checkedVal('option-fw_check'),
           api_settings_activated: JSON.parse($val('api_settings_activated')),
           syssht30: checkedVal('option-syssht30'),
+          wifi_led_off: $val('wifi_led_off'),
           itho_rf_support: checkedVal('option-itho_rf_support'),
           itho_control_interface: checkedVal('option-itho_control_interface'),
           itho_rf_standalone: checkedVal('option-itho_rf_standalone'),

@@ -35,6 +35,7 @@ SystemConfig::SystemConfig()
   itho_rf_co2_default_demand = 50;
   itho_rf_co2_default_co2 = 500;
   syssht30 = 0;
+  wifi_led_off = 0;
   mqtt_active = 0;
   strlcpy(mqtt_serverName, "192.168.1.123", sizeof(mqtt_serverName));
   strlcpy(mqtt_username, "", sizeof(mqtt_username));
@@ -264,6 +265,11 @@ bool SystemConfig::set(JsonObject obj)
     updated = true;
     JsonArray arr = obj["api_settings_activated"].as<JsonArray>();
     api_settings_activated.set(arr);
+  }
+  if (!obj["wifi_led_off"].isNull())
+  {
+    updated = true;
+    wifi_led_off = obj["wifi_led_off"];
   }
   if (!obj["syssht30"].isNull())
   {
@@ -545,6 +551,7 @@ void SystemConfig::get(JsonObject obj) const
     obj["syssec_edit"] = syssec_edit;
     obj["api_normalize"] = api_normalize;
     obj["syssht30"] = syssht30;
+    obj["wifi_led_off"] = wifi_led_off;
     obj["itho_rf_support"] = itho_rf_support;
     obj["rfInitOK"] = rfInitOK;
     obj["itho_fallback"] = itho_fallback;

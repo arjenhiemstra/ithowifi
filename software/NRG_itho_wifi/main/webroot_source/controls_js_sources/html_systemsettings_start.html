@@ -147,6 +147,13 @@
       <input id="option-vremoteapi-1" type="radio" name="option-itho_vremoteapi" value="1"> on
       <input id="option-vremoteapi-0" type="radio" name="option-itho_vremoteapi" value="0"> off
     </div>
+    <legend><br>Wifi LED:</legend>
+    <p>The wifi LED is on while the add-on is connected. Set a number of minutes (1-255) to switch it off that long
+      after connecting, 0 keeps it on. Without a connection the LED always shows the state.</p>
+    <div class="pure-control-group">
+      <label for="wifi_led_off">LED off after (min)</label>
+      <input id="wifi_led_off" type="number" min="0" max="255" size="6">
+    </div>
     <legend><br>Built-in humidity/temp sensor support (reboot needed):</legend>
     <p>The add-on firmware by default makes available the humidity/temperature data (via web page, API, MQTT) if an
       original sensor was fitted.</p>
