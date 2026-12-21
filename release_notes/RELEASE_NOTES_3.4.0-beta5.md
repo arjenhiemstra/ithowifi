@@ -1,6 +1,6 @@
 ## Version 3.4.0-beta5
 
-Fifth beta of the 3.4 line. The add-on can now control the fan itself on CO2 and on humidity, without home automation software. Plus the HRU ECO 150 as its own device and one fix on top of beta4.
+Fifth beta of the 3.4 line. The add-on can now control the fan itself on CO2 and on humidity, without home automation software. Plus the HRU ECO 150 as its own device, better RF reception and fixes on top of beta4.
 
 ### New
 
@@ -12,10 +12,13 @@ Fifth beta of the 3.4 line. The add-on can now control the fan itself on CO2 and
 ### Changes
 
 - **Remotes: warning when the type changes and the id stays the same (#444).** A unit keeps the pairing it has for an id, so a remote that was joined as another type can be ignored after a type change. The remotes pages now ask for confirmation and advise to give the remote a new id and join it again.
+- **Setting labels corrected (#452, thanks to Dandandan).** Spelling errors and Dutch texts in the setting labels of the heat pump are fixed, and a few on the HRU ECO, HRU ECO 200, HRU 250/300, HRU 350 and Autotemp. Status labels are unchanged, so keys on MQTT and the Web API stay the same. Note: a setting entity in the Home Assistant integration gets a new id when its label changed, and a settings backup that is restored on another Itho firmware version does not match the renamed settings.
 
 ### Fixes
 
 - **RF status: monitored sources were forgotten after a restart.** Since beta4 a device that was set to "Monitor" on the RF status page came back unmonitored and without its name after every restart of the add-on, so its values were no longer published on MQTT and the Web API and the heat recovery overview over RF stayed empty. The stored list itself was not lost: after the update to beta5 the monitored devices and their names are back without setting them again.
+- **RF: frames that follow each other quickly were missed (#450, thanks to Joolee).** After a received frame the radio kept reading for a fixed time, so a frame that came within a few tens of milliseconds was lost. Remotes and units send their frames in short bursts, which is where this showed. The add-on now stops reading at the end of the frame and is listening again right away. In our test the same add-on received about seven times as many frames of a burst.
+- **Firmware update: a failed upload blocked the next one.** When an upload broke off halfway or the file was not valid, the add-on refused every further upload and RF and MQTT stayed off until a restart. It now drops the failed update and restarts by itself on the firmware it had, after which the upload can be tried again.
 
 ### API
 
