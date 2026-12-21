@@ -176,6 +176,7 @@ int IthoRemote::removeRemote(uint8_t byte0, uint8_t byte1, uint8_t byte2)
   memset(remotes[index].ctlID, 0, 3);
   memset(remotes[index].destID, 0, 3);
   remotes[index].zone = 0xFF;
+  remotes[index].tx_power = rftxpower::AUTO;
 
   return 1;
 }
@@ -219,6 +220,7 @@ int IthoRemote::removeRemote(const uint8_t index)
   memset(remotes[index].ctlID, 0, 3);
   memset(remotes[index].destID, 0, 3);
   remotes[index].zone = 0xFF;
+  remotes[index].tx_power = rftxpower::AUTO;
 
   return 1;
 }
@@ -426,6 +428,8 @@ void IthoRemote::Remote::set(JsonObject obj)
   {
     tx_power = obj["tx_power"];
   }
+  // older files hold 0xC0 in slots where the power was never chosen (#448)
+  tx_power = rftxpower::fromStored(tx_power, remfunc == RemoteFunctions::SEND);
   // Optional thermostat keys (absent in older configs: feature off)
   if (!obj["thermostat"].isNull())
   {

@@ -2,6 +2,7 @@
 #include "config/HADiscConfig.h"
 #include "tasks/task_cc1101.h"
 #include "cc1101/spider_protocol.h"
+#include "cc1101/rf_tx_power.h"
 #include "simulation/SimulatedDevice.h"
 #include "ithodevice/Co2Control.h"
 #include <HTTPUpdate.h>
@@ -698,7 +699,7 @@ bool ithoExecRFCommand(uint8_t remote_index, const char *command, cmdOrigin orig
   bool bidirectional = rfManager.radio.getRFDeviceBidirectional(remote_index);
   // Set per-remote TX power level
   bool isSendRemote = (remotes.getRemoteFunction(remote_index) == RemoteFunctions::SEND);
-  rfManager.radio.setTxPowerLevel(remotes.getRemoteTxPower(remote_index));
+  rfManager.radio.setTxPowerLevel(rftxpower::effective(remotes.getRemoteTxPower(remote_index), currentIthoDeviceID()));
   if (bidirectional)
     rfManager.radio.setSendTries(1);
   disableRF_ISR();
@@ -856,7 +857,7 @@ bool ithoSendRFCO2(uint8_t remote_index, uint16_t co2level, cmdOrigin origin)
 
   D_LOG("SYS: send rfco2:%d, idx:%d", co2level, remote_index);
 
-  rfManager.radio.setTxPowerLevel(remotes.getRemoteTxPower(remote_index));
+  rfManager.radio.setTxPowerLevel(rftxpower::effective(remotes.getRemoteTxPower(remote_index), currentIthoDeviceID()));
   bool bidirectional = rfManager.radio.getRFDeviceBidirectional(remote_index);
   // Orcon CO2 sends a single 1298 frame like the real sensor, regardless of the bidir flag.
   bool singleSend = bidirectional || remotes.getRemoteType(remote_index) == RemoteTypes::ORCONCO2;
@@ -914,7 +915,7 @@ bool ithoSendRFDemand(uint8_t remote_index, uint8_t demand, uint8_t zone, cmdOri
 
   D_LOG("SYS: send rfdemand:%d, zone:%d, idx:%d", demand, zone, remote_index);
 
-  rfManager.radio.setTxPowerLevel(remotes.getRemoteTxPower(remote_index));
+  rfManager.radio.setTxPowerLevel(rftxpower::effective(remotes.getRemoteTxPower(remote_index), currentIthoDeviceID()));
   bool bidirectional = rfManager.radio.getRFDeviceBidirectional(remote_index);
   // Orcon CO2 sends a single 31E0 frame like the real sensor, regardless of the bidir flag.
   bool singleSend = bidirectional || rtype == RemoteTypes::ORCONCO2;
@@ -999,7 +1000,7 @@ static void sendRFStatusRequestInternal(uint8_t remote_index, bool send31DA, boo
 
   // Match the TX-power / send-tries / ISR pattern used by the other RF
   // send paths in this file (see ithoSendRFDemand at line ~695).
-  rfManager.radio.setTxPowerLevel(remotes.getRemoteTxPower(remote_index));
+  rfManager.radio.setTxPowerLevel(rftxpower::effective(remotes.getRemoteTxPower(remote_index), currentIthoDeviceID()));
   rfManager.radio.setSendTries(1);
 
   // Optional one-shot destinationID override. Snapshot the slot's
