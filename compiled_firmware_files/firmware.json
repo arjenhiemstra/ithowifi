@@ -9,9 +9,9 @@
         "2": {
             "latest_fw": "3.3.2",
             "link": "https://github.com/arjenhiemstra/ithowifi/releases/download/Version-3.3.2/nrgitho-v3.3.2.bin",
-            "latest_beta_fw": "3.4.0-beta4",
-            "link_beta": "https://github.com/arjenhiemstra/ithowifi/releases/download/Version-3.4.0-beta4/nrgitho-v3.4.0-beta4.bin",
-            "beta_release_notes": "https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-3.4.0-beta4",
+            "latest_beta_fw": "3.4.0-beta5",
+            "link_beta": "https://github.com/arjenhiemstra/ithowifi/releases/download/Version-3.4.0-beta5/nrgitho-v3.4.0-beta5.bin",
+            "beta_release_notes": "https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-3.4.0-beta5",
             "release_notes": "https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-3.3.2",
             "versions": [
                 {
@@ -67,9 +67,9 @@
         "NON-CVE 1": {
             "latest_fw": "3.3.2",
             "link": "https://github.com/arjenhiemstra/ithowifi/releases/download/Version-3.3.2/nrgitho-v3.3.2.bin",
-            "latest_beta_fw": "3.4.0-beta4",
-            "link_beta": "https://github.com/arjenhiemstra/ithowifi/releases/download/Version-3.4.0-beta4/nrgitho-v3.4.0-beta4.bin",
-            "beta_release_notes": "https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-3.4.0-beta4",
+            "latest_beta_fw": "3.4.0-beta5",
+            "link_beta": "https://github.com/arjenhiemstra/ithowifi/releases/download/Version-3.4.0-beta5/nrgitho-v3.4.0-beta5.bin",
+            "beta_release_notes": "https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-3.4.0-beta5",
             "release_notes": "https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-3.3.2",
             "versions": [
                 {
