@@ -38,6 +38,7 @@ A spec describes *what* is being built and its immediate risk/test/rollback plan
 - [rf-kwh-meter.md](active/rf-kwh-meter.md): Klimaatgarant RF kWh meters (type 29, RP 2401) listened for by the add-on, MQTT, HA energy sensors and REST
 - [rf-filter-status-10d0.md](active/rf-filter-status-10d0.md): filter status (RQ/RP 10D0) requested from monitored fans on an interval or on demand, MQTT `rfstatus/<name>/10D0`
 - [rf-rx-frame-end.md](active/rf-rx-frame-end.md): RF receive stops at the end of the frame instead of after 162 raw bytes, so a frame that follows within 40 ms is no longer missed
+- [hru-counters.md](active/hru-counters.md): the 4210 counters of an HRU 250/300 under their own names, setting off / wpu / hru
 
 ## Related
 

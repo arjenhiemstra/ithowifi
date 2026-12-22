@@ -49,6 +49,7 @@ struct SystemConfigDefaults {
     uint8_t itho_numvrem;
     uint8_t itho_numrfrem;
     uint8_t itho_pwm2i2c;
+    uint8_t itho_4210;
     uint8_t itho_rf_support;
     uint8_t fw_check;
     uint8_t nonQ_cmd_clearsQ;
@@ -86,6 +87,7 @@ struct SystemConfigDefaults {
         itho_numvrem = 1;
         itho_numrfrem = 10;
         itho_pwm2i2c = 1;
+        itho_4210 = 0;
         itho_rf_support = 1;
         fw_check = 1;
         nonQ_cmd_clearsQ = 1;
@@ -124,6 +126,7 @@ struct SystemConfigDefaults {
         obj["itho_numvrem"] = itho_numvrem;
         obj["itho_numrfrem"] = itho_numrfrem;
         obj["itho_pwm2i2c"] = itho_pwm2i2c;
+        obj["itho_4210"] = itho_4210;
         obj["itho_rf_support"] = itho_rf_support;
         obj["fw_check"] = fw_check;
         obj["nonQ_cmd_clearsQ"] = nonQ_cmd_clearsQ;
@@ -138,6 +141,7 @@ struct SystemConfigDefaults {
         if (!obj["api_reboot"].isNull()) { updated = true; api_reboot = obj["api_reboot"]; }
         if (!obj["itho_rf_co2_join"].isNull()) { updated = true; itho_rf_co2_join = obj["itho_rf_co2_join"]; }
         if (!obj["itho_control_interface"].isNull()) { updated = true; itho_control_interface = obj["itho_control_interface"]; }
+        if (!obj["itho_4210"].isNull()) { updated = true; itho_4210 = obj["itho_4210"]; }
         if (!obj["mqtt_active"].isNull()) { updated = true; mqtt_active = obj["mqtt_active"]; }
         if (!obj["mqtt_port"].isNull()) { updated = true; mqtt_port = obj["mqtt_port"]; }
         if (!obj["itho_low"].isNull()) { updated = true; itho_low = obj["itho_low"]; }
@@ -213,6 +217,20 @@ void test_get_includes_rf_co2_fields(void) {
     cfg.get(obj);
     TEST_ASSERT_EQUAL(1, obj["itho_rf_co2_join"].as<int>());
     TEST_ASSERT_EQUAL(1, obj["itho_control_interface"].as<int>());
+}
+
+// itho_4210: 0 = off, 1 = WPU labels, 2 = HRU 250/300 labels; saved configs hold 0 or 1
+void test_counters_mode_default_and_roundtrip(void) {
+    SystemConfigDefaults cfg;
+    TEST_ASSERT_EQUAL_UINT8(0, cfg.itho_4210);
+    for (uint8_t mode = 0; mode <= 2; mode++) {
+        cfg.itho_4210 = mode;
+        JsonDocument doc;
+        cfg.get(doc.to<JsonObject>());
+        SystemConfigDefaults loaded;
+        TEST_ASSERT_TRUE(loaded.set(doc.as<JsonObject>()));
+        TEST_ASSERT_EQUAL_UINT8(mode, loaded.itho_4210);
+    }
 }
 
 void test_default_mqtt_port(void) {
@@ -383,6 +401,7 @@ int main(int argc, char **argv) {
     RUN_TEST(test_set_rf_co2_join);
     RUN_TEST(test_set_control_interface);
     RUN_TEST(test_get_includes_rf_co2_fields);
+    RUN_TEST(test_counters_mode_default_and_roundtrip);
 
     return UNITY_END();
 }

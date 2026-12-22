@@ -110,7 +110,7 @@
       <label for="itho_updatefreq">Update frequency</label>
       <input id="itho_updatefreq" type="number" min="0" max="65535" size="6">
     </div>
-    <p>WPU-only: WPU counters do not require frequent updates. Set update frequency to 1 hour (3600 s) or more:</p>
+    <p>WPU and HRU 250/300 only: counters do not require frequent updates. Set update frequency to 1 hour (3600 s) or more:</p>
     <div class="pure-control-group">
       <label for="itho_counter_updatefreq">Counter update frequency</label>
       <input id="itho_counter_updatefreq" type="number" min="0" max="65535" size="6">
@@ -190,8 +190,9 @@
       <input id="option-2401-0" type="radio" name="option-itho_2401" value="0"> off
     </div>
     <div class="pure-control-group">
-      <label class="pure-radio" for="option-4210-1">WPU counters (4210)</label>
-      <input id="option-4210-1" type="radio" name="option-itho_4210" value="1"> on
+      <label class="pure-radio" for="option-4210-1">Counters (4210)</label>
+      <input id="option-4210-1" type="radio" name="option-itho_4210" value="1"> wpu
+      <input id="option-4210-2" type="radio" name="option-itho_4210" value="2"> hru
       <input id="option-4210-0" type="radio" name="option-itho_4210" value="0"> off
     </div>
     <legend><br>I2C safe guard:</legend>
