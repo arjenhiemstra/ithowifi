@@ -196,6 +196,7 @@ void IthoCC1101::initSendMessage(uint8_t len)
   writeRegister(CC1101_FREQ2, cc_freq[2]); // 00100001  878MHz-927.8MHz
   writeRegister(CC1101_FREQ1, cc_freq[1]); // 01100101
   writeRegister(CC1101_FREQ0, cc_freq[0]); // 01101010
+  writeRegister(CC1101_FSCTRL0, static_cast<uint8_t>(freqOffset));
   writeRegister(CC1101_MDMCFG4, 0x5A);     // difference compared to message1
   writeRegister(CC1101_MDMCFG3, 0x83);     // difference compared to message1
   writeRegister(CC1101_MDMCFG2, 0x00);     // 00000000  2-FSK, no manchester encoding/decoding, no preamble/sync
@@ -303,7 +304,7 @@ void IthoCC1101::initReceive()
   writeRegister(CC1101_IOCFG0, 0x2E);  // High impedance (3-state)
   writeRegister(CC1101_IOCFG2, 0x06);  // 0x06 Assert when sync word has been sent / received, and de-asserts at the end of the packet.
   writeRegister(CC1101_FSCTRL1, 0x0F); // change 06
-  writeRegister(CC1101_FSCTRL0, 0x00);
+  writeRegister(CC1101_FSCTRL0, static_cast<uint8_t>(freqOffset));
   writeRegister(CC1101_MDMCFG4, 0x6A);
   writeRegister(CC1101_MDMCFG3, 0x83);
   writeRegister(CC1101_MDMCFG2, 0x10); // Enable digital DC blocking filter before demodulator, 2-FSK, Disable Manchester encoding/decoding, No preamble/sync

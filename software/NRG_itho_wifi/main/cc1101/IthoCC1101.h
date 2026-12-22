@@ -77,6 +77,10 @@ class IthoPacket;
 
 typedef void (*RFStatusCallback_t)(const uint8_t *payload, uint8_t len, uint8_t srcId0, uint8_t srcId1, uint8_t srcId2);
 
+#ifndef AFC_START
+#define AFC_START 0
+#endif
+
 class IthoCC1101 : protected CC1101
 {
 private:
@@ -85,6 +89,8 @@ private:
 
   // receive
   CC1101Packet inMessage[2];
+  int16_t afcSum{0};
+  uint8_t afcCount{0};
   uint8_t lastRssi{0}, lastLqi{0}, lastFreqest{0}; // signal status of the packet last decoded
   volatile uint8_t inMessageIdx{0}; // receivePacket fills inMessage[inMessageIdx], task decodes from inMessage[1 - inMessageIdx]
   IthoPacket inPacket;
@@ -300,6 +306,29 @@ public:
     return rfsignal::rssiDbm(readRegister(CC1101_RSSI, CC1101_STATUS_REGISTER));
   }
   uint8_t pktStatus() { return readRegister(CC1101_PKTSTATUS, CC1101_STATUS_REGISTER); }
+  // Frequency correction for the crystal of this module (FSCTRL0, 1587 Hz per step), learned from received frames
+  int8_t freqOffset{AFC_START};
+  bool afcPending{false};
+  void afcSample()
+  { // call for a frame without errors; averages the offset estimate of 16 frames
+    afcSum += static_cast<int8_t>(lastFreqest);
+    if (++afcCount < 16)
+      return;
+    const int avg = afcSum / 16;
+    afcSum = 0;
+    afcCount = 0;
+    if (avg > -8 && avg < 8) // within 12 kHz: leave it
+      return;
+    int v = freqOffset + avg;
+    v = v > 100 ? 100 : (v < -100 ? -100 : v);
+    afcPending = v != freqOffset;
+    freqOffset = static_cast<int8_t>(v);
+  }
+  void afcApply()
+  { // caller holds the radio
+    afcPending = false;
+    initReceive();
+  }
   // diagnostics: the 47 configuration registers (0x00..0x2E)
   void readConfig(uint8_t *out)
   {

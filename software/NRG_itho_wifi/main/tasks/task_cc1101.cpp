@@ -1472,6 +1472,18 @@ void TaskCC1101(void *pvParameters)
         }
         if (packet->error == 0)
           spiderOnFrame(packet);
+        if (packet->error == 0)
+        {
+          rfManager.radio.afcSample();
+          if (rfManager.radio.afcPending)
+          {
+            if (radioSem)
+              xSemaphoreTake(radioSem, portMAX_DELAY);
+            rfManager.radio.afcApply();
+            if (radioSem)
+              xSemaphoreGive(radioSem);
+          }
+        }
         uint8_t *lastID = rfManager.radio.getLastID(packet);
         IthoCommand cmd = rfManager.radio.getLastCommand(packet);
         RemoteTypes remtype = rfManager.radio.getLastRemType(packet);
@@ -1849,8 +1861,8 @@ void TaskCC1101(void *pvParameters)
           const uint8_t ms = rfManager.radio.marcState();
           if (radioSem)
             xSemaphoreGive(radioSem);
-          char dump[190];
-          int n = snprintf(dump, sizeof(dump), "RFR: rssi:%d min:%d max:%d pkt:%02X notrx:%lu marc:%02X ", noise, dbgNoiseMin, dbgNoiseMax, dbgPktOr, (unsigned long)dbgNotRx, ms);
+          char dump[200];
+          int n = snprintf(dump, sizeof(dump), "RFR: rssi:%d min:%d max:%d pkt:%02X notrx:%lu marc:%02X afc:%d ", noise, dbgNoiseMin, dbgNoiseMax, dbgPktOr, (unsigned long)dbgNotRx, ms, rfManager.radio.freqOffset);
           dbgNoiseMin = 0;
           dbgNoiseMax = -200;
           dbgPktOr = 0;
