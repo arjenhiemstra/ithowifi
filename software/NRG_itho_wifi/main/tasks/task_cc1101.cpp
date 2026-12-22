@@ -1826,6 +1826,21 @@ void TaskCC1101(void *pvParameters)
         // system log (flash, syslog, webserial) only on request: one line a minute wears the flash
         if (logConfig.rfstats_log)
           N_LOG("%s", line);
+        { // diagnostics: register dump and the noise level the radio sees right now
+          uint8_t reg[0x2F];
+          if (radioSem)
+            xSemaphoreTake(radioSem, portMAX_DELAY);
+          rfManager.radio.readConfig(reg);
+          const int noise = rfManager.radio.rssiDbm();
+          const uint8_t ms = rfManager.radio.marcState();
+          if (radioSem)
+            xSemaphoreGive(radioSem);
+          char dump[140];
+          int n = snprintf(dump, sizeof(dump), "RFR: rssi:%d marc:%02X ", noise, ms);
+          for (uint8_t r = 0; r <= 0x2E && n < (int)sizeof(dump) - 3; r++)
+            n += snprintf(dump + n, sizeof(dump) - n, "%02X", reg[r]);
+          logMessagejson(dump, RFLOG);
+        }
       }
       TaskCC1101HWmark = uxTaskGetStackHighWaterMark(NULL);
       // Block until the RF ISR notifies that a packet arrived, or a 25 ms tick

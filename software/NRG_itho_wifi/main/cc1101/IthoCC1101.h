@@ -299,6 +299,12 @@ public:
   {
     return rfsignal::rssiDbm(readRegister(CC1101_RSSI, CC1101_STATUS_REGISTER));
   }
+  // diagnostics: the 47 configuration registers (0x00..0x2E)
+  void readConfig(uint8_t *out)
+  {
+    for (uint8_t r = 0; r <= 0x2E; r++)
+      out[r] = readRegister(r, CC1101_CONFIG_REGISTER);
+  }
   void decodeBufferedPacket(); // decode raw packet buffered by receivePacket
   IthoPacket *checkForNewPacket();
   bool parseMessage(IthoPacket *packetPtr);
