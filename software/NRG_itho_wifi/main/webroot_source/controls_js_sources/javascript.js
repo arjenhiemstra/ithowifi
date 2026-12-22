@@ -4033,10 +4033,11 @@ function buildHtmlTableRemotes(table, remfunc, jsonVar) {
 
             }
             if (remfunction == 5) {
-              var curPower = remote["tx_power"] || 192;
+              var curPower = remote["tx_power"] || 0;
               td.insertAdjacentHTML('beforeend',
                 `<br><span style="font-size:0.85em;">TX Power: </span>` +
                 `<select id="txpower-${i}" style="font-size:0.85em;">` +
+                `<option value="0"${curPower==0?' selected':''}>Auto (by device type)</option>` +
                 `<option value="3"${curPower==3?' selected':''}>-30 dBm (min)</option>` +
                 `<option value="38"${curPower==38?' selected':''}>-15 dBm</option>` +
                 `<option value="81"${curPower==81?' selected':''}>-10 dBm</option>` +

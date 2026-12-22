@@ -5,6 +5,7 @@
 #endif
 #define REMOTE_CONFIG_VERSION "002"
 
+#include "cc1101/rf_tx_power.h"
 #include <cstdio>
 #include <string>
 
@@ -36,7 +37,7 @@ private:
     mutable RemoteTypes remtype{RemoteTypes::UNSETTYPE};
     mutable RemoteFunctions remfunc{RemoteFunctions::UNSETFUNC};
     bool bidirectional{false};
-    uint8_t tx_power{0xC0};  // PA table value: 0xC0=+10dBm(default), 0x84=+5, 0x03=-30
+    uint8_t tx_power{0};  // PA table value: 0=auto (by device type), 0xC0=+10dBm, 0x84=+5, 0x03=-30
     mutable char last_cmd[16]{}; // last command dispatched via this remote (for vremote / RF SEND remotes)
     bool thermostat{false};      // Itho Spider heating side bound to this module (ADR-0011)
     int32_t setpointCmd{0xEFFF}; // last commanded heating setpoint, 0.01 C, RAM only; 0xEFFF = none
