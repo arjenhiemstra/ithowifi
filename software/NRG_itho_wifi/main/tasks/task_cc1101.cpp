@@ -567,6 +567,9 @@ static bool rxRestartWarned = false;
 
 // Runs in the task loop with nothing else touching the radio. Two checks 1 s apart without a packet read in
 // between: a packet in progress or waiting to be read never looks like that.
+static int dbgNoiseMin = 0, dbgNoiseMax = -200;
+static uint8_t dbgPktOr = 0;
+static uint32_t dbgNotRx = 0;
 static void rxWatchdog()
 {
   const uint32_t now = millis();
@@ -590,6 +593,17 @@ static void rxWatchdog()
   if (radioSem)
     xSemaphoreTake(radioSem, portMAX_DELAY);
   const uint8_t state = rfManager.radio.marcState();
+  if (state == CC1101_MARCSTATE_RX)
+  { // diagnostics: level and packet status once a second
+    const int lvl = rfManager.radio.rssiDbm();
+    if (lvl < dbgNoiseMin)
+      dbgNoiseMin = lvl;
+    if (lvl > dbgNoiseMax)
+      dbgNoiseMax = lvl;
+    dbgPktOr |= rfManager.radio.pktStatus();
+  }
+  else
+    dbgNotRx++;
   const bool armFailed = rfManager.radio.rxArmFailed;
   const bool stuck = state != CC1101_MARCSTATE_RX && (int32_t)(now - rxLastActivity) > (int32_t)RX_CHECK_MS;
   const bool restart = armFailed || (stuck && rxCheckStrike);
@@ -1835,8 +1849,11 @@ void TaskCC1101(void *pvParameters)
           const uint8_t ms = rfManager.radio.marcState();
           if (radioSem)
             xSemaphoreGive(radioSem);
-          char dump[140];
-          int n = snprintf(dump, sizeof(dump), "RFR: rssi:%d marc:%02X ", noise, ms);
+          char dump[190];
+          int n = snprintf(dump, sizeof(dump), "RFR: rssi:%d min:%d max:%d pkt:%02X notrx:%lu marc:%02X ", noise, dbgNoiseMin, dbgNoiseMax, dbgPktOr, (unsigned long)dbgNotRx, ms);
+          dbgNoiseMin = 0;
+          dbgNoiseMax = -200;
+          dbgPktOr = 0;
           for (uint8_t r = 0; r <= 0x2E && n < (int)sizeof(dump) - 3; r++)
             n += snprintf(dump + n, sizeof(dump) - n, "%02X", reg[r]);
           logMessagejson(dump, RFLOG);

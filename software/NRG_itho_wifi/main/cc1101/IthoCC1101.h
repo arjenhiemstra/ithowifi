@@ -299,6 +299,7 @@ public:
   {
     return rfsignal::rssiDbm(readRegister(CC1101_RSSI, CC1101_STATUS_REGISTER));
   }
+  uint8_t pktStatus() { return readRegister(CC1101_PKTSTATUS, CC1101_STATUS_REGISTER); }
   // diagnostics: the 47 configuration registers (0x00..0x2E)
   void readConfig(uint8_t *out)
   {
