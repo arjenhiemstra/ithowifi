@@ -504,7 +504,8 @@ bool IthoCC1101::receivePacket()
   pkt->rssi = readRegisterWithSyncProblem(CC1101_RSSI, CC1101_STATUS_REGISTER);
   pkt->lqi = readRegisterWithSyncProblem(CC1101_LQI, CC1101_STATUS_REGISTER);
   pkt->freqest = readRegisterWithSyncProblem(CC1101_FREQEST, CC1101_STATUS_REGISTER);
-  readData(pkt, MAX_RAW, rfframe::rawBytesNeeded); // stops at the end of the frame (rf_frame_length.h)
+  // Full read again: stopping at the end of the frame (rfframe::rawBytesNeeded) cost reception in the field (3.4.0-beta5)
+  readData(pkt, MAX_RAW);
   initReceiveMessage();
   inMessageIdx = 1 - inMessageIdx; // swap buffer so the next receive uses the other one
 
