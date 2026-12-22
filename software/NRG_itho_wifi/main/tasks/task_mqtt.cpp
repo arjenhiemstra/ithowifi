@@ -5,6 +5,7 @@
 #include <new>
 #include "api/MqttAPI.h"
 #include "ithodevice/IthoDevice.h"
+#include "ithodevice/FilterReset.h"
 #include "ithodevice/RFKwhMeters.h"
 #include "config/KwhMeterConfig.h"
 #include "generic_functions.h"
@@ -123,6 +124,17 @@ static void mqttPublishWpuFaults()
     MQTTPublishJson(doc, topic);
 }
 
+// Result of the last HRU 300 ECO filter reset (retained) on <base>/filterreset
+static void mqttPublishFilterReset()
+{
+  char topic[160]{};
+  snprintf(topic, sizeof(topic), "%s/filterreset", systemConfig.mqtt_base_topic);
+
+  JsonDocument doc;
+  if (getFilterResetJSON(doc.to<JsonObject>()))
+    MQTTPublishJson(doc, topic);
+}
+
 void MQTTSendBuffered(const JsonDocument &doc, const char *topic)
 {
   MQTTPublishJson(doc, topic);
@@ -167,6 +179,11 @@ void execMQTTTasks()
     {
       updateMQTTwpuFaults = false;
       mqttPublishWpuFaults();
+    }
+    if (updateMQTTfilterReset)
+    {
+      updateMQTTfilterReset = false;
+      mqttPublishFilterReset();
     }
     // if (updateMQTTmodeStatus)
     // {

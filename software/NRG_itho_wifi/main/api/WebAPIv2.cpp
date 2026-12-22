@@ -1,6 +1,7 @@
 #include "api/WebAPIv2.h"
 #include <cmath>
 #include "tasks/task_web.h"
+#include "ithodevice/FilterReset.h"
 
 // Process functions for the REST API v2 endpoints.
 // Called by the REST route handlers in WebAPIv2Rest.cpp.
@@ -1102,4 +1103,33 @@ ApiResponse::api_response_status_t processSetOutsideTemperature(JsonObject param
 
   setSettingCE30(temporary, static_cast<uint16_t>(static_cast<int16_t>(lroundf(temp * 100))), valid_until, updateweb);
   return ApiResponse::status::SUCCESS;
+}
+
+// Records a cleaned or replaced filter on an HRU 300 ECO ("filter_reset").
+// Success means the reset is started, the result is on MQTT <base>/filterreset.
+ApiResponse::api_response_status_t processFilterReset(JsonObject params, JsonDocument &response)
+{
+  if (params["filter_reset"].isNull())
+    return ApiResponse::status::CONTINUE;
+
+  const char *name = params["filter_reset"] | "";
+  response["cmdkey"] = "filter_reset";
+  response["cmdvalue"] = name;
+  response["code"] = 400;
+
+  i2csvc::FilterAction action;
+  if (systemConfig.itho_4f33 != 1)
+    response["failreason"] = "filter reset is off in the system settings";
+  else if (currentIthoDeviceGroup() != 0x07 || currentIthoDeviceID() != 0x01)
+    response["failreason"] = "only for HRU 300 ECO";
+  else if (!i2csvc::parseFilterAction(name, action))
+    response["failreason"] = "unknown filter_reset, options: cleaned, replaced";
+  else if (!filterResetStart(action))
+    response["failreason"] = "a filter reset is running or ended less than a minute ago";
+  else
+  {
+    response.remove("code");
+    return ApiResponse::status::SUCCESS;
+  }
+  return ApiResponse::status::FAIL;
 }

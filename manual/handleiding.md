@@ -372,6 +372,7 @@ Als MQTT is geconfigureerd, gebruikt de add-on onderstaande topics. Het *base to
 - `itho/state`: hier publiceert de add-on een JSON met alle statuswaarden.
 - `itho/lwt`: de online/offline status van de add-on (Last Will & Testament).
 - `itho/wpufaults`: alleen bij een warmtepomp, de actieve en gemelde storingen met teksten (retained, gepubliceerd bij een wijziging).
+- `itho/filterreset`: alleen bij een HRU 300 ECO, het resultaat van de laatste filterreset (retained).
 - `itho/kwhmeter/<id>`: één retained topic per RF kWh-meter (id als `77_FC_4D`), gepubliceerd na elk antwoord op een uitvraag.
 - `itho/debug/rf`: zolang de RF-log aan staat (*RF Debug log level* 1, 2 of 3 op de **Syslog** pagina) publiceert de add-on hier elke regel van de RF-log (niet retained).
 - `itho/debug/i2c`: zolang de I2C sniffer aan staat (op de **Debug** pagina) publiceert de add-on hier elke regel van de sniffer (niet retained).
@@ -450,6 +451,16 @@ De **CVE-Silent** meldt aanvullend onder meer de hoogst gemeten CO2 (ppm) en RH 
 **Speciale hardware:** een adapterbordje en een PCI-e splitterkabel zijn nodig. De fysieke installatie hiervan staat in het hoofdstuk [Extra informatie voor de HRU ECO 250 en HRU ECO 300](#extra-informatie-voor-de-hru-eco-250-en-hru-eco-300). Bij sommige revisies van de HRU ECO 300 kan de unit te weinig stroom leveren; sluit in dat geval een USB-voeding aan op de add-on.
 
 **Wat de add-on uitleest (o.a.):** buiten- en gemengde-luchttemperatuur (°C), toevoer- en afvoerdebiet (m³/h), inlaat-, afvoer- en uitgeblazen-luchttemperatuur (°C), relatieve en absolute ventilatorsnelheid (%), de massflow in- en uitgaand (kg/h), bypassstand (%), gewenste inlaattemperatuur, uitgebreide vorstgegevens, motortoerental (rpm), de hoogst gemeten RH/CO2 en het stroomverbruik van de ventilator (mA).
+
+**Filterreset (HRU 300 ECO):** met *Filter reset (4F33)* op de pagina **System settings** (standaard uit) meld je via MQTT dat het filter is schoongemaakt of vervangen, zoals met het filtermenu op het display van de unit.
+
+- Schoongemaakt: `{"filter_reset":"cleaned"}` op `itho/cmd`. Zet de filtertimer op 0, telt één reiniging bij en wist W01. W02 blijft staan.
+- Vervangen: `{"filter_reset":"replaced"}`. Zet de filtertimer en het aantal reinigingen op 0 en wist W01 en W02.
+- De add-on vergelijkt de tellers van de unit voor en na de reset en publiceert het resultaat op `itho/filterreset`: `done`, `not_done`, `unknown` of `not_sent`. Kijk na `unknown` eerst op het display voordat je de opdracht opnieuw stuurt.
+- Het resultaat gaat over de tellers, niet over de melding. `cleaned` terwijl W02 op het display staat geeft ook `done`, maar W02 blijft staan tot je `replaced` stuurt.
+- De volgende opdracht wordt een minuut na het resultaat geaccepteerd.
+
+> **Let op:** elke opdracht telt, ook zonder filtermelding, en is niet terug te draaien. Stuur hem alleen nadat je het filter hebt schoongemaakt of vervangen, en niet als retained bericht.
 
 De startpagina toont ook voor deze modellen het systeemoverzicht met de warmtewisselaar en de luchtstromen, zie *Systeemoverzicht* bij [HRU warmteterugwinning via I2C](#hru-warmteterugwinning-via-i2c-hru-eco-350-hru-eco-bal-hru-3).
 

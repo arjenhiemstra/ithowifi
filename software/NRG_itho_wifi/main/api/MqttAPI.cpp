@@ -322,6 +322,16 @@ void mqttCallback(const char *topic, const byte *payload, unsigned int length)
         mqttSendResponse("success", "manual_operation", nullptr);
         clean_cmd_topic = true;
       }
+      if (!root["filter_reset"].isNull())
+      {
+        jsonCmd = true;
+        JsonDocument responseDoc;
+        if (processFilterReset(root.as<JsonObject>(), responseDoc) == ApiResponse::status::SUCCESS)
+          mqttSendResponse("success", "filter_reset", "accepted, result on filterreset");
+        else
+          mqttSendResponse("fail", "filter_reset", responseDoc["failreason"] | "invalid filter_reset");
+        clean_cmd_topic = true;
+      }
       if (!root["update_url"].isNull())
       {
         jsonCmd = true;

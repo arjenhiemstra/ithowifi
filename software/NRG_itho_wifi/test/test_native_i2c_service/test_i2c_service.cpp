@@ -290,6 +290,67 @@ void test_decimal_64_bit()
   TEST_ASSERT_EQUAL_STRING("18446744073709551615", i2csvc::decimal(UINT64_MAX).c_str());
 }
 
+// The two messages of the display. The cleaned one is as sent to an HRU 300 ECO, issue #362
+void test_filter_reset_frames()
+{
+  const uint8_t cleaned[]{0x82, 0x80, 0x4F, 0x33, 0x06, 0x1D, 0x04, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                          0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x0C, 0x43, 0x4C, 0x45, 0x41, 0x4E, 0x20, 0x20, 0x20, 0x20, 0x20, 0x43};
+  const uint8_t replaced[]{0x82, 0x80, 0x4F, 0x33, 0x06, 0x1D, 0x04, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                           0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x0C, 0x4E, 0x45, 0x57, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x7B};
+  uint8_t f[i2csvc::FILTER_RESET_LEN + 7];
+  size_t n = i2csvc::buildFrame(f, sizeof(f), 0x82, i2csvc::CLASS_MENU_ITEM, i2csvc::TYPE_WRITE,
+                                i2csvc::filterResetData(i2csvc::FilterAction::cleaned), i2csvc::FILTER_RESET_LEN);
+  TEST_ASSERT_EQUAL_UINT32(sizeof(cleaned), n);
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(cleaned, f, sizeof(cleaned));
+  n = i2csvc::buildFrame(f, sizeof(f), 0x82, i2csvc::CLASS_MENU_ITEM, i2csvc::TYPE_WRITE,
+                         i2csvc::filterResetData(i2csvc::FilterAction::replaced), i2csvc::FILTER_RESET_LEN);
+  TEST_ASSERT_EQUAL_UINT32(sizeof(replaced), n);
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(replaced, f, sizeof(replaced));
+}
+
+void test_filter_action_names()
+{
+  i2csvc::FilterAction a = i2csvc::FilterAction::cleaned;
+  TEST_ASSERT_TRUE(i2csvc::parseFilterAction("replaced", a));
+  TEST_ASSERT_TRUE(a == i2csvc::FilterAction::replaced);
+  TEST_ASSERT_TRUE(i2csvc::parseFilterAction("cleaned", a));
+  TEST_ASSERT_TRUE(a == i2csvc::FilterAction::cleaned);
+  TEST_ASSERT_FALSE(i2csvc::parseFilterAction("true", a));
+  TEST_ASSERT_FALSE(i2csvc::parseFilterAction("", a));
+  TEST_ASSERT_FALSE(i2csvc::parseFilterAction(nullptr, a));
+}
+
+void test_filter_counters_decode()
+{
+  uint8_t p[]{0x05, 0x07, 0xBD, 0x00, 0x10, 0x00, 0x8B, 0x00, 0x01, 0xB9, 0xC8};
+  i2csvc::FilterCounters c;
+  TEST_ASSERT_TRUE(i2csvc::decodeFilterCounters(p, sizeof(p), c));
+  TEST_ASSERT_EQUAL_UINT16(139, c.filterDays);
+  TEST_ASSERT_EQUAL_UINT16(1, c.cleanings);
+  TEST_ASSERT_FALSE(i2csvc::decodeFilterCounters(p, sizeof(p) - 1, c));
+  TEST_ASSERT_FALSE(c.valid);
+  p[0] = 26; // heat pump
+  TEST_ASSERT_FALSE(i2csvc::decodeFilterCounters(p, sizeof(p), c));
+}
+
+void test_filter_reset_outcome()
+{
+  using A = i2csvc::FilterAction;
+  using O = i2csvc::FilterOutcome;
+  auto outcome = [](A a, uint16_t d1, uint16_t c1, uint16_t d2, uint16_t c2)
+  { return i2csvc::filterResetOutcome(a, {true, d1, c1}, {true, d2, c2}); };
+
+  TEST_ASSERT_TRUE(outcome(A::cleaned, 139, 1, 0, 2) == O::done);
+  TEST_ASSERT_TRUE(outcome(A::cleaned, 0, 1, 0, 2) == O::done);
+  TEST_ASSERT_TRUE(outcome(A::cleaned, 139, 1, 139, 1) == O::notDone);
+  TEST_ASSERT_TRUE(outcome(A::cleaned, 0, 1, 0, 1) == O::notDone);
+  TEST_ASSERT_TRUE(outcome(A::cleaned, 139, 1, 0, 3) == O::unknown); // someone used the display too
+  TEST_ASSERT_TRUE(outcome(A::replaced, 139, 3, 0, 0) == O::done);
+  TEST_ASSERT_TRUE(outcome(A::replaced, 139, 3, 139, 3) == O::notDone);
+  TEST_ASSERT_TRUE(outcome(A::replaced, 0, 0, 0, 0) == O::unknown); // leaves no trace
+  TEST_ASSERT_TRUE(i2csvc::filterResetOutcome(A::cleaned, {true, 139, 1}, {}) == O::unknown);
+}
+
 int main(int argc, char **argv)
 {
   UNITY_BEGIN();
@@ -314,5 +375,9 @@ int main(int argc, char **argv)
   RUN_TEST(test_fault_settings_count_per_list_version);
   RUN_TEST(test_report_type_and_block_flag_names);
   RUN_TEST(test_decimal_64_bit);
+  RUN_TEST(test_filter_reset_frames);
+  RUN_TEST(test_filter_action_names);
+  RUN_TEST(test_filter_counters_decode);
+  RUN_TEST(test_filter_reset_outcome);
   return UNITY_END();
 }

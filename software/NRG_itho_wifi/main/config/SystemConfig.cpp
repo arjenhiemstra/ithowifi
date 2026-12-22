@@ -71,6 +71,7 @@ SystemConfig::SystemConfig()
   itho_31d9 = 0;
   itho_2401 = 1;
   itho_4210 = 0;
+  itho_4f33 = 0;
   itho_forcemedium = 0;
   itho_vremoteapi = 0;
   itho_rf_support = 1;
@@ -471,6 +472,11 @@ bool SystemConfig::set(JsonObject obj)
     updated = true;
     itho_4210 = obj["itho_4210"];
   }
+  if (!obj["itho_4f33"].isNull())
+  {
+    updated = true;
+    itho_4f33 = obj["itho_4f33"];
+  }
   if (!obj["itho_forcemedium"].isNull())
   {
     updated = true;
@@ -572,6 +578,7 @@ void SystemConfig::get(JsonObject obj) const
     obj["itho_31d9"] = itho_31d9;
     obj["itho_2401"] = itho_2401;
     obj["itho_4210"] = itho_4210;
+    obj["itho_4f33"] = itho_4f33;
     obj["itho_forcemedium"] = itho_forcemedium;
     obj["itho_vremoteapi"] = itho_vremoteapi;
     obj["nonQ_cmd_clearsQ"] = nonQ_cmd_clearsQ;
