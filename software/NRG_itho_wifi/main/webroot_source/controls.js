@@ -4789,7 +4789,7 @@ function applyDeviceDefaults() {
   checkRadio('option-itho_31da', enable31 ? '1' : '0');
   checkRadio('option-itho_31d9', enable31 ? '1' : '0');
 
-  // WPU counters (4210): on for WPU, off for others (always visible in wizard); the labels are WPU only, so not for awhp
+  // Counters (4210): wpu for WPU, off for others (always visible in wizard); there are no labels for awhp
   checkRadio('option-itho_4210', cat === 'wpu' ? '1' : '0');
 
   // Virtual remote and related settings
@@ -4865,7 +4865,7 @@ function wizardLockDefaults() {
     'option-pwm2i2c-1', 'option-pwm2i2c-0',
     'option-31da-1', 'option-31da-0',
     'option-31d9-1', 'option-31d9-0',
-    'option-4210-1', 'option-4210-0',
+    'option-4210-1', 'option-4210-2', 'option-4210-0',
     'itho_numvrem',
     'option-vremotejoin-1', 'option-vremotejoin-0',
     'option-vremotemedium-1', 'option-vremotemedium-0',
@@ -4892,7 +4892,7 @@ function wizardOverrideDefaults() {
     'option-pwm2i2c-1', 'option-pwm2i2c-0',
     'option-31da-1', 'option-31da-0',
     'option-31d9-1', 'option-31d9-0',
-    'option-4210-1', 'option-4210-0',
+    'option-4210-1', 'option-4210-2', 'option-4210-0',
     'itho_numvrem',
     'option-vremotejoin-1', 'option-vremotejoin-0',
     'option-vremotemedium-1', 'option-vremotemedium-0',
@@ -6986,7 +6986,7 @@ var html_systemsettings_start = `
       <label for="itho_updatefreq">Update frequency</label>
       <input id="itho_updatefreq" type="number" min="0" max="65535" size="6">
     </div>
-    <p>WPU-only: WPU counters do not require frequent updates. Set update frequency to 1 hour (3600 s) or more:</p>
+    <p>WPU and HRU 250/300 only: counters do not require frequent updates. Set update frequency to 1 hour (3600 s) or more:</p>
     <div class="pure-control-group">
       <label for="itho_counter_updatefreq">Counter update frequency</label>
       <input id="itho_counter_updatefreq" type="number" min="0" max="65535" size="6">
@@ -7066,8 +7066,9 @@ var html_systemsettings_start = `
       <input id="option-2401-0" type="radio" name="option-itho_2401" value="0"> off
     </div>
     <div class="pure-control-group">
-      <label class="pure-radio" for="option-4210-1">WPU counters (4210)</label>
-      <input id="option-4210-1" type="radio" name="option-itho_4210" value="1"> on
+      <label class="pure-radio" for="option-4210-1">Counters (4210)</label>
+      <input id="option-4210-1" type="radio" name="option-itho_4210" value="1"> wpu
+      <input id="option-4210-2" type="radio" name="option-itho_4210" value="2"> hru
       <input id="option-4210-0" type="radio" name="option-itho_4210" value="0"> off
     </div>
     <legend><br>I2C safe guard:</legend>
@@ -9356,8 +9357,9 @@ var html_wizard = `
         <input id="option-31d9-0" type="radio" name="option-itho_31d9" value="0"> off
       </div>
       <div class="pure-control-group">
-        <label class="pure-radio" for="option-4210-1">WPU counters (4210)</label>
-        <input id="option-4210-1" type="radio" name="option-itho_4210" value="1"> on
+        <label class="pure-radio" for="option-4210-1">Counters (4210)</label>
+        <input id="option-4210-1" type="radio" name="option-itho_4210" value="1"> wpu
+        <input id="option-4210-2" type="radio" name="option-itho_4210" value="2"> hru
         <input id="option-4210-0" type="radio" name="option-itho_4210" value="0"> off
       </div>
       <div id="wiz-vrem-section">

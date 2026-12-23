@@ -188,7 +188,7 @@ uint8_t getIthoStatusJSON(JsonObject root)
       index++;
     }
   }
-  if (!ithoCounters.empty() && systemConfig.itho_4210 == 1)
+  if (!ithoCounters.empty() && systemConfig.itho_4210 > 0)
   {
     for (const auto &Counter : ithoCounters)
     {
@@ -473,7 +473,7 @@ bool ithoStatusReady()
       bp(systemConfig.itho_31d9 == 1, !ithoInternalMeasurements.empty())  // bits 0..1
       | (bp(systemConfig.itho_31da == 1, !ithoMeasurements.empty()) << 2) // bits 2..3
       | (bp(systemConfig.itho_2401 == 1, !ithoStatus.empty()) << 4)       // bits 4..5
-      | (bp(systemConfig.itho_4210 == 1, !ithoCounters.empty()) << 6);    // bits 6..7
+      | (bp(systemConfig.itho_4210 > 0, !ithoCounters.empty()) << 6);     // bits 6..7
   xSemaphoreGive(ithoStatusMutex);
 
   // Check if any feature is “activated but not filled”
