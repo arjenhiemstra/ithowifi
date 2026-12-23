@@ -302,7 +302,12 @@ bool handleFileRead(AsyncWebServerRequest *request)
       }
       String output;
       serializeJson(doc, output);
-      request->send(200, "application/json", output);
+      // the editor downloads through a hidden frame: without the attachment header nothing is saved
+      const bool download = request->hasParam("download");
+      AsyncWebServerResponse *response = request->beginResponse(200, download ? "application/octet-stream" : "application/json", output);
+      if (download)
+        response->addHeader("Content-Disposition", String("attachment; filename=\"") + path.substring(1) + "\"");
+      request->send(response);
       return true;
     }
   }
