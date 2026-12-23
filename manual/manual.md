@@ -372,6 +372,7 @@ If MQTT is configured, the add-on uses the topics below. The *base topic* is con
 - `itho/state`: the add-on publishes a JSON with all status values here.
 - `itho/lwt`: the online/offline status of the add-on (Last Will & Testament).
 - `itho/wpufaults`: heat pump only, the active and reported faults with texts (retained, published on change).
+- `itho/filterreset`: HRU 300 ECO only, the result of the last filter reset (retained).
 - `itho/kwhmeter/<id>`: one retained topic per RF kWh meter (id as `77_FC_4D`), published after every poll reply.
 - `itho/debug/rf`: while the RF log is on (*RF Debug log level* 1, 2 or 3 on the **Syslog** page) the add-on publishes every RF log line here (not retained).
 - `itho/debug/i2c`: while the I2C sniffer is on (on the **Debug** page) the add-on publishes every sniffer line here (not retained).
@@ -450,6 +451,16 @@ The **CVE-Silent** additionally reports, among other things, the highest measure
 **Special hardware:** an adapter board and a PCI-e splitter cable are required. The physical installation is described in the [Additional information for the HRU ECO 250 and HRU ECO 300](#additional-information-for-the-hru-eco-250-and-hru-eco-300) chapter. On some revisions of the HRU ECO 300 the unit may supply too little power; in that case, connect a USB power supply to the add-on.
 
 **What the add-on reads out (among others):** outside and mixed-air temperature (°C), supply and exhaust airflow (m³/h), inlet, exhaust and blown-out air temperature (°C), relative and absolute fan speed (%), the inbound and outbound mass flow (kg/h), bypass position (%), desired inlet temperature, extensive frost data, motor speed (rpm), the highest measured RH/CO2 and the fan's current consumption (mA).
+
+**Filter reset (HRU 300 ECO):** with *Filter reset (4F33)* on the **System settings** page (off by default) you record a cleaned or replaced filter over MQTT, like with the filter menu on the display of the unit.
+
+- Cleaned: `{"filter_reset":"cleaned"}` on `itho/cmd`. Sets the filter timer to 0, adds one cleaning and clears W01. It does not clear W02.
+- Replaced: `{"filter_reset":"replaced"}`. Sets the filter timer and the number of cleanings to 0 and clears W01 and W02.
+- The add-on compares the counters of the unit before and after the reset and publishes the result on `itho/filterreset`: `done`, `not_done`, `unknown` or `not_sent`. After `unknown`, check the display before you send it again.
+- The result is about the counters, not about the warning. `cleaned` while W02 is on the display also gives `done`, but W02 stays until you send `replaced`.
+- The next command is accepted a minute after the result.
+
+> **Note:** every command counts, also when there is no filter warning, and cannot be undone. Send it only after you cleaned or replaced the filter, and not as a retained message.
 
 The landing page shows the system overview with the heat exchanger and the air flows for these models too, see *System overview* under [HRU heat recovery via I2C](#hru-heat-recovery-via-i2c-hru-eco-350-hru-eco-bal-hru-3).
 
