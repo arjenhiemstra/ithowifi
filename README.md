@@ -53,7 +53,7 @@ or in my Tindie store:
 -   Older Itho units that only know the old Itho RF protocol, such as the CVE ECO 2 with 9 pins in a row instead of the 2x4 header: send only, with a remote of type "RF (old protocol)". The Itho must have its own RF module (the small board for the RFT remote)
 
 ### Orcon (ithowifi NON-CVE add-on with CC1101, RF standalone):
--   Orcon Compact-10, Orcon MVS-15 and Orcon HRC (from firmware 3.3.0): the add-on acts as an Orcon 15RF remote and can emulate an Orcon CO2 sensor
+-   Orcon Compact-10, Orcon MVS-15xxx (xxx names the fitted humidity or CO2 option) and Orcon HRC (from firmware 3.3.0): the add-on acts as an Orcon 15RF remote and can emulate an Orcon CO2 sensor
 
 ### HRU models by article number:
 Check the article number on the nameplate/sticker of your Itho. x is any digit. A letter after the number (A, S) does not count.
