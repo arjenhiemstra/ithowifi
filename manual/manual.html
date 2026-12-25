@@ -599,6 +599,13 @@ Werkt dit niet (bijv. op Android)? Ga dan naar <a href="http://192.168.4.1">http
 <li><strong>Systeemoverzicht:</strong> wordt de unit gevolgd op de pagina <strong>RF status</strong> en stuurt hij zijn luchttemperaturen via RF, dan toont de startpagina dezelfde tekening als bij de I2C-units (warmtewisselaar, luchtstromen met temperaturen, ventilatoren, bypass), zie <em>Systeemoverzicht</em> bij <a href="#nl-hru-warmteterugwinning-via-i2c-hru-eco-350-hru-eco-bal-hru-3">HRU warmteterugwinning via I2C</a>. Dit werkt voor de HRU 400 en voor een Orcon WTW; waarden die de unit niet stuurt worden weggelaten.</li>
 </ul>
 <p>Voor deze modus is een CC1101 RF-module vereist.</p>
+<h3 id="nl-orcon-compact-10-mvs-15xxx-hrc">Orcon (Compact-10, MVS-15xxx, HRC)</h3>
+<p>Vanaf firmware 3.3.0 ondersteunt de add-on ook de Orcon Compact-10, MVS-15xxx en HRC. Bij MVS-15xxx staat xxx voor de ingebouwde vocht- of CO2-optie, bijvoorbeeld MVS-15RH of MVS-15RH CO2B. Deze units hebben geen aansluiting voor de add-on en worden volledig via RF aangestuurd: gebruik de non-CVE add-on met de CC1101 RF-module in RF-standalone modus, gevoed via de USB-aansluiting.</p>
+<ul>
+<li>Voeg op de pagina <strong>RF devices</strong> een remote van het type <strong>Orcon 15RF</strong> toe met de remote-functie <em>Send</em> en koppel deze aan de Orcon (join; zie de handleiding van de Orcon voor het in koppelstand zetten van de unit). De add-on gedraagt zich dan als een Orcon 15RF-afstandsbediening: afwezig, laag, midden, hoog, auto en timer 1 t/m 3.</li>
+<li>Een remote van het type <strong>Orcon CO2</strong> emuleert een Orcon CO2-sensor. Hiermee kan de ventilatievraag traploos gestuurd worden (RF CO2 control), net als met de geëmuleerde RFT CO2-remote bij Itho-units.</li>
+<li>De add-on kan de status van de Orcon opvragen. De MVS-15xxx meldt zijn ventilatiestand; temperatuur- of debietsensoren heeft hij niet.</li>
+</ul>
 <h3 id="nl-demandflow-qualityflow">DemandFlow / QualityFlow</h3>
 <p>QualityFlow en DemandFlow zijn hetzelfde product: QualityFlow is de combinatie met een HRU, DemandFlow de combinatie met een CVE.</p>
 <p><strong>Aansturing:</strong> via de I2C-verbinding. DemandFlow is een vraaggestuurd ventilatiesysteem met meerdere ruimtes; bediening en uitlezing lopen via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig.</p>
@@ -1322,6 +1329,13 @@ Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http
 <li><strong>System overview:</strong> when the unit is tracked on the <strong>RF status</strong> page and reports its air temperatures over RF, the landing page shows the same drawing as for the I2C units (heat exchanger, air flows with temperatures, fans, bypass), see <em>System overview</em> under <a href="#en-hru-heat-recovery-via-i2c-hru-eco-350-hru-eco-bal-hru-3">HRU heat recovery via I2C</a>. This works for the HRU 400 and for an Orcon heat recovery unit; values the unit does not send are left out.</li>
 </ul>
 <p>This mode requires a CC1101 RF module.</p>
+<h3 id="en-orcon-compact-10-mvs-15xxx-hrc">Orcon (Compact-10, MVS-15xxx, HRC)</h3>
+<p>From firmware 3.3.0 the add-on also supports the Orcon Compact-10, MVS-15xxx and HRC. In MVS-15xxx the xxx names the fitted humidity or CO2 option, for example MVS-15RH or MVS-15RH CO2B. These units have no connection for the add-on, so they are controlled entirely over RF: use the non-CVE add-on with the CC1101 RF module in RF standalone mode, powered through its USB connector.</p>
+<ul>
+<li>On the <strong>RF devices</strong> page add a remote of type <strong>Orcon 15RF</strong> with the remote function <em>Send</em> and pair it with the Orcon (join; see the Orcon manual for putting the unit in pairing mode). The add-on then behaves like an Orcon 15RF remote: away, low, medium, high, auto and timer 1 to 3.</li>
+<li>A remote of type <strong>Orcon CO2</strong> emulates an Orcon CO2 sensor. With it the ventilation demand can be set steplessly (RF CO2 control), like the emulated RFT CO2 remote on Itho units.</li>
+<li>The add-on can request the status of the Orcon. The MVS-15xxx reports its ventilation mode; it has no temperature or flow sensors.</li>
+</ul>
 <h3 id="en-demandflow-qualityflow">DemandFlow / QualityFlow</h3>
 <p>QualityFlow and DemandFlow are the same product: QualityFlow is the combination with an HRU, DemandFlow the combination with a CVE.</p>
 <p><strong>Control:</strong> via the I2C connection. DemandFlow is a demand-driven ventilation system with multiple rooms; control and read-out go via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed.</p>

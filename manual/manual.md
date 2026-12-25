@@ -464,6 +464,14 @@ Some units (for example the HRU 400) have no I2C connection usable by the add-on
 
 This mode requires a CC1101 RF module.
 
+### Orcon (Compact-10, MVS-15xxx, HRC)
+
+From firmware 3.3.0 the add-on also supports the Orcon Compact-10, MVS-15xxx and HRC. In MVS-15xxx the xxx names the fitted humidity or CO2 option, for example MVS-15RH or MVS-15RH CO2B. These units have no connection for the add-on, so they are controlled entirely over RF: use the non-CVE add-on with the CC1101 RF module in RF standalone mode, powered through its USB connector.
+
+- On the **RF devices** page add a remote of type **Orcon 15RF** with the remote function *Send* and pair it with the Orcon (join; see the Orcon manual for putting the unit in pairing mode). The add-on then behaves like an Orcon 15RF remote: away, low, medium, high, auto and timer 1 to 3.
+- A remote of type **Orcon CO2** emulates an Orcon CO2 sensor. With it the ventilation demand can be set steplessly (RF CO2 control), like the emulated RFT CO2 remote on Itho units.
+- The add-on can request the status of the Orcon. The MVS-15xxx reports its ventilation mode; it has no temperature or flow sensors.
+
 ### DemandFlow / QualityFlow
 
 QualityFlow and DemandFlow are the same product: QualityFlow is the combination with an HRU, DemandFlow the combination with a CVE.
