@@ -239,7 +239,8 @@ function buildWordpress() {
 .itho-manual code{background:#f3f4f6;padding:.15em .35em;border-radius:4px;font-size:.9em;}
 .itho-manual pre{background:var(--im-soft);padding:1rem;border-radius:6px;overflow-x:auto;}
 .itho-manual pre code{background:none;padding:0;white-space:pre-wrap;word-break:break-word;}
-.itho-manual blockquote{margin:1em 0;padding:.5em 1em;border-left:4px solid #d0d7de;background:var(--im-soft);color:#57606a;border-radius:0 4px 4px 0;}
+.itho-manual blockquote{display:block!important;margin:1em 0;padding:.5em 1em;border-left:4px solid #d0d7de;background:var(--im-soft);color:#57606a;border-radius:0 4px 4px 0;}
+.itho-manual blockquote>*{margin:.5em 0!important;}
 .itho-manual table{border-collapse:collapse;margin:1em 0;}
 .itho-manual th,.itho-manual td{border:1px solid #d0d7de;padding:.5em .7em;vertical-align:top;}
 .itho-manual ul,.itho-manual ol{padding-left:1.5em;}

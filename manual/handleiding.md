@@ -89,13 +89,10 @@ Is jouw unit anders? Lees dan de installatiehandleiding van de fabrikant.
 > **Let op:** heb je een CVE-S Optima Inside (met ingebouwde CO2-sensor)? Dan zijn de stappen anders. Zie [Plaats de add-on in een CVE-S Optima Inside](#plaats-de-add-on-in-een-cve-s-optima-inside).
 
 1. Zoek de 2×4 pin interface op de basisprint. De rode cirkel in de foto toont de plaats. De basisprint van jouw unit kan er iets anders uitzien.
-
    ![Itho basisprint met installatie-header in rood omcirkeld](images/13-itho-basisprint-install-header.jpg)
-
 2. Zoek het gat in de basisprint dat op dezelfde plaats zit als het gat in de add-on.
 3. Duw de korte, kromme kant van de PCB-afstandshouder in dit gat.
 4. Duw de add-on op de 2×4 pin interface. De afstandshouder gaat in het gat van de add-on. De foto toont de add-on op de juiste plaats.
-
    ![Add-on correct geïnstalleerd op de basisprint](images/14-addon-installed-on-basisprint.jpg)
 
 De afstandshouder houdt de add-on op zijn plaats. Zonder de afstandshouder kunnen soldeerpunten na verloop van tijd lostrillen. Wil je de add-on eerst testen? Dan kun je de afstandshouder na de test plaatsen.
@@ -116,7 +113,6 @@ De afstandshouder houdt de add-on op zijn plaats. Zonder de afstandshouder kunne
 
 1. Steek de stekker van de ventilatie-unit in het stopcontact.
 2. Kijk naar de leds op de add-on. De tekst op de add-on toont welke led de *WIFI status* led is en welke led de *itho status* led.
-
    ![Add-on met de WIFI status led en de itho status led](images/11-hwrev2-new-failsafe-button.jpg)
 
 Jouw add-on kan er anders uitzien. Zie [Hardware revisies](#hardware-revisies) voor de andere revisies.

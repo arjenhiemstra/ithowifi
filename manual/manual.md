@@ -89,13 +89,10 @@ If your unit is different, read the installation manual of the manufacturer.
 > **Note:** do you have a CVE-S Optima Inside (with built-in CO2 sensor)? Then the steps are different. See [Place the add-on in a CVE-S Optima Inside](#place-the-add-on-in-a-cve-s-optima-inside).
 
 1. Find the 2×4 pin interface on the main board. The red circle in the picture shows the location. The main board of your unit can look a little different.
-
    ![Itho main board with installation header circled in red](images/13-itho-basisprint-install-header.jpg)
-
 2. Find the hole in the main board that aligns with the hole in the add-on.
 3. Push the short, curved end of the PCB spacer into this hole.
 4. Push the add-on onto the 2×4 pin interface. The spacer goes into the hole of the add-on. The picture shows the add-on in the correct position.
-
    ![Add-on correctly installed on the main board](images/14-addon-installed-on-basisprint.jpg)
 
 The spacer holds the add-on in position. Without the spacer, vibration can break the solder joints after some time. If you want to test the add-on first, you can place the spacer after the test.
@@ -116,7 +113,6 @@ The spacer holds the add-on in position. Without the spacer, vibration can break
 
 1. Put the plug of the ventilation unit into the wall socket.
 2. Look at the LEDs on the add-on. The text on the add-on shows which LED is the *WIFI status* LED and which LED is the *itho status* LED.
-
    ![Add-on with the WIFI status LED and the itho status LED](images/11-hwrev2-new-failsafe-button.jpg)
 
 Your add-on can look different. See [Hardware revisions](#hardware-revisions) for the other revisions.
