@@ -773,72 +773,185 @@ The add-on can emulate a remote in two ways. Do not confuse them.
 
 ## RF Module
 
-RF functionality requires a CC1101 module on the add-on.
+The CC1101 RF module on the add-on receives and sends the RF signals of Itho remotes. The add-on supports the Itho remotes that are sold most. See [Supported remotes](#supported-remotes).
 
-The CC1101 module can receive and send the RF signals of Itho remotes.
-The most commonly sold Itho remotes are supported.
+All functions in this chapter need the CC1101 RF module. The add-on finds the module automatically when it starts. The menu then shows the **RF devices** page.
 
-**Moving an existing remote to the add-on.** An existing physical remote can be moved to the add-on, so the add-on receives that remote's RF commands and translates them to the Itho. The remote is unpaired from the Itho and paired with the add-on, following the procedure below.
+On the **RF devices** page, each remote has a *Remote function*:
 
-> **Note:** handling the RF commands of existing remotes via the add-on is not available for the HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V and HRU 400. Monitoring RF communication is possible, however. Therefore, leave existing RF remotes paired with the Itho and pair the add-on as an additional remote with your HRU.
+| Remote function | What the add-on does |
+|---|---|
+| **Receive** | The add-on receives the commands of a physical remote and sends them to the ventilation unit |
+| **Monitor Only** | The add-on receives the commands and shows them. It does not control the unit. The remote stays joined to the unit |
+| **Send** | The add-on is a remote itself: an emulated RF remote. It sends commands to the unit through RF |
 
-1. Unpair the remote from the Itho by sending a leave command within the first 2 minutes after powering on the Itho unit. On most remotes you do this by pressing all 4 buttons simultaneously. On newer remotes, such as the RFT AUTO-N, that does not work: press 2 diagonally placed buttons simultaneously for 3 to 8 seconds instead. If in doubt, check the manual of your remote;
-2. If you have not already done so, configure the add-on module further and (last) activate the RF module under the "System settings" menu;
-3. The add-on reboots;
-4. If the RF module is correctly detected, the option to manage Itho remotes appears in the same menu. Only add remotes after the Itho unit is out of learn/leave mode (so at least 2 minutes after powering on), otherwise the remote will be paired with the Itho again;
-5. Put the add-on in learn/leave mode (via the web interface);
-6. Send a learn command with your remote (usually press 2 diagonally opposite buttons simultaneously; otherwise see the manual of the specific remote);
-7. If all goes well, your remote ID now appears in the first free position (see the image below). If it still does not succeed after several attempts, the remote may not (yet) be supported. In that case, contact support.
+### Move a physical remote to the add-on
+
+You can move a physical remote from the ventilation unit to the add-on. The add-on then receives the commands of the remote and sends them to the unit. The add-on and your home automation software then always know the correct fan speed.
+
+> **Note:** this is not possible for the HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V and HRU 400. For these units, keep the physical remotes joined to the unit. You can monitor them with the *Remote function* **Monitor Only**. Join the add-on to the unit as an extra remote, see [The add-on as an emulated RF remote](#the-add-on-as-an-emulated-rf-remote).
+
+**Part 1: remove the remote from the unit**
+
+1. Pull the plug of the ventilation unit from the wall socket.
+2. Put the plug into the wall socket again.
+3. Within 2 minutes, send a leave command with the remote:
+   - Most remotes: push all 4 buttons at the same time.
+   - Newer remotes, such as the RFT AUTO-N: push 2 buttons that are diagonal to each other for 3 to 8 seconds.
+
+If you are not sure, read the manual of your remote.
+
+**Part 2: join the remote to the add-on**
+
+1. Wait until the unit has had power for more than 2 minutes. If you do not wait, the remote joins the unit again.
+2. Open the web interface and go to the **RF devices** page.
+3. Click the *Learn/Leave mode* button. The add-on is now in learn/leave mode.
+4. Send a join command with the remote. On most remotes you push 2 buttons that are diagonal to each other at the same time. If this does not work, read the manual of your remote.
+5. Look at the table *RF remotes*. The ID of your remote shows in the first free position.
 
 ![RF Remotes setup screenshot](images/08-rf-remotes-setup-screenshot.png)
 
-**The add-on as an emulated RF remote.** The add-on can also present itself as an emulated RF remote: via the CC1101 module it behaves wirelessly like an Itho remote. With the *Remote function* set to **Send**, the add-on sends speed and timer commands to the Itho over the air. This is used for devices without a usable I2C connection (such as the HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V and HRU 400) and to emulate, for example, an RFT CO2 sensor.
+If the ID does not show after some tries, it is possible that the add-on does not support this remote yet. Send a message with the [contact form](https://www.nrgwatch.nl/en/pages/contact) on the website.
 
-Before an emulated RF remote works, it must be joined to the Itho once, just like a physical remote. Put the Itho in its pairing/learn mode (see your Itho's manual) and start the join with the blue join button next to the relevant remote on the **RF devices** page. After that, the add-on can be used like a real physical remote.
+### The add-on as an emulated RF remote
 
-**Remote types.** On the **RF devices** page you choose which remote the add-on emulates: RFT CVE, RFT AUTO, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT CO2, RFT PIR, RFT Spider, Orcon 15RF, Orcon CO2 and the two old-protocol types. Each type sends the commands of the real remote; the RFT AUTO also sends `away` via the API. The Orcon CO2 sensor type is bidirectional: it joins with a handshake, like the Orcon 15RF, and sends away, low, medium, high, auto and timer 1 to 3 to an Orcon unit.
+The add-on can be an RF remote itself. It then sends speed commands and timer commands to the ventilation unit through RF, the same as a physical remote.
 
-**Changing the type of a remote.** An Itho remembers a joined remote by its ID, together with the type it was joined as. If you change the type of a remote with the function Send (or of a virtual remote on the **Virtual remotes** page) and click **Update** while the ID stays the same, the web interface asks for confirmation: the Itho may ignore commands of the new type. Give the remote a new ID as well and join it again.
+Use this for:
 
-**Older Itho units (old RF protocol).** Older Itho units that only know the old Itho RF protocol (tested on an old CVE ECO 2) do not respond to the regular emulated RF remotes. For these, use a remote of type **RF (old protocol)** on the **RF devices** page, with the *Remote function* set to **Send**. Such a remote can only send: low, medium, high, timer 1, 2 and 3, join and leave. The Itho sends nothing back, so the add-on shows no status for this unit. This type is not available for virtual remotes.
+- Units without an I2C connection that the add-on can use: HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V and HRU 400.
+- A sensor that the add-on emulates, for example an RFT CO2.
 
-This feature is only in the beta firmware for now (from 3.3.0-beta10). Update the add-on to the latest beta on the **Update** page first.
+Before you can use an emulated RF remote, you must join it to the unit one time.
 
-To pair: disconnect power from the Itho and switch it back on. Then, within 2 minutes, press the blue **join** button behind the relevant remote on the **RF devices** page. If the Itho does not respond, see *Capturing the old RF protocol* below.
+1. Go to the **RF devices** page.
+2. Set the *Remote function* of a remote to **Send** and select the remote type.
+3. Click **Update**.
+4. Put the ventilation unit in its join mode. For most units: pull the plug from the wall socket and put it in again. The manual of your unit gives the correct procedure.
+5. Click the blue **Join** button of the remote on the **RF devices** page, within the time that the unit accepts a join.
 
-Some old remotes use slightly different command codes. If the Itho responds to its own remote after a join but not to the add-on, try a remote of type **RF (old protocol, variant 2)** (from 3.3.0-beta11). Pairing works the same way.
+After the join, you can use the add-on as a physical remote.
 
-**Note:** There is a debug option to make RF commands visible in the web interface. Set one of the following levels on the **Syslog** page, under *RF Debug log level*:
+### RF remote types
 
-- **Level 1:** shows all recognized Itho remote commands incl. remote ID
-- **Level 2:** shows all RF packets coming from a configured remote (see <https://github.com/arjenhiemstra/ithowifi/tree/master/remotes> for more details on how to use this)
-- **Level 3:** shows all RF packets that are processed (this probably includes a lot of non-Itho-related packets)
-- **Level 0:** turns the debug option off again
+On the **RF devices** page you select which remote the add-on emulates. The add-on then sends the commands of that remote.
 
-The RF log appears on the **Syslog** page once the first RF command has been received. If MQTT is connected, the add-on also publishes the lines to the topic `<base topic>/debug/rf` (see [Using the API](#using-the-api-webapi-and-mqtt)).
+| Type | Remark |
+|---|---|
+| RFT CVE, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT CO2, RFT PIR, RFT Spider | |
+| RFT AUTO | Can also send `away`, only through the API |
+| Orcon 15RF | For Orcon units. Joins with a handshake |
+| Orcon CO2 | For Orcon units. Joins with a handshake. Sends away, low, medium, high, auto and timer 1 to 3 |
+| RF (old protocol), RF (old protocol, variant 2) | For older Itho units, see [Older Itho units](#older-itho-units-old-rf-protocol) |
 
-Each line of a received RF packet also shows the signal strength (`rssi`, in dBm), the link quality (`lqi`) and the frequency offset (`foff`). While the RF log is on, a line `RFS:` with the receive counters since the last restart also appears every minute. With the setting *RF status in syslog (flash)* that line is also written to the system log. This setting is off by default, because a line every minute wears the flash memory.
+### Change the type of a remote
+
+The ventilation unit remembers a joined remote by its ID and by its type.
+
+If you change the type of a remote and keep the ID, the unit can ignore the commands of the new type. The web interface asks for a confirmation when you click **Update**. This applies to remotes with the function **Send** and to virtual remotes.
+
+Do this instead:
+
+1. Give the remote a new ID.
+2. Select the new type.
+3. Click **Update**.
+4. Join the remote to the unit again.
+
+### Older Itho units (old RF protocol)
+
+Older Itho units know only the old Itho RF protocol. They do not respond to the normal emulated RF remotes. This function is tested on an old CVE ECO 2.
+
+For these units, use a remote of the type **RF (old protocol)**:
+
+1. Go to the **RF devices** page.
+2. Set the *Remote function* of a remote to **Send**.
+3. Select the type **RF (old protocol)** and click **Update**.
+4. Pull the plug of the ventilation unit from the wall socket.
+5. Put the plug into the wall socket again.
+6. Within 2 minutes, click the blue **Join** button of the remote.
+
+Limits of this type:
+
+- It can send only low, medium, high, timer 1, timer 2, timer 3, join and leave.
+- The unit sends nothing back. Thus the add-on shows no status for this unit.
+- It is not available for virtual remotes.
+
+Some old remotes use other command codes. Does the unit respond to its own remote after a join, but not to the add-on? Then try the type **RF (old protocol, variant 2)**. The join procedure is the same.
+
+If the unit does not respond at all, see [Capture the old RF protocol](#capture-the-old-rf-protocol).
+
+### See the RF commands (debug)
+
+The web interface can show the RF commands that the add-on receives. Go to the **Syslog** page and select a level at *RF Debug log level*:
+
+| Level | What you see |
+|---|---|
+| **Level 0** | Nothing. The debug option is off |
+| **Level 1** | All Itho remote commands that the add-on recognizes, with the ID of the remote |
+| **Level 2** | All RF packets from a remote that is configured on the add-on. See <https://github.com/arjenhiemstra/ithowifi/tree/master/remotes> for how to use this |
+| **Level 3** | All RF packets that the add-on processes. Many of these packets do not come from Itho devices |
+
+The RF log shows on the **Syslog** page after the add-on receives the first RF command. If MQTT has a connection, the add-on also sends the lines to the topic `<base topic>/debug/rf`. See [Using the API](#using-the-api-webapi-and-mqtt).
+
+Each line of a received RF packet shows three values:
+
+- `rssi`: the signal strength in dBm.
+- `lqi`: the link quality.
+- `foff`: the frequency offset.
+
+While the RF log is on, a line `RFS:` shows each minute. This line gives the receive counters since the last restart.
+
+The setting *RF status in syslog (flash)* writes the `RFS:` line to the system log too. This setting is off by default.
+
+> **Caution:** set *RF status in syslog (flash)* to on only for a short time. One line each minute wears the flash memory.
 
 ![RF debug log screenshot](images/09-rf-debug-log-screenshot.png)
 
-**Capturing the old RF protocol.** If an older Itho does not respond to a remote of type RF (old protocol), the **Syslog** page shows under *Old Itho RF protocol capture* what the add-on receives:
+### Capture the old RF protocol
 
-- **Receive**: the add-on only listens to the old protocol. Normal RF receive is off meanwhile; after 30 minutes the add-on switches back by itself.
-- **Receive (loose)**: use this when *Receive* shows nothing while you press a button on a remote.
-- **Off**: stops the capture and switches back to normal RF receive.
-- **Signal scan (20 s)**: logs every RF burst for 20 seconds, of any protocol.
+Use this if an older Itho unit does not respond to a remote of the type RF (old protocol). On the **Syslog** page, at *Old Itho RF protocol capture*, you can see what the add-on receives.
 
-Each received frame appears as a line `RF1 rx`, with the decoded content and the raw bytes. Each frame that a remote of type RF (old protocol) sends appears the same way as a line `RF1 tx`. These lines go to the RF log and the system log, and when MQTT is connected also to `<base topic>/debug/rf`.
+| Option | What it does |
+|---|---|
+| **Receive** | The add-on listens only to the old protocol. Normal RF receive is off during this time. After 30 minutes the add-on goes back to normal RF receive automatically |
+| **Receive (loose)** | Use this if **Receive** shows nothing while you push a button on a remote |
+| **Signal scan (20 s)** | Logs each RF burst for 20 seconds, of all protocols |
+| **Off** | Stops the capture and goes back to normal RF receive |
+
+Each frame that the add-on receives shows as a line `RF1 rx`, with the decoded content and the raw bytes. Each frame that a remote of the type RF (old protocol) sends shows as a line `RF1 tx`.
+
+These lines go to the RF log and to the system log. If MQTT has a connection, they also go to `<base topic>/debug/rf`.
 
 ### RF kWh meters
 
-The add-on can read kWh meters that answer over RF, for example the meters in Klimaatgarant installations. Switch this on under *RF kWh meters* on the **System settings** page (*kWh meter polling*, off by default); the menu then shows the extra page **kWh meters**. On that page:
+The add-on can read kWh meters that answer through RF. Examples are the meters in Klimaatgarant installations.
 
-- enter the id printed on the meter as six hex characters (for example `77FC4D`), give the meter a name and click **Save**; up to 8 meters;
-- set the *Poll interval* (10 to 3600 seconds, default 60); every meter is asked once per interval;
-- meters heard on RF that are not in the list (neighbours' meters included) appear below with an **Add** button.
+**Set it to on**
 
-The counters are available via `GET /api/v2/kwhmeters`, on MQTT as `<base topic>/kwhmeter/<id>` (one retained topic per meter) and through the Home Assistant integration as energy sensors (one per counter that is not zero, named after the meter).
+1. Go to the **System settings** page.
+2. At *RF kWh meters*, set *kWh meter polling* to on. It is off by default.
+3. Save the settings. The menu now shows the **kWh meters** page.
+
+**Add a meter**
+
+1. Go to the **kWh meters** page.
+2. Type the ID that is printed on the meter. The ID has six hex characters, for example `77FC4D`.
+3. Give the meter a name.
+4. Click **Save**.
+
+You can add 8 meters at most.
+
+The page also shows meters that the add-on receives through RF and that are not in your list. This includes the meters of your neighbours. Click **Add** to put such a meter in your list.
+
+**Set the interval**
+
+*Poll interval* is the time between two requests to each meter. The range is 10 to 3600 seconds. The default is 60 seconds.
+
+**Read the counters**
+
+- API: `GET /api/v2/kwhmeters`.
+- MQTT: `<base topic>/kwhmeter/<id>`, one retained topic for each meter.
+- Home Assistant integration: energy sensors with the name of the meter, one for each counter that is not zero.
 
 ---
 
