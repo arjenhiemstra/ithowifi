@@ -667,7 +667,7 @@ Oudere Itho modellen hebben geen vochtsensor. Je kunt de [temperatuur/vochtsenso
 > **Let op:** voor het inbouwen heb je wat technische vaardigheid nodig.
 
 1. Haal de stekker van de ventilatie-unit uit het stopcontact.
-2. Sluit de sensor aan op de add-on. De foto's tonen de aansluitingen van de sensor en de aansluitpunten op de add-on, met rode markeringen en labels.
+2. Sluit de sensor met de meegeleverde kabel aan op de add-on. Solderen is niet nodig. De foto's tonen de aansluitingen van de sensor en de aansluitpunten op de add-on, met rode markeringen en labels.
 3. Steek de stekker van de ventilatie-unit in het stopcontact.
 4. Open de web interface en ga naar de pagina **System settings**.
 5. Zet *Additional sensor support* op **on**.

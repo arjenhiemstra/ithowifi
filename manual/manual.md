@@ -667,7 +667,7 @@ Older Itho models have no humidity sensor. You can install the [temperature/humi
 > **Note:** to install the sensor you need some technical skill.
 
 1. Pull the plug of the ventilation unit from the wall socket.
-2. Connect the sensor to the add-on. The pictures show the connections of the sensor and the connection points on the add-on, with red marks and labels.
+2. Connect the sensor to the add-on with the supplied cable. You do not need to solder. The pictures show the connections of the sensor and the connection points on the add-on, with red marks and labels.
 3. Put the plug of the ventilation unit into the wall socket.
 4. Open the web interface and go to the **System settings** page.
 5. Set *Additional sensor support* to **on**.
