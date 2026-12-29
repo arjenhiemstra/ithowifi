@@ -220,6 +220,8 @@ The Setup Wizard starts automatically. It has five steps. The wizard skips the s
 
 **Step 1: WiFi**
 
+![Setup Wizard step 1: WiFi setup](images/17-wizard-step1-wifi.png)
+
 1. Look at the list *Available networks* and select your wifi network. If your network is not in the list, click **Scan again**.
 2. Type the password of your wifi network.
 3. If you want a different name for the add-on, change the *Hostname*.
@@ -231,7 +233,11 @@ If the connection fails, the page tells you the cause: the password is wrong or 
 
 **Step 2: Device**
 
-The wizard detects the type of your ventilation unit, for example CVE-Silent, HRU 350 or DemandFlow. It selects the most common settings for this type. You can change them.
+![Setup Wizard step 2: Device settings](images/18-wizard-step2-device.png)
+
+The wizard detects the type of your ventilation unit, for example CVE-Silent, HRU 350 or DemandFlow. It selects the most common settings for this type. To change them, click **Override Defaults**.
+
+For a CVE-Silent, the wizard asks which model you have: with a built-in CO2 sensor (Optima Inside) or a standard model. Click the button of your model.
 
 If your unit has no connection for I2C communication (for example the HRU 400), the wizard offers RF standalone mode. In this mode the add-on controls the unit only with RF commands.
 
@@ -239,11 +245,15 @@ If your unit has no connection for I2C communication (for example the HRU 400), 
 
 The wizard skips this step if the add-on has no CC1101 RF module.
 
+![Setup Wizard step 3: RF remote setup](images/19-wizard-step3-rf.png)
+
 In this step you configure the RF remotes. You can pair (join) a remote with the ventilation unit now. You can also skip this step and do it later on the **RF Devices** page.
 
 In RF standalone mode, pair (join) an emulated RFT CO2 remote with the unit in this step. The add-on uses this remote to control the unit and to read its status.
 
 **Step 4: MQTT**
+
+![Setup Wizard step 4: MQTT setup](images/20-wizard-step4-mqtt.png)
 
 This step is optional. Fill in the data of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or other home automation software through MQTT.
 
@@ -253,7 +263,11 @@ If you use Home Assistant with MQTT, you can set Home Assistant MQTT Auto Discov
 
 The wizard skips this step if MQTT is off.
 
-Select the sensors and the status information that the add-on sends to Home Assistant through HA Auto Discovery.
+![Setup Wizard step 5: Home Assistant discovery](images/21-wizard-step5-ha.png)
+
+This step has no settings. It tells you that the add-on sends the fan speed and the fan status to Home Assistant. You can add more sensors later on the **HA discovery** page.
+
+Click **Finish**.
 
 ### After the wizard
 

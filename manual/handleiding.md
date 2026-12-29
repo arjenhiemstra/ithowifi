@@ -220,6 +220,8 @@ De Setup Wizard start automatisch. De wizard heeft vijf stappen. De wizard slaat
 
 **Stap 1: WiFi**
 
+![Setup Wizard stap 1: WiFi setup](images/17-wizard-step1-wifi.png)
+
 1. Kijk in de lijst *Available networks* en kies je wifi-netwerk. Staat je netwerk niet in de lijst? Klik dan op **Scan again**.
 2. Typ het wachtwoord van je wifi-netwerk.
 3. Wil je een andere naam voor de add-on? Pas dan de *Hostname* aan.
@@ -231,7 +233,11 @@ Lukt de verbinding niet? Dan toont de pagina de oorzaak: het wachtwoord is fout 
 
 **Stap 2: Device**
 
-De wizard herkent het type van je ventilatie-unit, bijvoorbeeld CVE-Silent, HRU 350 of DemandFlow. De wizard kiest de meest gebruikte instellingen voor dit type. Je kunt ze aanpassen.
+![Setup Wizard stap 2: Device settings](images/18-wizard-step2-device.png)
+
+De wizard herkent het type van je ventilatie-unit, bijvoorbeeld CVE-Silent, HRU 350 of DemandFlow. De wizard kiest de meest gebruikte instellingen voor dit type. Wil je ze aanpassen? Klik dan op **Override Defaults**.
+
+Bij een CVE-Silent vraagt de wizard welk model je hebt: met ingebouwde CO2-sensor (Optima Inside) of een standaard model. Klik op de knop van jouw model.
 
 Heeft je unit geen aansluiting voor I2C-communicatie (bijvoorbeeld de HRU 400)? Dan biedt de wizard de RF standalone modus aan. In deze modus bedient de add-on de unit alleen met RF-commando's.
 
@@ -239,11 +245,15 @@ Heeft je unit geen aansluiting voor I2C-communicatie (bijvoorbeeld de HRU 400)? 
 
 De wizard slaat deze stap over als de add-on geen CC1101 RF module heeft.
 
+![Setup Wizard stap 3: RF remote setup](images/19-wizard-step3-rf.png)
+
 In deze stap configureer je de RF-remotes. Je kunt nu een remote koppelen (join) aan de ventilatie-unit. Je kunt deze stap ook overslaan en dit later doen op de pagina **RF Devices**.
 
 Koppel (join) in RF standalone modus in deze stap een geëmuleerde RFT CO2-remote aan de unit. De add-on gebruikt deze remote om de unit te bedienen en de status uit te lezen.
 
 **Stap 4: MQTT**
+
+![Setup Wizard stap 4: MQTT setup](images/20-wizard-step4-mqtt.png)
 
 Deze stap is optioneel. Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen aan Home Assistant, Domoticz of andere domotica software.
 
@@ -253,7 +263,11 @@ Gebruik je Home Assistant met MQTT? Dan kun je Home Assistant MQTT Auto Discover
 
 De wizard slaat deze stap over als MQTT uit staat.
 
-Kies de sensoren en de statusinformatie die de add-on via HA Auto Discovery naar Home Assistant stuurt.
+![Setup Wizard stap 5: Home Assistant discovery](images/21-wizard-step5-ha.png)
+
+Deze stap heeft geen instellingen. De stap vertelt dat de add-on de ventilatorsnelheid en de ventilatorstatus naar Home Assistant stuurt. Je kunt later meer sensoren toevoegen op de pagina **HA discovery**.
+
+Klik op **Finish**.
 
 ### Na de wizard
 

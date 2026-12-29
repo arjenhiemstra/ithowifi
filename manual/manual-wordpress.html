@@ -267,6 +267,7 @@
 <h3 id="nl-setup-wizard">Setup Wizard</h3>
 <p>De Setup Wizard start automatisch. De wizard heeft vijf stappen. De wizard slaat de stappen over die niet voor jouw add-on gelden.</p>
 <p><strong>Stap 1: WiFi</strong></p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/17-wizard-step1-wifi.png" alt="Setup Wizard stap 1: WiFi setup"></p>
 <ol>
 <li>Kijk in de lijst <em>Available networks</em> en kies je wifi-netwerk. Staat je netwerk niet in de lijst? Klik dan op <strong>Scan again</strong>.</li>
 <li>Typ het wachtwoord van je wifi-netwerk.</li>
@@ -277,18 +278,24 @@
 </ol>
 <p>Lukt de verbinding niet? Dan toont de pagina de oorzaak: het wachtwoord is fout of het netwerk is niet gevonden. Verbeter de invoer en klik opnieuw op <strong>Connect</strong>.</p>
 <p><strong>Stap 2: Device</strong></p>
-<p>De wizard herkent het type van je ventilatie-unit, bijvoorbeeld CVE-Silent, HRU 350 of DemandFlow. De wizard kiest de meest gebruikte instellingen voor dit type. Je kunt ze aanpassen.</p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/18-wizard-step2-device.png" alt="Setup Wizard stap 2: Device settings"></p>
+<p>De wizard herkent het type van je ventilatie-unit, bijvoorbeeld CVE-Silent, HRU 350 of DemandFlow. De wizard kiest de meest gebruikte instellingen voor dit type. Wil je ze aanpassen? Klik dan op <strong>Override Defaults</strong>.</p>
+<p>Bij een CVE-Silent vraagt de wizard welk model je hebt: met ingebouwde CO2-sensor (Optima Inside) of een standaard model. Klik op de knop van jouw model.</p>
 <p>Heeft je unit geen aansluiting voor I2C-communicatie (bijvoorbeeld de HRU 400)? Dan biedt de wizard de RF standalone modus aan. In deze modus bedient de add-on de unit alleen met RF-commando&#39;s.</p>
 <p><strong>Stap 3: RF</strong></p>
 <p>De wizard slaat deze stap over als de add-on geen CC1101 RF module heeft.</p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/19-wizard-step3-rf.png" alt="Setup Wizard stap 3: RF remote setup"></p>
 <p>In deze stap configureer je de RF-remotes. Je kunt nu een remote koppelen (join) aan de ventilatie-unit. Je kunt deze stap ook overslaan en dit later doen op de pagina <strong>RF Devices</strong>.</p>
 <p>Koppel (join) in RF standalone modus in deze stap een geëmuleerde RFT CO2-remote aan de unit. De add-on gebruikt deze remote om de unit te bedienen en de status uit te lezen.</p>
 <p><strong>Stap 4: MQTT</strong></p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/20-wizard-step4-mqtt.png" alt="Setup Wizard stap 4: MQTT setup"></p>
 <p>Deze stap is optioneel. Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen aan Home Assistant, Domoticz of andere domotica software.</p>
 <p>Gebruik je Home Assistant met MQTT? Dan kun je Home Assistant MQTT Auto Discovery aanzetten. De add-on verschijnt dan automatisch als apparaat in Home Assistant.</p>
 <p><strong>Stap 5: HA</strong></p>
 <p>De wizard slaat deze stap over als MQTT uit staat.</p>
-<p>Kies de sensoren en de statusinformatie die de add-on via HA Auto Discovery naar Home Assistant stuurt.</p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/21-wizard-step5-ha.png" alt="Setup Wizard stap 5: Home Assistant discovery"></p>
+<p>Deze stap heeft geen instellingen. De stap vertelt dat de add-on de ventilatorsnelheid en de ventilatorstatus naar Home Assistant stuurt. Je kunt later meer sensoren toevoegen op de pagina <strong>HA discovery</strong>.</p>
+<p>Klik op <strong>Finish</strong>.</p>
 <h3 id="nl-na-de-wizard">Na de wizard</h3>
 <p>De wizard slaat de instellingen op en toont <em>Setup complete!</em></p>
 <ol>
@@ -1046,6 +1053,7 @@ Afhankelijk van de productiedatum van de Itho box, kan de print er iets anders u
 <h3 id="en-setup-wizard">Setup Wizard</h3>
 <p>The Setup Wizard starts automatically. It has five steps. The wizard skips the steps that do not apply to your add-on.</p>
 <p><strong>Step 1: WiFi</strong></p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/17-wizard-step1-wifi.png" alt="Setup Wizard step 1: WiFi setup"></p>
 <ol>
 <li>Look at the list <em>Available networks</em> and select your wifi network. If your network is not in the list, click <strong>Scan again</strong>.</li>
 <li>Type the password of your wifi network.</li>
@@ -1056,18 +1064,24 @@ Afhankelijk van de productiedatum van de Itho box, kan de print er iets anders u
 </ol>
 <p>If the connection fails, the page tells you the cause: the password is wrong or the network was not found. Correct the entry and click <strong>Connect</strong> again.</p>
 <p><strong>Step 2: Device</strong></p>
-<p>The wizard detects the type of your ventilation unit, for example CVE-Silent, HRU 350 or DemandFlow. It selects the most common settings for this type. You can change them.</p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/18-wizard-step2-device.png" alt="Setup Wizard step 2: Device settings"></p>
+<p>The wizard detects the type of your ventilation unit, for example CVE-Silent, HRU 350 or DemandFlow. It selects the most common settings for this type. To change them, click <strong>Override Defaults</strong>.</p>
+<p>For a CVE-Silent, the wizard asks which model you have: with a built-in CO2 sensor (Optima Inside) or a standard model. Click the button of your model.</p>
 <p>If your unit has no connection for I2C communication (for example the HRU 400), the wizard offers RF standalone mode. In this mode the add-on controls the unit only with RF commands.</p>
 <p><strong>Step 3: RF</strong></p>
 <p>The wizard skips this step if the add-on has no CC1101 RF module.</p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/19-wizard-step3-rf.png" alt="Setup Wizard step 3: RF remote setup"></p>
 <p>In this step you configure the RF remotes. You can pair (join) a remote with the ventilation unit now. You can also skip this step and do it later on the <strong>RF Devices</strong> page.</p>
 <p>In RF standalone mode, pair (join) an emulated RFT CO2 remote with the unit in this step. The add-on uses this remote to control the unit and to read its status.</p>
 <p><strong>Step 4: MQTT</strong></p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/20-wizard-step4-mqtt.png" alt="Setup Wizard step 4: MQTT setup"></p>
 <p>This step is optional. Fill in the data of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or other home automation software through MQTT.</p>
 <p>If you use Home Assistant with MQTT, you can set Home Assistant MQTT Auto Discovery to on. The add-on then shows in Home Assistant as a device automatically.</p>
 <p><strong>Step 5: HA</strong></p>
 <p>The wizard skips this step if MQTT is off.</p>
-<p>Select the sensors and the status information that the add-on sends to Home Assistant through HA Auto Discovery.</p>
+<p><img src="https://www.nrgwatch.nl/wp-content/uploads/21-wizard-step5-ha.png" alt="Setup Wizard step 5: Home Assistant discovery"></p>
+<p>This step has no settings. It tells you that the add-on sends the fan speed and the fan status to Home Assistant. You can add more sensors later on the <strong>HA discovery</strong> page.</p>
+<p>Click <strong>Finish</strong>.</p>
 <h3 id="en-after-the-wizard">After the wizard</h3>
 <p>The wizard saves the settings and shows <em>Setup complete!</em></p>
 <ol>
