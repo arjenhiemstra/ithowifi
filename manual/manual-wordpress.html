@@ -290,8 +290,12 @@
 <p>Koppel (join) in RF standalone modus in deze stap een geëmuleerde RFT CO2-remote aan de unit. De add-on gebruikt deze remote om de unit te bedienen en de status uit te lezen.</p>
 <p><strong>Stap 4: MQTT</strong></p>
 <p><img src="https://www.nrgwatch.nl/wp-content/uploads/20-wizard-step4-mqtt.png" alt="Setup Wizard stap 4: MQTT setup"></p>
-<p>Deze stap is optioneel. Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen aan Home Assistant, Domoticz of andere domotica software.</p>
-<p>Gebruik je Home Assistant met MQTT? Dan kun je Home Assistant MQTT Auto Discovery aanzetten. De add-on verschijnt dan automatisch als apparaat in Home Assistant.</p>
+<p>Deze stap is optioneel.</p>
+<blockquote>
+<p><strong>Tip:</strong> gebruik je Home Assistant? Gebruik dan onze Home Assistant integratie. Je hebt daarvoor geen MQTT-server nodig en Home Assistant vindt de add-on automatisch. Laat <em>MQTT Active</em> in deze stap uit en klik op <strong>Next</strong>. Zie na de wizard <a href="#nl-home-assistant">Home Assistant</a>.</p>
+</blockquote>
+<p>Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen, bijvoorbeeld aan Domoticz of andere domotica software.</p>
+<p>Home Assistant MQTT Auto Discovery is de oude methode voor Home Assistant. Deze methode is verouderd: er komen alleen nog bugfixes en in firmware 4.x verdwijnt de methode. Zet dit alleen aan als je het al gebruikt.</p>
 <p><strong>Stap 5: HA</strong></p>
 <p>De wizard slaat deze stap over als MQTT uit staat.</p>
 <p><img src="https://www.nrgwatch.nl/wp-content/uploads/21-wizard-step5-ha.png" alt="Setup Wizard stap 5: Home Assistant discovery"></p>
@@ -1076,8 +1080,12 @@ Afhankelijk van de productiedatum van de Itho box, kan de print er iets anders u
 <p>In RF standalone mode, pair (join) an emulated RFT CO2 remote with the unit in this step. The add-on uses this remote to control the unit and to read its status.</p>
 <p><strong>Step 4: MQTT</strong></p>
 <p><img src="https://www.nrgwatch.nl/wp-content/uploads/20-wizard-step4-mqtt.png" alt="Setup Wizard step 4: MQTT setup"></p>
-<p>This step is optional. Fill in the data of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or other home automation software through MQTT.</p>
-<p>If you use Home Assistant with MQTT, you can set Home Assistant MQTT Auto Discovery to on. The add-on then shows in Home Assistant as a device automatically.</p>
+<p>This step is optional.</p>
+<blockquote>
+<p><strong>Tip:</strong> do you use Home Assistant? Then use our Home Assistant integration. It needs no MQTT server, and Home Assistant finds the add-on automatically. Leave <em>MQTT Active</em> off in this step and click <strong>Next</strong>. After the wizard, see <a href="#en-home-assistant">Home Assistant</a>.</p>
+</blockquote>
+<p>Fill in the data of your MQTT server if you want to connect the add-on through MQTT, for example to Domoticz or to other home automation software.</p>
+<p>Home Assistant MQTT Auto Discovery is the old method for Home Assistant. It is deprecated: it gets only bug fixes, and firmware 4.x removes it. Set it to on only if you already use it.</p>
 <p><strong>Step 5: HA</strong></p>
 <p>The wizard skips this step if MQTT is off.</p>
 <p><img src="https://www.nrgwatch.nl/wp-content/uploads/21-wizard-step5-ha.png" alt="Setup Wizard step 5: Home Assistant discovery"></p>

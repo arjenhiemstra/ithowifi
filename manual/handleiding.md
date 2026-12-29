@@ -255,9 +255,13 @@ Koppel (join) in RF standalone modus in deze stap een geëmuleerde RFT CO2-remot
 
 ![Setup Wizard stap 4: MQTT setup](images/20-wizard-step4-mqtt.png)
 
-Deze stap is optioneel. Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen aan Home Assistant, Domoticz of andere domotica software.
+Deze stap is optioneel.
 
-Gebruik je Home Assistant met MQTT? Dan kun je Home Assistant MQTT Auto Discovery aanzetten. De add-on verschijnt dan automatisch als apparaat in Home Assistant.
+> **Tip:** gebruik je Home Assistant? Gebruik dan onze Home Assistant integratie. Je hebt daarvoor geen MQTT-server nodig en Home Assistant vindt de add-on automatisch. Laat *MQTT Active* in deze stap uit en klik op **Next**. Zie na de wizard [Home Assistant](#home-assistant).
+
+Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen, bijvoorbeeld aan Domoticz of andere domotica software.
+
+Home Assistant MQTT Auto Discovery is de oude methode voor Home Assistant. Deze methode is verouderd: er komen alleen nog bugfixes en in firmware 4.x verdwijnt de methode. Zet dit alleen aan als je het al gebruikt.
 
 **Stap 5: HA**
 

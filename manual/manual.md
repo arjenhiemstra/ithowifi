@@ -255,9 +255,13 @@ In RF standalone mode, pair (join) an emulated RFT CO2 remote with the unit in t
 
 ![Setup Wizard step 4: MQTT setup](images/20-wizard-step4-mqtt.png)
 
-This step is optional. Fill in the data of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or other home automation software through MQTT.
+This step is optional.
 
-If you use Home Assistant with MQTT, you can set Home Assistant MQTT Auto Discovery to on. The add-on then shows in Home Assistant as a device automatically.
+> **Tip:** do you use Home Assistant? Then use our Home Assistant integration. It needs no MQTT server, and Home Assistant finds the add-on automatically. Leave *MQTT Active* off in this step and click **Next**. After the wizard, see [Home Assistant](#home-assistant).
+
+Fill in the data of your MQTT server if you want to connect the add-on through MQTT, for example to Domoticz or to other home automation software.
+
+Home Assistant MQTT Auto Discovery is the old method for Home Assistant. It is deprecated: it gets only bug fixes, and firmware 4.x removes it. Set it to on only if you already use it.
 
 **Step 5: HA**
 
