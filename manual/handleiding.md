@@ -690,13 +690,84 @@ Een gebruiker heeft dit met succes gedaan en beschreven op het Tweakers forum: <
 
 ## Virtual Remote
 
-De add-on kan zich voordoen als een of meer **virtuele remotes**. Een virtuele remote emuleert een fysieke afstandsbediening volledig in software en stuurt de Itho rechtstreeks aan via de **I2C-verbinding** (de bedrade verbinding op de basisprint). Hiervoor is dus géén CC1101 RF-module nodig.
+Een virtual remote is een remote die de add-on in software nabootst. De add-on stuurt hiermee commando's naar de ventilatie-unit, dezelfde commando's die een fysieke remote stuurt.
 
-**Welke apparaten?** Virtuele remotes werken bij de via I2C aangesloten ventilatie-apparaten, zoals de CVE-familie, de HRU ECO 350, de HRU ECO BAL en de HRU 3. De meeste fan-apparaten hebben baat bij minstens één virtuele remote voor de bediening. Ze werken **niet** bij de HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V en HRU 400; die worden uitsluitend via RF aangestuurd (zie [RF-Module](#rf-module)).
+Een virtual remote gebruikt de I2C-verbinding. Dit is de bedrade verbinding tussen de add-on en de basisprint van de unit. Voor een virtual remote heb je de CC1101 RF module niet nodig.
 
-**Koppelen.** Net als een fysieke remote moet ook een virtuele remote eerst aan de Itho gekoppeld (joined) worden. De add-on kan hiervoor automatisch een join-commando sturen (optie *Send join command*, bij de eerstvolgende keer inschakelen).
+Je vindt de virtual remotes op de pagina **Virtual remotes**. De add-on kan meer dan één virtual remote hebben.
 
-**Verschil met een geëmuleerde RF-remote.** Een *virtuele remote* communiceert via de bedrade **I2C-verbinding** met de Itho; een *geëmuleerde RF-remote* communiceert **draadloos via de CC1101-module** (868 MHz), net als een fysieke afstandsbediening. Gebruik een virtuele remote bij apparaten met een I2C-verbinding, en een geëmuleerde RF-remote bij apparaten die alleen via RF werken (HRU ECO 250/300/400) of om draadloze sensoren (zoals RFT CO2) te emuleren.
+### Units die een virtual remote kunnen gebruiken
+
+| Werkt | Werkt niet |
+|---|---|
+| CVE-familie | HRU ECO 250 |
+| HRU ECO 350 | HRU ECO 300 |
+| HRU ECO BAL | HRU 300V |
+| HRU 3 | HRU 375V |
+| | HRU 400 |
+
+De units in de rechterkolom accepteren alleen commando's via RF. Zie [RF-Module](#rf-module).
+
+Voor de meeste ventilatie-units is het handig om minstens één virtual remote te hebben.
+
+### Koppel een virtual remote aan de unit
+
+Voordat je een virtual remote kunt gebruiken, moet je de remote koppelen (join) aan de ventilatie-unit. Dit is hetzelfde als bij een fysieke remote.
+
+> **Let op:** de unit accepteert een join alleen korte tijd nadat de unit stroom krijgt, meestal 2 minuten. Alleen de add-on herstarten is niet genoeg. Je moet de stroom van de unit halen.
+
+Er zijn twee methodes.
+
+**Methode 1: de add-on stuurt de join automatisch**
+
+1. Ga naar de pagina **System settings**.
+2. Zet *Send join command* op **next power on**.
+3. Kies bij *Join from virtual remote* de virtual remote die de join moet sturen.
+4. Klik op **Save**.
+5. Haal de stekker van de ventilatie-unit uit het stopcontact.
+6. Steek de stekker weer in het stopcontact.
+
+De add-on start tegelijk met de unit en stuurt de join één keer. Daarna gaat de instelling automatisch op **off**.
+
+**Methode 2: je stuurt de join zelf**
+
+1. Haal de stekker van de ventilatie-unit uit het stopcontact.
+2. Steek de stekker weer in het stopcontact.
+3. Ga naar de pagina **Virtual remotes**.
+4. Klik binnen 2 minuten op de knop **Join** van de virtual remote.
+
+Lukt de join niet? Lees dan de handleiding van je unit. Daarin staat hoe jouw unit een nieuwe remote accepteert.
+
+### Kopieer het ID van een fysieke remote
+
+Een virtual remote kan het ID gebruiken van een fysieke remote die je al hebt. Is deze fysieke remote al gekoppeld aan de unit? Dan is een nieuwe join niet nodig.
+
+1. Ga naar de pagina **Virtual remotes**.
+2. Kies een virtual remote.
+3. Klik op **Copy ID**. De knop wordt groen en telt af.
+4. Doe tijdens het aftellen een join op de fysieke remote. Klik niet op een knop op de pagina.
+
+Ondersteunt de add-on het type van de remote? Dan herkent de add-on het type automatisch.
+
+### Typen remotes
+
+Een virtual remote kan deze typen nabootsen:
+
+- RFT CVE (536-0020, 536-0024, 536-0124)
+- RFT AUTO(-N) (536-0150)
+- RFT DemandFlow/QualityFlow (536-0146)
+
+Foto's van deze remotes vind je op <https://github.com/arjenhiemstra/ithowifi/tree/master/remotes>.
+
+### Virtual remote of geëmuleerde RF-remote
+
+De add-on kan een remote op twee manieren nabootsen. Haal ze niet door elkaar.
+
+| | Virtual remote | Geëmuleerde RF-remote |
+|---|---|---|
+| Verbinding met de unit | Bedraad, via I2C | Draadloos, 868 MHz |
+| CC1101 RF module nodig | Nee | Ja |
+| Gebruik bij | Units met een I2C-verbinding | Units die alleen via RF werken (HRU ECO 250/300/400), en om draadloze sensoren zoals de RFT CO2 na te bootsen |
 
 ---
 

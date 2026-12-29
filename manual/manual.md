@@ -690,13 +690,84 @@ A user did this successfully and described it on the Tweakers forum (in Dutch): 
 
 ## Virtual Remote
 
-The add-on can present itself as one or more **virtual remotes**. A virtual remote emulates a physical remote entirely in software and controls the Itho directly over the **I2C connection** (the wired connection on the main board), so no CC1101 RF module is required.
+A virtual remote is a remote that the add-on emulates in software. The add-on uses it to send commands to the ventilation unit, the same commands as a physical remote sends.
 
-**Which devices?** Virtual remotes work with the I2C-connected ventilation devices, such as the CVE family, the HRU ECO 350, the HRU ECO BAL and the HRU 3. Most fan devices benefit from at least one virtual remote for control. They do **not** work with the HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V and HRU 400, which are controlled exclusively via RF (see [RF Module](#rf-module)).
+A virtual remote uses the I2C connection. This is the wired connection between the add-on and the main board of the unit. You do not need the CC1101 RF module for a virtual remote.
 
-**Pairing.** Like a physical remote, a virtual remote must first be joined to the Itho. The add-on can send a join command automatically (the *Send join command* option, on the next power-on).
+You find the virtual remotes on the **Virtual remotes** page. The add-on can have more than one virtual remote.
 
-**Difference from an emulated RF remote.** A *virtual remote* communicates with the Itho over the wired **I2C connection**; an *emulated RF remote* communicates **wirelessly via the CC1101 module** (868 MHz), just like a physical remote. Use a virtual remote for devices with an I2C connection, and an emulated RF remote for devices that only work via RF (HRU ECO 250/300/400) or to emulate wireless sensors (such as RFT CO2).
+### Units that can use a virtual remote
+
+| Works | Does not work |
+|---|---|
+| CVE family | HRU ECO 250 |
+| HRU ECO 350 | HRU ECO 300 |
+| HRU ECO BAL | HRU 300V |
+| HRU 3 | HRU 375V |
+| | HRU 400 |
+
+The units in the right column accept commands only through RF. See [RF Module](#rf-module).
+
+For most ventilation units it is useful to have at least one virtual remote.
+
+### Join a virtual remote to the unit
+
+Before you can use a virtual remote, you must join it to the ventilation unit. This is the same as for a physical remote.
+
+> **Note:** the unit accepts a join only for a short time after it gets power, usually 2 minutes. A restart of only the add-on is not sufficient. You must disconnect the power of the unit.
+
+There are two methods.
+
+**Method 1: the add-on sends the join automatically**
+
+1. Go to the **System settings** page.
+2. Set *Send join command* to **next power on**.
+3. At *Join from virtual remote*, select the virtual remote that must send the join.
+4. Click **Save**.
+5. Pull the plug of the ventilation unit from the wall socket.
+6. Put the plug into the wall socket again.
+
+The add-on starts together with the unit and sends the join one time. After that, the setting goes to **off** automatically.
+
+**Method 2: you send the join yourself**
+
+1. Pull the plug of the ventilation unit from the wall socket.
+2. Put the plug into the wall socket again.
+3. Go to the **Virtual remotes** page.
+4. Click the **Join** button of the virtual remote within 2 minutes.
+
+If the join does not work, read the manual of your unit. It tells how your unit accepts a new remote.
+
+### Copy the ID of a physical remote
+
+A virtual remote can use the ID of a physical remote that you already have. If this physical remote is already joined to the unit, a new join is not necessary.
+
+1. Go to the **Virtual remotes** page.
+2. Select a virtual remote.
+3. Click **Copy ID**. The button becomes green and counts down.
+4. During the countdown, do a join on the physical remote. Do not click a button on the page.
+
+If the add-on supports the type of the remote, it detects the type automatically.
+
+### Types of remotes
+
+A virtual remote can emulate these types:
+
+- RFT CVE (536-0020, 536-0024, 536-0124)
+- RFT AUTO(-N) (536-0150)
+- RFT DemandFlow/QualityFlow (536-0146)
+
+You find pictures of these remotes on <https://github.com/arjenhiemstra/ithowifi/tree/master/remotes>.
+
+### Virtual remote or emulated RF remote
+
+The add-on can emulate a remote in two ways. Do not confuse them.
+
+| | Virtual remote | Emulated RF remote |
+|---|---|---|
+| Connection to the unit | Wired, through I2C | Wireless, 868 MHz |
+| CC1101 RF module necessary | No | Yes |
+| Use it for | Units with an I2C connection | Units that work only through RF (HRU ECO 250/300/400), and to emulate wireless sensors such as the RFT CO2 |
 
 ---
 
