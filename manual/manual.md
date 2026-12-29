@@ -652,25 +652,38 @@ Do you have one of these devices and do you want more support for it? Send a req
 
 ## Temperature/Humidity sensor
 
-New Itho CVE units come standard with a humidity sensor. The add-on can read out this sensor.
+The add-on can read a sensor for temperature and humidity in the ventilation unit. It shows the values in the web interface and sends them through the API and MQTT.
+
+### Units with a built-in sensor
+
+New Itho CVE units have a humidity sensor from the factory. The add-on reads this sensor automatically. You do not need to change a setting.
 
 ![CVE PCB with humidity sensor](images/05-vochtsensor-cve-pcb.jpg)
 
-Older Itho models without a humidity sensor can, with some tweaker skills, also be equipped with a temperature/humidity sensor.
+### Units without a sensor
 
-The connections of the humidity sensor are as follows, and the corresponding connections on the add-on board are indicated with red markings and labels.
+Older Itho models have no humidity sensor. You can add a temperature/humidity sensor of the type SHT30 yourself.
+
+> **Caution:** for this you must solder wires to the add-on. Do this only if you have experience with soldering electronics.
+
+1. Pull the plug of the ventilation unit from the wall socket.
+2. Connect the sensor to the add-on. The pictures show the connections of the sensor and the connection points on the add-on, with red marks and labels.
+3. Put the plug of the ventilation unit into the wall socket.
+4. Open the web interface and go to the **System settings** page.
+5. Set *Additional sensor support* to **on**.
+6. Restart the add-on.
 
 | | |
 |---|---|
 | ![Humidity sensor pinout diagram](images/06-vochtsensor-pinout-diagram.png) | ![Add-on PCB with SCL/SDA/3v3/GND marking](images/07-vochtsensor-addon-pcb.png) |
 
-On the revision with the black PCB the connection points on the pin header next to the reset button can be used.
+Is your add-on the revision with the black PCB? Then use the connection points on the pin header next to the reset button.
 
 ![Black add-on PCB with SDA/SCL/GND/+5V marking](images/16-vochtsensor-addon-pcb-zwart.png)
 
-Here you can find an example of a tweaker who did this successfully:
+> **Note:** with *Additional sensor support* on, the add-on reads the sensor and the unit does not. The unit then does not change the fan speed on humidity by itself.
 
-<https://gathering.tweakers.net/forum/list_message/66500576#66500576>
+A user did this successfully and described it on the Tweakers forum (in Dutch): <https://gathering.tweakers.net/forum/list_message/66500576#66500576>
 
 ---
 

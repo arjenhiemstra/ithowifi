@@ -652,25 +652,38 @@ Heb je een van deze apparaten en wil je meer ondersteuning? Stuur dan een verzoe
 
 ## Temperatuur/Vochtsensor
 
-Nieuwe Itho CVE units worden standaard geleverd met een vochtsensor. De add-on kan deze sensor uitlezen.
+De add-on kan een sensor voor temperatuur en luchtvochtigheid in de ventilatie-unit uitlezen. De add-on toont de waarden in de web interface en stuurt ze via de API en MQTT.
+
+### Units met een ingebouwde sensor
+
+Nieuwe Itho CVE units hebben af fabriek een vochtsensor. De add-on leest deze sensor automatisch uit. Je hoeft geen instelling aan te passen.
 
 ![CVE PCB met vochtsensor](images/05-vochtsensor-cve-pcb.jpg)
 
-Oudere Itho modellen zonder vochtsensor zijn, met wat tweakers skills, ook uit te rusten met een temperatuur/vochtsensor.
+### Units zonder sensor
 
-De aansluitingen van de vochtsensor zijn als volgt en corresponderende aansluitingen op de add-on print zijn aangegeven met rode markeringen en labels.
+Oudere Itho modellen hebben geen vochtsensor. Je kunt zelf een temperatuur/vochtsensor van het type SHT30 toevoegen.
+
+> **Let op:** hiervoor moet je draden aan de add-on solderen. Doe dit alleen als je ervaring hebt met het solderen van elektronica.
+
+1. Haal de stekker van de ventilatie-unit uit het stopcontact.
+2. Sluit de sensor aan op de add-on. De foto's tonen de aansluitingen van de sensor en de aansluitpunten op de add-on, met rode markeringen en labels.
+3. Steek de stekker van de ventilatie-unit in het stopcontact.
+4. Open de web interface en ga naar de pagina **System settings**.
+5. Zet *Additional sensor support* op **on**.
+6. Herstart de add-on.
 
 | | |
 |---|---|
 | ![Vochtsensor pinout diagram](images/06-vochtsensor-pinout-diagram.png) | ![Add-on PCB met SCL/SDA/3v3/GND markering](images/07-vochtsensor-addon-pcb.png) |
 
-Op de revisie met zwarte print kunnen de aansluitpunten op de pinheader naast de reset-knop gebruikt worden.
+Heb je de revisie van de add-on met de zwarte print? Gebruik dan de aansluitpunten op de pinheader naast de reset-knop.
 
 ![Zwarte add-on PCB met SDA/SCL/GND/+5V markering](images/16-vochtsensor-addon-pcb-zwart.png)
 
-Hier is een voorbeeld te vinden van een tweaker die dit succesvol heeft gedaan:
+> **Let op:** met *Additional sensor support* aan leest de add-on de sensor uit en de unit niet. De unit past de ventilatorsnelheid dan niet meer zelf aan op de luchtvochtigheid.
 
-<https://gathering.tweakers.net/forum/list_message/66500576#66500576>
+Een gebruiker heeft dit met succes gedaan en beschreven op het Tweakers forum: <https://gathering.tweakers.net/forum/list_message/66500576#66500576>
 
 ---
 
