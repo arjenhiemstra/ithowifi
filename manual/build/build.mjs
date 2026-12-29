@@ -69,6 +69,7 @@ function splitIntoChapters(html, lang) {
 const BASE_CSS = `
 * { box-sizing: border-box; }
 img { max-width: 100%; height: auto; }
+img[alt^="Setup Wizard"] { max-width: 75%; }
 h1, h2, h3 { line-height: 1.25; margin-top: 1.8em; }
 h1 { font-size: 1.9rem; }
 h2 { font-size: 1.5rem; border-bottom: 1px solid #e1e4e8; padding-bottom: .3em; }
@@ -232,6 +233,7 @@ function buildWordpress() {
 .itho-manual .im-content:not(:has(.im-chapter:target)) > .im-chapter:first-child{display:block;}
 .itho-manual .im-chapter > h1:first-child,.itho-manual .im-chapter > h2:first-child{margin-top:0;}
 .itho-manual img{max-width:100%;height:auto;}
+.itho-manual img[alt^="Setup Wizard"]{max-width:75%!important;}
 .itho-manual h1{font-size:1.9rem;line-height:1.25;}
 .itho-manual h2{font-size:1.5rem;line-height:1.25;margin-top:1.8em;border-bottom:1px solid var(--im-line);padding-bottom:.3em;}
 .itho-manual h3{font-size:1.2rem;line-height:1.25;margin-top:1.6em;}
