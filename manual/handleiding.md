@@ -644,7 +644,9 @@ De storingsinstellingen worden alleen van de warmtepomp gelezen bij het eerste o
 
 ### Overige herkende apparaten
 
-De add-on herkent daarnaast nog diverse andere Itho-apparaten op naam (zoals Air curtain, LoadBoiler, GGBB, CO2 relay, OLB, RF+, Extended (Plus), AreaFlow en RF_CO2). Hiervan toont de add-on de basisinformatie, maar (nog) geen uitgebreide instellingen of statuslijst.
+De add-on herkent ook andere Itho-apparaten op naam. Voorbeelden zijn Air curtain, LoadBoiler, GGBB, CO2 relay, OLB, RF+, Extended (Plus), AreaFlow en RF_CO2. Van deze apparaten toont de add-on alleen de basisinformatie. De add-on toont geen instellingen en geen statuslijst.
+
+Heb je een van deze apparaten en wil je meer ondersteuning? Stuur dan een verzoek via het [contactformulier](https://www.nrgwatch.nl/pages/contact) op de website. Vermeld de naam van het apparaat die de add-on toont.
 
 ---
 

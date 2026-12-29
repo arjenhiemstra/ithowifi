@@ -644,7 +644,9 @@ The fault settings are read from the heat pump only when you open the page for t
 
 ### Other recognized devices
 
-The add-on also recognizes various other Itho devices by name (such as Air curtain, LoadBoiler, GGBB, CO2 relay, OLB, RF+, Extended (Plus), AreaFlow and RF_CO2). For these, the add-on shows basic information, but (as yet) no extensive settings or status list.
+The add-on also recognizes other Itho devices by name. Examples are Air curtain, LoadBoiler, GGBB, CO2 relay, OLB, RF+, Extended (Plus), AreaFlow and RF_CO2. For these devices the add-on shows only the basic information. It does not show the settings or the status list.
+
+Do you have one of these devices and do you want more support for it? Send a request with the [contact form](https://www.nrgwatch.nl/en/pages/contact) on the website. Tell us the name of the device that the add-on shows.
 
 ---
 
