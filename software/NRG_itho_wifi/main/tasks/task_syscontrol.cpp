@@ -7,6 +7,7 @@
 #include "ithodevice/RFKwhMeters.h"
 #include "ithodevice/Co2Control.h"
 #include "ithodevice/HumControl.h"
+#include "ithodevice/FilterReset.h"
 #include <esp_heap_caps.h>
 #include "simulation/SimulatedDevice.h"
 
@@ -307,6 +308,8 @@ void execSystemControlTasks()
                           { updateMQTTihtoStatus = true; });
       }
     }
+
+    filterResetLoop();
 
     if (systemConfig.itho_sendjoin > 0 && !joinSend && ithoInitResult == 1)
     {

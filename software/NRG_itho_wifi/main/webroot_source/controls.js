@@ -1815,6 +1815,7 @@ document.addEventListener('DOMContentLoaded', function () {
           itho_31d9: checkedVal('option-itho_31d9'),
           itho_2401: checkedVal('option-itho_2401'),
           itho_4210: checkedVal('option-itho_4210'),
+          itho_4f33: checkedVal('option-itho_4f33'),
           i2c_safe_guard: checkedVal('option-i2c_safe_guard'),
           i2c_sniffer: checkedVal('option-i2c_sniffer')
         }
@@ -6055,6 +6056,32 @@ Commands are sent as JSON to the MQTT command topic. The MQTT API supports mostl
             </td>
         </tr>
         <tr>
+            <td colspan="6"><b>Commands only for HRU 300 ECO devices</b></td>
+        </tr>
+        <tr>
+            <td>filter_reset</td>
+            <td>string</td>
+            <td>cleaned, replaced</td>
+            <td>JSON</td>
+            <td style="text-align:center">●</td>
+            <td style="text-align:center">◌</td>
+        </tr>
+        <tr>
+            <td colspan="6">
+                Comments:<br>
+                <em>
+                    MQTT only. Switch on "Filter reset (4F33)" in the system settings first. Send it only after you cleaned or
+                    replaced the filter: every command counts, also without a filter warning, and cannot be undone. Do not send
+                    it as a retained message.<br><br>
+                    {"filter_reset":"cleaned"}: filter timer to 0, one cleaning more, clears W01<br>
+                    {"filter_reset":"replaced"}: filter timer and cleanings to 0, clears W01 and W02<br><br>
+                    The add-on compares the counters of the unit before and after the reset, which takes about 5 to 20 seconds,
+                    and publishes the result on &lt;base&gt;/filterreset: done, not_done, unknown or not_sent. After unknown, check
+                    the display before you send it again. The next command is accepted a minute after the result.
+                </em>
+            </td>
+        </tr>
+        <tr>
             <td colspan="6"><b>Commands only for devices with CC1101 module</b></td>
         </tr>
         <tr>
@@ -7069,6 +7096,13 @@ var html_systemsettings_start = `
       <label class="pure-radio" for="option-4210-1">WPU counters (4210)</label>
       <input id="option-4210-1" type="radio" name="option-itho_4210" value="1"> on
       <input id="option-4210-0" type="radio" name="option-itho_4210" value="0"> off
+    </div>
+    <p><b>HRU 300 ECO only:</b> 4F33 records a cleaned or replaced filter over MQTT, like the filter menu on the display of the unit. See the
+      API page. A reset cannot be undone.</p>
+    <div class="pure-control-group">
+      <label class="pure-radio" for="option-4f33-1">Filter reset (4F33)</label>
+      <input id="option-4f33-1" type="radio" name="option-itho_4f33" value="1"> on
+      <input id="option-4f33-0" type="radio" name="option-itho_4f33" value="0"> off
     </div>
     <legend><br>I2C safe guard:</legend>
     <p>The I2C safe guard is a protection mechanism ONLY for CVE fans with built-in humidity sensor (models with light

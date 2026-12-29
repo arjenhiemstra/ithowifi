@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -99,6 +100,89 @@ namespace i2csvc
     r.payload = buf + 6;
     r.ok = checksum(buf, r.len + 6) == buf[r.len + 6];
     return r;
+  }
+
+  // ---------- filter reset (4F33 menu item, HRU 300 ECO) ----------
+  constexpr uint16_t CLASS_MENU_ITEM = 0x4F33;
+  constexpr uint16_t CLASS_COUNTERS = 0x4210;
+  constexpr size_t FILTER_RESET_LEN = 29;
+
+  enum class FilterAction : uint8_t
+  {
+    cleaned, // filter timer 0, cleanings + 1, clears W01
+    replaced // filter timer 0, cleanings 0, clears W01 and W02
+  };
+
+  // The messages of the display, menu 4 item CLEAN and NEW with value 1. Do not build them from variables:
+  // menu 3 is the zone set-up, which the unit only leaves with a power cycle.
+  inline const uint8_t *filterResetData(FilterAction action)
+  {
+    static const uint8_t cleaned[FILTER_RESET_LEN]{0x04, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,
+                                                   0x00, 0x00, 0x01, 0x0C, 'C', 'L', 'E', 'A', 'N', ' ', ' ', ' ', ' ', ' '};
+    static const uint8_t replaced[FILTER_RESET_LEN]{0x04, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,
+                                                    0x00, 0x00, 0x01, 0x0C, 'N', 'E', 'W', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+    return action == FilterAction::cleaned ? cleaned : replaced;
+  }
+
+  inline const char *filterActionName(FilterAction action)
+  {
+    return action == FilterAction::cleaned ? "cleaned" : "replaced";
+  }
+
+  inline bool parseFilterAction(const char *name, FilterAction &out)
+  {
+    for (FilterAction a : {FilterAction::cleaned, FilterAction::replaced})
+      if (name && strcmp(name, filterActionName(a)) == 0)
+      {
+        out = a;
+        return true;
+      }
+    return false;
+  }
+
+  struct FilterCounters
+  {
+    bool valid = false;
+    uint16_t filterDays = 0;
+    uint16_t cleanings = 0;
+  };
+
+  // 4210 reply of the HRU: [5][operating days][operating hours, 0-23][filter days][cleanings][lifespan hours], values BE16
+  inline bool decodeFilterCounters(const uint8_t *p, size_t len, FilterCounters &out)
+  {
+    out = {};
+    if (!p || len != 11 || p[0] != 5)
+      return false;
+    auto be16 = [p](size_t i)
+    { return static_cast<uint16_t>(p[i] << 8 | p[i + 1]); };
+    if (be16(3) > 23 || be16(7) > 255)
+      return false;
+    out.filterDays = be16(5);
+    out.cleanings = be16(7);
+    out.valid = true;
+    return true;
+  }
+
+  enum class FilterOutcome : uint8_t
+  {
+    done,
+    notDone, // the counters did not change
+    unknown
+  };
+
+  inline FilterOutcome filterResetOutcome(FilterAction action, const FilterCounters &before, const FilterCounters &after)
+  {
+    if (!before.valid || !after.valid)
+      return FilterOutcome::unknown;
+    // Replaced leaves no trace when both counters were 0 already
+    if (action == FilterAction::replaced && before.filterDays == 0 && before.cleanings == 0)
+      return FilterOutcome::unknown;
+    const uint16_t expected = action == FilterAction::cleaned ? before.cleanings + 1 : 0;
+    if (after.filterDays == 0 && after.cleanings == expected)
+      return FilterOutcome::done;
+    if (after.cleanings == before.cleanings && after.filterDays >= before.filterDays)
+      return FilterOutcome::notDone;
+    return FilterOutcome::unknown;
   }
 
   // 90E0/10E0 device type payload: [?][manufacturer group][device group][device id][hw version][fw version]...[name from byte 17]

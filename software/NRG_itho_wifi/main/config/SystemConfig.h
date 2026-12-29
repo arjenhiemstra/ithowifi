@@ -54,6 +54,7 @@ public:
   uint8_t itho_31d9;
   uint8_t itho_2401;
   uint8_t itho_4210;
+  uint8_t itho_4f33; // HRU 300 ECO filter reset over MQTT
   uint8_t itho_forcemedium;
   uint8_t itho_vremoteapi;
   uint8_t itho_rf_support;

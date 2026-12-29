@@ -176,3 +176,16 @@ class TestMqttResponseFormat:
         """Restore fan to low after tests."""
         mqtt_response_client.publish(MQTT_CMD_TOPIC, json.dumps({"command": "low"}))
         time.sleep(1)
+
+
+class TestMqttFilterResetRefused:
+    """HRU 300 ECO filter reset: only a refused command, because every accepted one counts on the unit."""
+
+    def test_refused(self, mqtt_response_client):
+        collector = ResponseCollector(mqtt_response_client, MQTT_RESPONSE_TOPIC)
+        mqtt_response_client.publish(MQTT_CMD_TOPIC, json.dumps({"filter_reset": "no_such_action"}))
+        msgs = [m for m in collector.wait() if isinstance(m, dict) and m.get("command") == "filter_reset"]
+
+        assert msgs, "No response for filter_reset"
+        assert msgs[-1]["status"] == "fail"
+        assert msgs[-1].get("message")
