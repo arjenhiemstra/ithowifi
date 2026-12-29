@@ -16,6 +16,9 @@ You keep the **NRG Itho WiFi user manual** in sync with the firmware. You are in
 
 The two `.md` files must stay structurally identical: same chapters in the same order, same image references, equivalent content. The build derives its table-of-contents and cross-reference anchors from GitHub-style heading slugs, so whenever you add or rename a heading, update the matching in-document `[text](#slug)` links (slug = lowercase, punctuation removed, spaces → hyphens).
 
+## Writing style
+Follow `manual/STYLEGUIDE.md` for every text you write or change: sentence rules, procedures, warning labels and the term list, in both languages.
+
 ## Firmware location (read-only — never modify)
 `software/NRG_itho_wifi/`. Authoritative facts live in the code, for example:
 - Supported devices: `main/ithodevice/IthoDevice.cpp` (device table).

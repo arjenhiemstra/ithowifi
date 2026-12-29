@@ -59,57 +59,126 @@ Deze handleiding, de plug-ins voor oa. Home Assistant en Homey, de wiki en verde
 
 ## Fysieke Installatie CVE Add-on
 
-Om de add-on (PCB) goed te beschermen, leveren wij deze in een antistatisch zakje.
+De add-on is een printplaat (PCB). De add-on zit ter bescherming in een antistatisch zakje.
 
-Hieronder volgt een genummerde lijst met handelingen, om de installatie van de add-on te realiseren.
+**In het zakje:**
 
-1. Haal de add-on uit het antistatische zakje;
-2. U treft naast de add-on, ook een PCB-afstandshouder aan, leg deze even apart.
-3. Haal nu de spanning van de Itho ventilatie-unit, door de stekker uit de wandcontactdoos te halen;
-4. Om bij de basisprint van de Itho te komen, haalt u de deksel van de unit. Dat kan door met een platte schroevendraaier de klemnokken aan de boven- en onderzijde te ontgrendelen. U ziet nu het kastje waarin de basisprint zit, deze is eenvoudig te bereiken door het deurtje te openen of in geval van een zwarte kap kan deze verwijderd worden door wat zijwaartse druk te combineren met een trek beweging naar boven. Zie de installatie & gebruik handleiding van de fabrikant, voor eventuele andere/specifieke instructies;
-5. Plaats nu de PCB-afstandshouder met de kromme / korte kant in het gat op de itho basisprint dat overeenkomt met het gat op de add-on. Door gebruik van deze afstandshouder reduceert de kans, dat door trillingen, gesoldeerde punten mogelijk lostrillen. Eventueel kan deze stap ook na het testen van de add-on gedaan worden;
-6. Het plaatsen van de add-on, benodigd geen speciaal gereedschap of andere materialen.
-   U kunt, de add-on plaatsen door deze op de 2×4 pin interface aan te brengen.
-   Zie Installatievoorbeeld, in het rood omcirkeld, waar de 2×4 pin interface zich bevindt op de basisprint;
-   > **CVE-S Optima Inside (met ingebouwde CO2-sensor):** bij deze modellen zit op de 2×4 pin interface al een klein opsteekbordje met de CO2-sensor. Haal dit bordje van de basisprint af en plaats de add-on op de vrijgekomen header. De add-on wordt met extra lange headers geleverd: het CO2-bordje steek je daarna bovenop de add-on, zodat het gewoon blijft werken. De meegeleverde afstandshouder hoort tussen de basisprint en de add-on; tussen de add-on en het CO2-bordje hergebruik je een van de afstandshoudertjes die bij het losnemen van het CO2-bordje vrijkomen. Stel de add-on na de installatie in op virtual remote-aansturing: PWM2I2C werkt niet op deze modellen, zie [CVE-familie](#cve-familie-cve-cve-silent-hru-eco-200);
-7. Breng nu de spanning van de Itho terug door de stekker in de wandcontactdoos te plaatsen.
-8. Als de initialisatie succesvol is, licht de Itho status led (zie Hardware revisies) kort op. Vervolgens blijft deze uit. Dit is een teken dat de communicatie, tussen de Itho basis/hoofdprint en add-on succesvol is gestart. De wifi status led zal knipperen als indicatie dat er een access point gestart is.
-9. Nu is de add-on geïnstalleerd, sluit het kastje van de basisprint en plaatst u de deksel terug op de unit.
+- De add-on.
+- Een PCB-afstandshouder.
+
+**Gereedschap:** een platte schroevendraaier, om de deksel van de unit te openen. Voor het plaatsen van de add-on heb je geen gereedschap nodig.
+
+> **Waarschuwing:** haal de stekker van de ventilatie-unit uit het stopcontact voordat je de unit opent.
+
+### Open de unit
+
+1. Haal de add-on en de PCB-afstandshouder uit het zakje.
+2. Haal de stekker van de ventilatie-unit uit het stopcontact.
+3. Zoek de uitstekende nokken aan de bovenkant en de onderkant van de unit. De nokken houden de deksel vast.
+4. Duw de platte schroevendraaier tussen de deksel en een nok. Wip de deksel los van de nok.
+5. Doe dit bij elke nok.
+6. Verwijder de deksel. Je ziet nu het kastje van de basisprint.
+7. Open het kastje:
+   - Kastje met een deurtje: zet de platte schroevendraaier in het midden van het deurtje en open het deurtje.
+   - Kastje met een zwarte kap: pak de kap aan beide uiteinden vast. Duw de uiteinden opzij en trek de kap tegelijk omhoog.
+
+Is jouw unit anders? Lees dan de installatiehandleiding van de fabrikant.
+
+### Plaats de add-on
+
+1. Zoek de 2×4 pin interface op de basisprint. De rode cirkel in het [Installatievoorbeeld](#installatievoorbeeld) toont de plaats.
+2. Zoek het gat in de basisprint dat op dezelfde plaats zit als het gat in de add-on.
+3. Duw de korte, kromme kant van de PCB-afstandshouder in dit gat.
+4. Duw de add-on op de 2×4 pin interface. De afstandshouder gaat in het gat van de add-on.
+
+De afstandshouder houdt de add-on op zijn plaats. Zonder de afstandshouder kunnen soldeerpunten na verloop van tijd lostrillen. Wil je de add-on eerst testen? Dan kun je de afstandshouder na de test plaatsen.
+
+> **CVE-S Optima Inside (met ingebouwde CO2-sensor):** bij deze modellen zit een klein bordje met de CO2-sensor op de 2×4 pin interface. Volg dan deze stappen:
+>
+> 1. Haal het CO2-bordje van de basisprint. Bewaar de kleine afstandshouders die vrijkomen.
+> 2. Plaats de meegeleverde PCB-afstandshouder in de basisprint.
+> 3. Duw de add-on op de 2×4 pin interface.
+> 4. Plaats een van de kleine afstandshouders tussen de add-on en het CO2-bordje.
+> 5. Duw het CO2-bordje op de add-on. De add-on heeft hiervoor extra lange pinnen. De CO2-sensor blijft gewoon werken.
+>
+> Stel de add-on na de installatie in op aansturing met de virtual remote. PWM2I2C werkt niet op deze modellen. Zie [CVE-familie](#cve-familie-cve-cve-silent-hru-eco-200).
+
+### Sluit de stroom aan en controleer de leds
+
+1. Steek de stekker van de ventilatie-unit in het stopcontact.
+2. Kijk naar de leds op de add-on. Zie [Hardware revisies](#hardware-revisies) voor de plaats van de leds.
+
+| Led | Wat je ziet | Betekenis |
+|---|---|---|
+| Itho status led | Kort aan, daarna uit | De add-on communiceert met de basisprint |
+| Wifi status led | Knippert | De add-on heeft een access point gestart |
+
+### Sluit de unit
+
+1. Sluit het kastje van de basisprint.
+2. Plaats de deksel terug op de unit.
+
+De add-on is nu geïnstalleerd. Ga verder met [Add-on verbinden met wifi](#add-on-verbinden-met-wifi).
 
 ---
 
 ## Fysieke Installatie non-CVE Add-on
 
-Om de add-on (PCB) goed te beschermen, leveren wij deze in een antistatisch zakje. Indien u een behuizing mee besteld hebt is de add-on al in de behuizing geplaatst. Laat de add-on in de behuizing zitten, het verwijderen van de print uit de behuizing kan de behuizing beschadigen.
+De add-on is een printplaat (PCB). De add-on zit ter bescherming in een antistatisch zakje.
 
-Hieronder volgt een genummerde lijst met handelingen, om de fysieke installatie van de add-on te realiseren.
+Heb je een behuizing besteld? Dan zit de add-on al in de behuizing.
 
-1. Haal, indien van toepassing, de add-on uit het antistatische zakje;
-2. Zoek de COM/Service poort op je Itho device. Dit is aansluiting die lijkt op een netwerkpoort (RJ45 connector). Sluit de add-on met een goede, korte (CAT6a, STP, 25cm) netwerk kabel aan op de COM/Service poort;
-3. De add-on is geïnstalleerd en zal een access point starten.
+> **Let op:** haal de add-on niet uit de behuizing. De behuizing kan daardoor beschadigen.
 
-**Nb.** Stroom voor de add-on komt via de netwerkkabel vanuit de aangesloten Itho. In uitzonderlijke gevallen lijkt de Itho niet voldoende stroom te kunnen leveren (bepaalde revisies van de HRU ECO 300). Hierdoor is de communicatie met de HRU niet altijd stabiel. Sluit in dat geval een USB voeding aan op de add-on. In alle andere gevallen is dit niet nodig.
+**Je hebt nodig:** een korte netwerkkabel van goede kwaliteit (CAT6a, STP, 25 cm).
+
+1. Zit de add-on in een antistatisch zakje? Haal de add-on dan uit het zakje.
+2. Zoek de COM/Service poort op je Itho unit. Deze poort lijkt op een netwerkpoort (RJ45 connector).
+3. Sluit de netwerkkabel aan op de add-on.
+4. Sluit de andere kant van de kabel aan op de COM/Service poort.
+
+De add-on is nu geïnstalleerd. De add-on start een access point. Ga verder met [Add-on verbinden met wifi](#add-on-verbinden-met-wifi).
+
+### Voeding
+
+De add-on krijgt stroom van de Itho unit via de netwerkkabel. In bijna alle gevallen is dat genoeg.
+
+Sommige revisies van de HRU ECO 300 leveren niet genoeg stroom. De communicatie met de HRU is dan niet stabiel. Sluit in dat geval een USB-voeding aan op de add-on.
 
 ---
 
 ## Extra informatie voor de HRU ECO 250 en HRU ECO 300
 
-Om de add-on te kunnen gebruiken met de HRU ECO 250 en HRU ECO 300 zijn een adapter bordje en PCI-e splitter kabel nodig.
+Voor de HRU ECO 250 en de HRU ECO 300 heb je twee extra onderdelen nodig:
 
-Om deze te installeren:
+- Een adapterbordje.
+- Een PCI-e splitterkabel.
 
-1. Verwijder de PCI-e kabel uit de HMI van de HRU.
-2. Sluit de PCI-e kabel van de HMI aan op de PCI-e splitterkabel.
-3. Sluit 1 kant van de splitterkabel aan op de HMI, sluit de overgebleven kant aan op het HRU ECO 250/300 adapter bordje.
-4. Met de netwerkkabel kan het adapter bordje verbonden worden met de add-on.
+### Installeer het adapterbordje
+
+1. Haal de PCI-e kabel uit de HMI van de HRU.
+2. Sluit deze PCI-e kabel aan op de PCI-e splitterkabel.
+3. Sluit één kant van de splitterkabel aan op de HMI.
+4. Sluit de andere kant van de splitterkabel aan op het adapterbordje.
+5. Verbind het adapterbordje met de add-on via de netwerkkabel.
 
 ![HRU ECO 250/300 adapter installatie](images/04-hru250-300-adapter-installed.png)
 
 ### Bediening van de HRU ECO 250 en HRU ECO 300
 
-Deze modellen zijn iets beperkter in de bediening via de add-on in vergelijking met andere Itho modellen. Om deze HRU te bedienen moet je gebruik maken van de CC1101 RF module op de add-on. De Virtual Remote optie werkt bij deze HRU modellen niet.
+De add-on kan deze modellen alleen bedienen met de CC1101 RF module. De virtual remote werkt niet op deze modellen.
 
-Om gebruik te maken van de RF module moet deze via de web interface van de add-on geactiveerd worden, dat kan onder het menu "System settings". Na een reboot komt er een menu item bij genaamd "RF Devices". Hier kan een RF device geconfigureerd worden. Dit RF device moet vervolgens gekoppeld worden aan de HRU. Volg hiervoor dezelfde procedure als waarmee ook fysieke remotes gekoppeld worden.
+Je hoeft de RF module niet te activeren. De add-on vindt de RF module bij het opstarten en activeert de module automatisch.
+
+De Setup Wizard helpt je:
+
+1. In de stap **Device** herkent de wizard de HRU ECO 250 of HRU ECO 300. De wizard verbergt de instellingen van de virtual remote en toont een melding dat een RF-remote nodig is.
+2. Configureer in de stap **RF** een RF-remote met de *Remote function* **Send**.
+3. Koppel (join) deze RF-remote aan de HRU. De procedure is dezelfde als voor een fysieke remote.
+
+Heb je de stap **RF** in de wizard overgeslagen? Dan kun je dit later doen op de pagina **RF Devices**.
+
+> **Let op:** toont het menu geen **RF Devices**? Ga dan naar de pagina **System settings**. Controleer of de RF module aan staat. Herstart daarna de add-on.
 
 ---
 

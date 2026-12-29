@@ -59,57 +59,126 @@ This manual, the plug-ins for e.g. Home Assistant and Homey, the wiki and furthe
 
 ## Physical Installation CVE Add-on
 
-To properly protect the add-on (PCB), we deliver it in an antistatic bag.
+The add-on is a circuit board (PCB). It comes in an antistatic bag for protection.
 
-Below is a numbered list of steps to complete the installation of the add-on.
+**In the bag:**
 
-1. Take the add-on out of the antistatic bag;
-2. Besides the add-on, you will also find a PCB spacer; set it aside for now.
-3. Now disconnect power from the Itho ventilation unit by pulling the plug from the wall socket;
-4. To reach the Itho's main board, remove the cover of the unit. This can be done by releasing the clips on the top and bottom with a flat screwdriver. You now see the housing that contains the main board; it is easily reached by opening the little door, or in case of a black cap it can be removed by combining some sideways pressure with an upward pulling motion. See the manufacturer's installation & user manual for any other/specific instructions;
-5. Now place the PCB spacer with the curved / short side into the hole on the Itho main board that matches the hole on the add-on. Using this spacer reduces the chance of soldered joints vibrating loose over time. This step can optionally also be done after testing the add-on;
-6. Placing the add-on requires no special tools or other materials.
-   You can place the add-on by mounting it onto the 2×4 pin interface.
-   See Installation example, circled in red, for where the 2×4 pin interface is located on the main board;
-   > **CVE-S Optima Inside (with built-in CO2 sensor):** on these models a small plug-on board with the CO2 sensor already sits on the 2×4 pin interface. Take this board off the main board and place the add-on on the freed header. The add-on comes with extra long headers: plug the CO2 board on top of the add-on afterwards, so it keeps working. The supplied spacer goes between the main board and the add-on; between the add-on and the CO2 board reuse one of the small spacers that come free when you take the CO2 board off. After the installation set the add-on to virtual remote control: PWM2I2C does not work on these models, see [CVE family](#cve-family-cve-cve-silent-hru-eco-200);
-7. Now restore power to the Itho by inserting the plug into the wall socket.
-8. If initialization is successful, the Itho status LED (see Hardware revisions) lights up briefly. After that it stays off. This indicates that communication between the Itho main board and the add-on has started successfully. The WiFi status LED will blink to indicate that an access point has been started.
-9. The add-on is now installed; close the main board housing and place the cover back on the unit.
+- The add-on.
+- A PCB spacer.
+
+**Tools:** a flat screwdriver, to open the cover of the unit. You do not need tools to place the add-on.
+
+> **Warning:** pull the plug of the ventilation unit from the wall socket before you open the unit.
+
+### Open the unit
+
+1. Take the add-on and the PCB spacer out of the bag.
+2. Pull the plug of the ventilation unit from the wall socket.
+3. Find the protruding notches at the top and the bottom of the unit. They hold the cover.
+4. Push the flat screwdriver between the cover and a notch. Pry the cover loose from the notch.
+5. Do this for each notch.
+6. Remove the cover. You now see the housing of the main board.
+7. Open the housing:
+   - Housing with a small door: put the flat screwdriver in the middle of the door and open the door.
+   - Housing with a black cap: hold the cap at both ends. Push the ends sideways and pull the cap up at the same time.
+
+If your unit is different, read the installation manual of the manufacturer.
+
+### Place the add-on
+
+1. Find the 2×4 pin interface on the main board. The red circle in the [Installation example](#installation-example) shows the location.
+2. Find the hole in the main board that aligns with the hole in the add-on.
+3. Push the short, curved end of the PCB spacer into this hole.
+4. Push the add-on onto the 2×4 pin interface. The spacer goes into the hole of the add-on.
+
+The spacer holds the add-on in position. Without the spacer, vibration can break the solder joints after some time. If you want to test the add-on first, you can place the spacer after the test.
+
+> **CVE-S Optima Inside (with built-in CO2 sensor):** on these models a small CO2 sensor board is on the 2×4 pin interface. Do these steps instead:
+>
+> 1. Remove the CO2 sensor board from the main board. Keep the small spacers that come free.
+> 2. Put the supplied PCB spacer in the main board.
+> 3. Push the add-on onto the 2×4 pin interface.
+> 4. Put one of the small spacers between the add-on and the CO2 sensor board.
+> 5. Push the CO2 sensor board onto the add-on. The add-on has extra long pins for this. The CO2 sensor continues to operate.
+>
+> After the installation, set the add-on to virtual remote control. PWM2I2C does not work on these models. See [CVE family](#cve-family-cve-cve-silent-hru-eco-200).
+
+### Connect the power and check the LEDs
+
+1. Put the plug of the ventilation unit into the wall socket.
+2. Look at the LEDs on the add-on. See [Hardware revisions](#hardware-revisions) for their location.
+
+| LED | What you see | Meaning |
+|---|---|---|
+| Itho status LED | On for a short time, then off | The add-on communicates with the main board |
+| Wifi status LED | Blinks | The add-on started an access point |
+
+### Close the unit
+
+1. Close the housing of the main board.
+2. Put the cover back on the unit.
+
+The add-on is now installed. Continue with [Connecting the add-on to wifi](#connecting-the-add-on-to-wifi).
 
 ---
 
 ## Physical Installation non-CVE Add-on
 
-To properly protect the add-on (PCB), we deliver it in an antistatic bag. If you ordered an enclosure with it, the add-on is already placed in the enclosure. Leave the add-on in the enclosure; removing the board from the enclosure can damage the enclosure.
+The add-on is a circuit board (PCB). It comes in an antistatic bag for protection.
 
-Below is a numbered list of steps to complete the physical installation of the add-on.
+If you ordered an enclosure, the add-on is already in the enclosure.
 
-1. If applicable, take the add-on out of the antistatic bag;
-2. Find the COM/Service port on your Itho device. This is a connection that looks like a network port (RJ45 connector). Connect the add-on to the COM/Service port with a good, short (CAT6a, STP, 25cm) network cable;
-3. The add-on is installed and will start an access point.
+> **Caution:** do not remove the add-on from the enclosure. This can damage the enclosure.
 
-**Note.** Power for the add-on comes through the network cable from the connected Itho. In exceptional cases the Itho appears unable to supply enough power (certain revisions of the HRU ECO 300). As a result, communication with the HRU is not always stable. In that case, connect a USB power supply to the add-on. In all other cases this is not necessary.
+**You need:** a short network cable of good quality (CAT6a, STP, 25 cm).
+
+1. If the add-on is in an antistatic bag, take it out of the bag.
+2. Find the COM/Service port on your Itho unit. This port looks like a network port (RJ45 connector).
+3. Connect the network cable to the add-on.
+4. Connect the other end of the cable to the COM/Service port.
+
+The add-on is now installed. It starts an access point. Continue with [Connecting the add-on to wifi](#connecting-the-add-on-to-wifi).
+
+### Power supply
+
+The add-on gets its power from the Itho unit through the network cable. In almost all cases this is sufficient.
+
+Some revisions of the HRU ECO 300 do not supply sufficient power. The communication with the HRU is then not stable. If this occurs, connect a USB power supply to the add-on.
 
 ---
 
 ## Additional information for the HRU ECO 250 and HRU ECO 300
 
-To use the add-on with the HRU ECO 250 and HRU ECO 300, an adapter board and a PCI-e splitter cable are required.
+For the HRU ECO 250 and the HRU ECO 300 you need two more parts:
 
-To install these:
+- An adapter board.
+- A PCI-e splitter cable.
 
-1. Remove the PCI-e cable from the HRU's HMI.
-2. Connect the PCI-e cable of the HMI to the PCI-e splitter cable.
-3. Connect one end of the splitter cable to the HMI, and the remaining end to the HRU ECO 250/300 adapter board.
-4. The adapter board can be connected to the add-on with the network cable.
+### Install the adapter board
+
+1. Disconnect the PCI-e cable from the HMI of the HRU.
+2. Connect this PCI-e cable to the PCI-e splitter cable.
+3. Connect one end of the splitter cable to the HMI.
+4. Connect the other end of the splitter cable to the adapter board.
+5. Connect the adapter board to the add-on with the network cable.
 
 ![HRU ECO 250/300 adapter installation](images/04-hru250-300-adapter-installed.png)
 
 ### Controlling the HRU ECO 250 and HRU ECO 300
 
-These models are somewhat more limited in control via the add-on compared to other Itho models. To control this HRU you must use the CC1101 RF module on the add-on. The Virtual Remote option does not work on these HRU models.
+The add-on can control these models only with its CC1101 RF module. The virtual remote does not work on these models.
 
-To use the RF module it must be activated via the add-on's web interface, under the "System settings" menu. After a reboot, an additional menu item named "RF Devices" appears. Here an RF device can be configured. This RF device must then be paired with the HRU. Follow the same procedure used to pair physical remotes.
+You do not need to activate the RF module. The add-on finds the RF module when it starts and activates it automatically.
+
+The Setup Wizard helps you:
+
+1. In the step **Device**, the wizard detects the HRU ECO 250 or HRU ECO 300. It hides the virtual remote settings and shows a note that an RF remote is necessary.
+2. In the step **RF**, configure an RF remote with the *Remote function* **Send**.
+3. Pair (join) this RF remote with the HRU. The procedure is the same as for a physical remote.
+
+If you skipped the step **RF** in the wizard, you can do this later on the **RF Devices** page.
+
+> **Note:** if the menu does not show **RF Devices**, go to the **System settings** page. Make sure that the RF module is set to on. Then restart the add-on.
 
 ---
 
