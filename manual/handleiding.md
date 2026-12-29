@@ -193,53 +193,77 @@ Heb je de stap **RF** in de wizard overgeslagen? Dan kun je dit later doen op de
 
 ## Add-on verbinden met wifi
 
-Hieronder staan de stappen om de add-on met je wifi-netwerk te verbinden en de basisinstellingen te maken.
+Dit hoofdstuk vertelt hoe je de add-on met je wifi-netwerk verbindt en hoe je de basisinstellingen maakt.
+
+Je hebt een telefoon, een tablet of een computer met wifi nodig.
+
+> **Let op:** de add-on kan alleen 2,4 GHz wifi-netwerken gebruiken. 5 GHz netwerken werken niet.
 
 ### Verbinden met de add-on
 
-1. Na het aansluiten start de add-on automatisch een WiFi access point. De WiFi status led knippert dan 1x per seconde (zie Hardware revisies).
+Na de installatie start de add-on een eigen wifi-netwerk: het access point. De wifi status led knippert dan één keer per seconde.
 
-   Let op: zolang de add-on nog geen verbinding heeft met je WiFi-netwerk, blijft het access point actief. Zodra de add-on verbonden is, schakelt het access point na de ingestelde tijd (standaard 15 minuten) automatisch uit. Deze tijd is aan te passen in de instellingen.
-
-2. Maak met je telefoon, tablet of computer verbinding met het WiFi netwerk van de add-on:
-   - Netwerknaam (SSID): **nrg-itho-XXXX** (de laatste 4 tekens zijn uniek per add-on)
+1. Open de wifi-instellingen van je telefoon, tablet of computer.
+2. Maak verbinding met het wifi-netwerk van de add-on:
+   - Netwerknaam (SSID): **nrg-itho-XXXX**. De laatste 4 tekens zijn voor elke add-on anders.
    - Wachtwoord: **password**
+3. Open een browser.
+4. Ga naar `http://nrg-itho-XXXX.local`. Vervang XXXX door de 4 tekens uit de netwerknaam.
 
-3. Open een browser en ga naar:
-   `http://nrg-itho-XXXX.local` (vervang XXXX door de 4 tekens uit de netwerknaam)
-   Werkt dit niet (bijv. op Android)? Ga dan naar <http://192.168.4.1>
+Werkt dit adres niet? Ga dan naar <http://192.168.4.1>. Dit komt bijvoorbeeld voor op Android.
+
+Het access point blijft aan totdat de add-on verbinding heeft met je wifi-netwerk. Daarna gaat het access point na 15 minuten uit. Je kunt deze tijd aanpassen bij *AP time out* op de pagina **WiFi setup**.
 
 ### Setup Wizard
 
-Vanaf firmware versie 3.0 start automatisch een Setup Wizard die je in een aantal stappen door de configuratie leidt:
+De Setup Wizard start automatisch. De wizard heeft vijf stappen. De wizard slaat de stappen over die niet voor jouw add-on gelden.
 
 **Stap 1: WiFi**
 
-Vul de naam (SSID) en het wachtwoord van je eigen WiFi netwerk in. Optioneel kun je een eigen hostname instellen. Klik op Connect en wacht tot de verbinding bevestigd wordt. Noteer het IP-adres dat getoond wordt: dit heb je nodig om de add-on later te bereiken vanuit je eigen netwerk.
+1. Kijk in de lijst *Available networks* en kies je wifi-netwerk. Staat je netwerk niet in de lijst? Klik dan op **Scan again**.
+2. Typ het wachtwoord van je wifi-netwerk.
+3. Wil je een andere naam voor de add-on? Pas dan de *Hostname* aan.
+4. Klik op **Connect**.
+5. Wacht tot de pagina *Connected to* toont met de naam van je netwerk en een IP-adres.
+6. Schrijf dit IP-adres op. Je hebt het later nodig om de web interface vanuit je eigen netwerk te openen.
+
+Lukt de verbinding niet? Dan toont de pagina de oorzaak: het wachtwoord is fout of het netwerk is niet gevonden. Verbeter de invoer en klik opnieuw op **Connect**.
 
 **Stap 2: Device**
 
-De wizard detecteert automatisch welk type Itho apparaat is aangesloten (bijv. CVE-Silent, HRU 350, DemandFlow) en stelt de meest voorkomende standaardinstellingen in. Bij apparaten zonder I2C-verbinding (bijv. HRU 400) wordt de optie aangeboden om RF standalone modus te activeren.
+De wizard herkent het type van je ventilatie-unit, bijvoorbeeld CVE-Silent, HRU 350 of DemandFlow. De wizard kiest de meest gebruikte instellingen voor dit type. Je kunt ze aanpassen.
 
-**Stap 3: RF** (wordt overgeslagen als er geen CC1101 RF module aanwezig is)
+Heeft je unit geen aansluiting voor I2C-communicatie (bijvoorbeeld de HRU 400)? Dan biedt de wizard de RF standalone modus aan. In deze modus bedient de add-on de unit alleen met RF-commando's.
 
-Hier configureer je de RF-afstandsbedieningen. Je kunt een afstandsbediening koppelen (join) met de Itho apparaat, of deze stap overslaan en later via het menu "RF Devices" instellen.
+**Stap 3: RF**
 
-Werk je in RF-standalone modus (een apparaat zonder I2C, bijvoorbeeld de HRU 400)? Dan is dit het moment om een geëmuleerde RFT CO2-remote aan de Itho te koppelen; daarmee stuur je het apparaat vervolgens aan en lees je de status uit.
+De wizard slaat deze stap over als de add-on geen CC1101 RF module heeft.
 
-**Stap 4: MQTT** (optioneel)
+In deze stap configureer je de RF-remotes. Je kunt nu een remote koppelen (join) aan de ventilatie-unit. Je kunt deze stap ook overslaan en dit later doen op de pagina **RF Devices**.
 
-Vul de gegevens van je MQTT server in als je de add-on wilt koppelen aan Home Assistant, Domoticz of een ander domotica platform via MQTT. Schakel eventueel Home Assistant MQTT Auto Discovery in zodat de add-on automatisch als apparaat in Home Assistant verschijnt.
+Koppel (join) in RF standalone modus in deze stap een geëmuleerde RFT CO2-remote aan de unit. De add-on gebruikt deze remote om de unit te bedienen en de status uit te lezen.
 
-**Stap 5: HA Discovery** (wordt overgeslagen als MQTT niet is ingeschakeld)
+**Stap 4: MQTT**
 
-Configureer welke sensoren en statusinformatie via HA Auto Discovery beschikbaar worden gesteld aan Home Assistant.
+Deze stap is optioneel. Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen aan Home Assistant, Domoticz of andere domotica software.
+
+Gebruik je Home Assistant met MQTT? Dan kun je Home Assistant MQTT Auto Discovery aanzetten. De add-on verschijnt dan automatisch als apparaat in Home Assistant.
+
+**Stap 5: HA**
+
+De wizard slaat deze stap over als MQTT uit staat.
+
+Kies de sensoren en de statusinformatie die de add-on via HA Auto Discovery naar Home Assistant stuurt.
 
 ### Na de wizard
 
-Verbind je telefoon/computer weer met je eigen WiFi netwerk en open de browser op het IP-adres uit de wizard.
+De wizard slaat de instellingen op en toont *Setup complete!*
 
-Alle instellingen zijn ook achteraf aan te passen via de web interface. De wizard hoeft niet opnieuw doorlopen te worden.
+1. Verbind je telefoon, tablet of computer weer met je eigen wifi-netwerk.
+2. Open een browser.
+3. Ga naar het IP-adres dat je in stap 1 van de wizard hebt opgeschreven.
+
+Je ziet nu de web interface van de add-on. Je kunt alle instellingen later aanpassen in de web interface. Het is niet nodig om de wizard opnieuw te doorlopen.
 
 ---
 

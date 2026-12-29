@@ -245,39 +245,58 @@
 <blockquote>
 <p><strong>Let op:</strong> toont het menu geen <strong>RF Devices</strong>? Ga dan naar de pagina <strong>System settings</strong>. Controleer of de RF module aan staat. Herstart daarna de add-on.</p>
 </blockquote></section><section class="im-chapter" id="nl-add-on-verbinden-met-wifi"><h2>Add-on verbinden met wifi</h2>
-<p>Hieronder staan de stappen om de add-on met je wifi-netwerk te verbinden en de basisinstellingen te maken.</p>
+<p>Dit hoofdstuk vertelt hoe je de add-on met je wifi-netwerk verbindt en hoe je de basisinstellingen maakt.</p>
+<p>Je hebt een telefoon, een tablet of een computer met wifi nodig.</p>
+<blockquote>
+<p><strong>Let op:</strong> de add-on kan alleen 2,4 GHz wifi-netwerken gebruiken. 5 GHz netwerken werken niet.</p>
+</blockquote>
 <h3 id="nl-verbinden-met-de-add-on">Verbinden met de add-on</h3>
+<p>Na de installatie start de add-on een eigen wifi-netwerk: het access point. De wifi status led knippert dan één keer per seconde.</p>
 <ol>
-<li><p>Na het aansluiten start de add-on automatisch een WiFi access point. De WiFi status led knippert dan 1x per seconde (zie Hardware revisies).</p>
-<p>Let op: zolang de add-on nog geen verbinding heeft met je WiFi-netwerk, blijft het access point actief. Zodra de add-on verbonden is, schakelt het access point na de ingestelde tijd (standaard 15 minuten) automatisch uit. Deze tijd is aan te passen in de instellingen.</p>
-</li>
-<li><p>Maak met je telefoon, tablet of computer verbinding met het WiFi netwerk van de add-on:</p>
-<ul>
-<li>Netwerknaam (SSID): <strong>nrg-itho-XXXX</strong> (de laatste 4 tekens zijn uniek per add-on)</li>
+<li>Open de wifi-instellingen van je telefoon, tablet of computer.</li>
+<li>Maak verbinding met het wifi-netwerk van de add-on:<ul>
+<li>Netwerknaam (SSID): <strong>nrg-itho-XXXX</strong>. De laatste 4 tekens zijn voor elke add-on anders.</li>
 <li>Wachtwoord: <strong>password</strong></li>
 </ul>
 </li>
-<li><p>Open een browser en ga naar:
-<code>http://nrg-itho-XXXX.local</code> (vervang XXXX door de 4 tekens uit de netwerknaam)
-Werkt dit niet (bijv. op Android)? Ga dan naar <a href="http://192.168.4.1">http://192.168.4.1</a></p>
-</li>
+<li>Open een browser.</li>
+<li>Ga naar <code>http://nrg-itho-XXXX.local</code>. Vervang XXXX door de 4 tekens uit de netwerknaam.</li>
 </ol>
+<p>Werkt dit adres niet? Ga dan naar <a href="http://192.168.4.1">http://192.168.4.1</a>. Dit komt bijvoorbeeld voor op Android.</p>
+<p>Het access point blijft aan totdat de add-on verbinding heeft met je wifi-netwerk. Daarna gaat het access point na 15 minuten uit. Je kunt deze tijd aanpassen bij <em>AP time out</em> op de pagina <strong>WiFi setup</strong>.</p>
 <h3 id="nl-setup-wizard">Setup Wizard</h3>
-<p>Vanaf firmware versie 3.0 start automatisch een Setup Wizard die je in een aantal stappen door de configuratie leidt:</p>
+<p>De Setup Wizard start automatisch. De wizard heeft vijf stappen. De wizard slaat de stappen over die niet voor jouw add-on gelden.</p>
 <p><strong>Stap 1: WiFi</strong></p>
-<p>Vul de naam (SSID) en het wachtwoord van je eigen WiFi netwerk in. Optioneel kun je een eigen hostname instellen. Klik op Connect en wacht tot de verbinding bevestigd wordt. Noteer het IP-adres dat getoond wordt: dit heb je nodig om de add-on later te bereiken vanuit je eigen netwerk.</p>
+<ol>
+<li>Kijk in de lijst <em>Available networks</em> en kies je wifi-netwerk. Staat je netwerk niet in de lijst? Klik dan op <strong>Scan again</strong>.</li>
+<li>Typ het wachtwoord van je wifi-netwerk.</li>
+<li>Wil je een andere naam voor de add-on? Pas dan de <em>Hostname</em> aan.</li>
+<li>Klik op <strong>Connect</strong>.</li>
+<li>Wacht tot de pagina <em>Connected to</em> toont met de naam van je netwerk en een IP-adres.</li>
+<li>Schrijf dit IP-adres op. Je hebt het later nodig om de web interface vanuit je eigen netwerk te openen.</li>
+</ol>
+<p>Lukt de verbinding niet? Dan toont de pagina de oorzaak: het wachtwoord is fout of het netwerk is niet gevonden. Verbeter de invoer en klik opnieuw op <strong>Connect</strong>.</p>
 <p><strong>Stap 2: Device</strong></p>
-<p>De wizard detecteert automatisch welk type Itho apparaat is aangesloten (bijv. CVE-Silent, HRU 350, DemandFlow) en stelt de meest voorkomende standaardinstellingen in. Bij apparaten zonder I2C-verbinding (bijv. HRU 400) wordt de optie aangeboden om RF standalone modus te activeren.</p>
-<p><strong>Stap 3: RF</strong> (wordt overgeslagen als er geen CC1101 RF module aanwezig is)</p>
-<p>Hier configureer je de RF-afstandsbedieningen. Je kunt een afstandsbediening koppelen (join) met de Itho apparaat, of deze stap overslaan en later via het menu &quot;RF Devices&quot; instellen.</p>
-<p>Werk je in RF-standalone modus (een apparaat zonder I2C, bijvoorbeeld de HRU 400)? Dan is dit het moment om een geëmuleerde RFT CO2-remote aan de Itho te koppelen; daarmee stuur je het apparaat vervolgens aan en lees je de status uit.</p>
-<p><strong>Stap 4: MQTT</strong> (optioneel)</p>
-<p>Vul de gegevens van je MQTT server in als je de add-on wilt koppelen aan Home Assistant, Domoticz of een ander domotica platform via MQTT. Schakel eventueel Home Assistant MQTT Auto Discovery in zodat de add-on automatisch als apparaat in Home Assistant verschijnt.</p>
-<p><strong>Stap 5: HA Discovery</strong> (wordt overgeslagen als MQTT niet is ingeschakeld)</p>
-<p>Configureer welke sensoren en statusinformatie via HA Auto Discovery beschikbaar worden gesteld aan Home Assistant.</p>
+<p>De wizard herkent het type van je ventilatie-unit, bijvoorbeeld CVE-Silent, HRU 350 of DemandFlow. De wizard kiest de meest gebruikte instellingen voor dit type. Je kunt ze aanpassen.</p>
+<p>Heeft je unit geen aansluiting voor I2C-communicatie (bijvoorbeeld de HRU 400)? Dan biedt de wizard de RF standalone modus aan. In deze modus bedient de add-on de unit alleen met RF-commando&#39;s.</p>
+<p><strong>Stap 3: RF</strong></p>
+<p>De wizard slaat deze stap over als de add-on geen CC1101 RF module heeft.</p>
+<p>In deze stap configureer je de RF-remotes. Je kunt nu een remote koppelen (join) aan de ventilatie-unit. Je kunt deze stap ook overslaan en dit later doen op de pagina <strong>RF Devices</strong>.</p>
+<p>Koppel (join) in RF standalone modus in deze stap een geëmuleerde RFT CO2-remote aan de unit. De add-on gebruikt deze remote om de unit te bedienen en de status uit te lezen.</p>
+<p><strong>Stap 4: MQTT</strong></p>
+<p>Deze stap is optioneel. Vul de gegevens van je MQTT-server in als je de add-on via MQTT wilt koppelen aan Home Assistant, Domoticz of andere domotica software.</p>
+<p>Gebruik je Home Assistant met MQTT? Dan kun je Home Assistant MQTT Auto Discovery aanzetten. De add-on verschijnt dan automatisch als apparaat in Home Assistant.</p>
+<p><strong>Stap 5: HA</strong></p>
+<p>De wizard slaat deze stap over als MQTT uit staat.</p>
+<p>Kies de sensoren en de statusinformatie die de add-on via HA Auto Discovery naar Home Assistant stuurt.</p>
 <h3 id="nl-na-de-wizard">Na de wizard</h3>
-<p>Verbind je telefoon/computer weer met je eigen WiFi netwerk en open de browser op het IP-adres uit de wizard.</p>
-<p>Alle instellingen zijn ook achteraf aan te passen via de web interface. De wizard hoeft niet opnieuw doorlopen te worden.</p></section><section class="im-chapter" id="nl-itho-bedienen"><h2>Itho bedienen</h2>
+<p>De wizard slaat de instellingen op en toont <em>Setup complete!</em></p>
+<ol>
+<li>Verbind je telefoon, tablet of computer weer met je eigen wifi-netwerk.</li>
+<li>Open een browser.</li>
+<li>Ga naar het IP-adres dat je in stap 1 van de wizard hebt opgeschreven.</li>
+</ol>
+<p>Je ziet nu de web interface van de add-on. Je kunt alle instellingen later aanpassen in de web interface. Het is niet nodig om de wizard opnieuw te doorlopen.</p></section><section class="im-chapter" id="nl-itho-bedienen"><h2>Itho bedienen</h2>
 <p>De Itho is nu te bedienen via de web interface van de add-on (<a href="http://nrg-itho-A1B2.local">http://nrg-itho-A1B2.local</a>, A1B2 vervangen), via een domotica-koppeling (zie <a href="#nl-koppelen-met-domotica">Koppelen met domotica</a>) of rechtstreeks via de API.</p>
 <p>Er zijn verschillende mogelijkheden om de Itho te bedienen en de instellingen aan te passen.</p>
 <p>Voor CVE&#39;s, de HRU ECO 150 en de HRU ECO 200 zijn er 2 manieren om de snelheid te regelen: remote-commando&#39;s (virtual of RF) en het traploze PWM2I2C-protocol. Voor andere apparaten (bijvoorbeeld de HRU ECO 350) zijn alleen de remote-commando&#39;s (virtual remote en/of RF-remote) beschikbaar. Voor de HRU ECO 250 en HRU ECO 300 werken uitsluitend RF-remote commando&#39;s. Om RF-remote commando&#39;s te versturen moet de CC1101 RF-module aanwezig zijn op de add-on. Virtual-remote commando&#39;s (waarbij de add-on een fysieke remote emuleert) worden via de fysieke I2C-verbinding met de Itho verstuurd.</p>
@@ -1005,39 +1024,58 @@ Afhankelijk van de productiedatum van de Itho box, kan de print er iets anders u
 <blockquote>
 <p><strong>Note:</strong> if the menu does not show <strong>RF Devices</strong>, go to the <strong>System settings</strong> page. Make sure that the RF module is set to on. Then restart the add-on.</p>
 </blockquote></section><section class="im-chapter" id="en-connecting-the-add-on-to-wifi"><h2>Connecting the add-on to wifi</h2>
-<p>Below are the steps to connect the add-on to your wifi network and make the basic settings.</p>
+<p>This chapter tells you how to connect the add-on to your wifi network and how to make the basic settings.</p>
+<p>You need a phone, a tablet or a computer with wifi.</p>
+<blockquote>
+<p><strong>Note:</strong> the add-on can use only 2.4 GHz wifi networks. It cannot use 5 GHz networks.</p>
+</blockquote>
 <h3 id="en-connecting-to-the-add-on">Connecting to the add-on</h3>
+<p>After the installation, the add-on starts its own wifi network: the access point. The wifi status LED then blinks one time per second.</p>
 <ol>
-<li><p>After connecting, the add-on automatically starts a WiFi access point. The WiFi status LED then blinks once per second (see Hardware revisions).</p>
-<p>Note: as long as the add-on is not yet connected to your WiFi network, the access point stays active. Once the add-on is connected, the access point automatically switches off after the configured time (15 minutes by default). This time can be changed in the settings.</p>
-</li>
-<li><p>Connect your phone, tablet or computer to the add-on&#39;s WiFi network:</p>
-<ul>
-<li>Network name (SSID): <strong>nrg-itho-XXXX</strong> (the last 4 characters are unique per add-on)</li>
+<li>Open the wifi settings of your phone, tablet or computer.</li>
+<li>Connect to the wifi network of the add-on:<ul>
+<li>Network name (SSID): <strong>nrg-itho-XXXX</strong>. The last 4 characters are different for each add-on.</li>
 <li>Password: <strong>password</strong></li>
 </ul>
 </li>
-<li><p>Open a browser and go to:
-<code>http://nrg-itho-XXXX.local</code> (replace XXXX with the 4 characters from the network name)
-Doesn&#39;t work (e.g. on Android)? Then go to <a href="http://192.168.4.1">http://192.168.4.1</a></p>
-</li>
+<li>Open a browser.</li>
+<li>Go to <code>http://nrg-itho-XXXX.local</code>. Replace XXXX with the 4 characters from the network name.</li>
 </ol>
+<p>If this address does not work, go to <a href="http://192.168.4.1">http://192.168.4.1</a>. This occurs, for example, on Android.</p>
+<p>The access point stays on until the add-on has a connection to your wifi network. After that, the access point goes off after 15 minutes. You can change this time at <em>AP time out</em> on the <strong>WiFi setup</strong> page.</p>
 <h3 id="en-setup-wizard">Setup Wizard</h3>
-<p>From firmware version 3.0 onward, a Setup Wizard automatically starts and guides you through the configuration in a number of steps:</p>
+<p>The Setup Wizard starts automatically. It has five steps. The wizard skips the steps that do not apply to your add-on.</p>
 <p><strong>Step 1: WiFi</strong></p>
-<p>Enter the name (SSID) and password of your own WiFi network. Optionally you can set a custom hostname. Click Connect and wait until the connection is confirmed. Note the IP address that is shown: you need it to reach the add-on later from your own network.</p>
+<ol>
+<li>Look at the list <em>Available networks</em> and select your wifi network. If your network is not in the list, click <strong>Scan again</strong>.</li>
+<li>Type the password of your wifi network.</li>
+<li>If you want a different name for the add-on, change the <em>Hostname</em>.</li>
+<li>Click <strong>Connect</strong>.</li>
+<li>Wait until the page shows <em>Connected to</em> with the name of your network and an IP address.</li>
+<li>Write down this IP address. You need it later to open the web interface from your own network.</li>
+</ol>
+<p>If the connection fails, the page tells you the cause: the password is wrong or the network was not found. Correct the entry and click <strong>Connect</strong> again.</p>
 <p><strong>Step 2: Device</strong></p>
-<p>The wizard automatically detects which type of Itho device is connected (e.g. CVE-Silent, HRU 350, DemandFlow) and applies the most common default settings. For devices without an I2C connection (e.g. the HRU 400), the option to activate RF standalone mode is offered.</p>
-<p><strong>Step 3: RF</strong> (skipped if no CC1101 RF module is present)</p>
-<p>Here you configure the RF remotes. You can pair (join) a remote with the Itho device, or skip this step and set it up later via the &quot;RF Devices&quot; menu.</p>
-<p>Working in RF-standalone mode (a device without I2C, for example the HRU 400)? Then this is the moment to pair an emulated RFT CO2 remote with the Itho; you then use it to control the device and read out its status.</p>
-<p><strong>Step 4: MQTT</strong> (optional)</p>
-<p>Enter the details of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or another home automation platform via MQTT. Optionally enable Home Assistant MQTT Auto Discovery so the add-on automatically appears as a device in Home Assistant.</p>
-<p><strong>Step 5: HA Discovery</strong> (skipped if MQTT is not enabled)</p>
-<p>Configure which sensors and status information are made available to Home Assistant via HA Auto Discovery.</p>
+<p>The wizard detects the type of your ventilation unit, for example CVE-Silent, HRU 350 or DemandFlow. It selects the most common settings for this type. You can change them.</p>
+<p>If your unit has no connection for I2C communication (for example the HRU 400), the wizard offers RF standalone mode. In this mode the add-on controls the unit only with RF commands.</p>
+<p><strong>Step 3: RF</strong></p>
+<p>The wizard skips this step if the add-on has no CC1101 RF module.</p>
+<p>In this step you configure the RF remotes. You can pair (join) a remote with the ventilation unit now. You can also skip this step and do it later on the <strong>RF Devices</strong> page.</p>
+<p>In RF standalone mode, pair (join) an emulated RFT CO2 remote with the unit in this step. The add-on uses this remote to control the unit and to read its status.</p>
+<p><strong>Step 4: MQTT</strong></p>
+<p>This step is optional. Fill in the data of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or other home automation software through MQTT.</p>
+<p>If you use Home Assistant with MQTT, you can set Home Assistant MQTT Auto Discovery to on. The add-on then shows in Home Assistant as a device automatically.</p>
+<p><strong>Step 5: HA</strong></p>
+<p>The wizard skips this step if MQTT is off.</p>
+<p>Select the sensors and the status information that the add-on sends to Home Assistant through HA Auto Discovery.</p>
 <h3 id="en-after-the-wizard">After the wizard</h3>
-<p>Reconnect your phone/computer to your own WiFi network and open the browser at the IP address from the wizard.</p>
-<p>All settings can also be changed afterwards via the web interface. The wizard does not need to be run again.</p></section><section class="im-chapter" id="en-controlling-the-itho"><h2>Controlling the Itho</h2>
+<p>The wizard saves the settings and shows <em>Setup complete!</em></p>
+<ol>
+<li>Connect your phone, tablet or computer to your own wifi network again.</li>
+<li>Open a browser.</li>
+<li>Go to the IP address that you wrote down in step 1 of the wizard.</li>
+</ol>
+<p>You now see the web interface of the add-on. You can change all settings later in the web interface. It is not necessary to do the wizard again.</p></section><section class="im-chapter" id="en-controlling-the-itho"><h2>Controlling the Itho</h2>
 <p>The Itho can now be controlled via the add-on&#39;s web interface (<a href="http://nrg-itho-A1B2.local">http://nrg-itho-A1B2.local</a>, replace A1B2), via a home automation integration (see <a href="#en-connecting-to-home-automation">Connecting to home automation</a>) or directly via the API.</p>
 <p>There are several ways to control the Itho and change its settings.</p>
 <p>For CVE&#39;s, the HRU ECO 150 and the HRU ECO 200 there are 2 ways to control the speed: remote commands (virtual or RF) and the stepless PWM2I2C protocol. For other devices (for example the HRU ECO 350) only the remote commands (virtual remote and/or RF remote) are available. For the HRU ECO 250 and HRU ECO 300 only RF remote commands work. To send RF remote commands the CC1101 RF module must be present on the add-on. Virtual remote commands (where the add-on emulates a physical remote) are sent via the physical I2C connection with the Itho.</p>

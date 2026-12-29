@@ -193,53 +193,77 @@ If you skipped the step **RF** in the wizard, you can do this later on the **RF 
 
 ## Connecting the add-on to wifi
 
-Below are the steps to connect the add-on to your wifi network and make the basic settings.
+This chapter tells you how to connect the add-on to your wifi network and how to make the basic settings.
+
+You need a phone, a tablet or a computer with wifi.
+
+> **Note:** the add-on can use only 2.4 GHz wifi networks. It cannot use 5 GHz networks.
 
 ### Connecting to the add-on
 
-1. After connecting, the add-on automatically starts a WiFi access point. The WiFi status LED then blinks once per second (see Hardware revisions).
+After the installation, the add-on starts its own wifi network: the access point. The wifi status LED then blinks one time per second.
 
-   Note: as long as the add-on is not yet connected to your WiFi network, the access point stays active. Once the add-on is connected, the access point automatically switches off after the configured time (15 minutes by default). This time can be changed in the settings.
-
-2. Connect your phone, tablet or computer to the add-on's WiFi network:
-   - Network name (SSID): **nrg-itho-XXXX** (the last 4 characters are unique per add-on)
+1. Open the wifi settings of your phone, tablet or computer.
+2. Connect to the wifi network of the add-on:
+   - Network name (SSID): **nrg-itho-XXXX**. The last 4 characters are different for each add-on.
    - Password: **password**
+3. Open a browser.
+4. Go to `http://nrg-itho-XXXX.local`. Replace XXXX with the 4 characters from the network name.
 
-3. Open a browser and go to:
-   `http://nrg-itho-XXXX.local` (replace XXXX with the 4 characters from the network name)
-   Doesn't work (e.g. on Android)? Then go to <http://192.168.4.1>
+If this address does not work, go to <http://192.168.4.1>. This occurs, for example, on Android.
+
+The access point stays on until the add-on has a connection to your wifi network. After that, the access point goes off after 15 minutes. You can change this time at *AP time out* on the **WiFi setup** page.
 
 ### Setup Wizard
 
-From firmware version 3.0 onward, a Setup Wizard automatically starts and guides you through the configuration in a number of steps:
+The Setup Wizard starts automatically. It has five steps. The wizard skips the steps that do not apply to your add-on.
 
 **Step 1: WiFi**
 
-Enter the name (SSID) and password of your own WiFi network. Optionally you can set a custom hostname. Click Connect and wait until the connection is confirmed. Note the IP address that is shown: you need it to reach the add-on later from your own network.
+1. Look at the list *Available networks* and select your wifi network. If your network is not in the list, click **Scan again**.
+2. Type the password of your wifi network.
+3. If you want a different name for the add-on, change the *Hostname*.
+4. Click **Connect**.
+5. Wait until the page shows *Connected to* with the name of your network and an IP address.
+6. Write down this IP address. You need it later to open the web interface from your own network.
+
+If the connection fails, the page tells you the cause: the password is wrong or the network was not found. Correct the entry and click **Connect** again.
 
 **Step 2: Device**
 
-The wizard automatically detects which type of Itho device is connected (e.g. CVE-Silent, HRU 350, DemandFlow) and applies the most common default settings. For devices without an I2C connection (e.g. the HRU 400), the option to activate RF standalone mode is offered.
+The wizard detects the type of your ventilation unit, for example CVE-Silent, HRU 350 or DemandFlow. It selects the most common settings for this type. You can change them.
 
-**Step 3: RF** (skipped if no CC1101 RF module is present)
+If your unit has no connection for I2C communication (for example the HRU 400), the wizard offers RF standalone mode. In this mode the add-on controls the unit only with RF commands.
 
-Here you configure the RF remotes. You can pair (join) a remote with the Itho device, or skip this step and set it up later via the "RF Devices" menu.
+**Step 3: RF**
 
-Working in RF-standalone mode (a device without I2C, for example the HRU 400)? Then this is the moment to pair an emulated RFT CO2 remote with the Itho; you then use it to control the device and read out its status.
+The wizard skips this step if the add-on has no CC1101 RF module.
 
-**Step 4: MQTT** (optional)
+In this step you configure the RF remotes. You can pair (join) a remote with the ventilation unit now. You can also skip this step and do it later on the **RF Devices** page.
 
-Enter the details of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or another home automation platform via MQTT. Optionally enable Home Assistant MQTT Auto Discovery so the add-on automatically appears as a device in Home Assistant.
+In RF standalone mode, pair (join) an emulated RFT CO2 remote with the unit in this step. The add-on uses this remote to control the unit and to read its status.
 
-**Step 5: HA Discovery** (skipped if MQTT is not enabled)
+**Step 4: MQTT**
 
-Configure which sensors and status information are made available to Home Assistant via HA Auto Discovery.
+This step is optional. Fill in the data of your MQTT server if you want to connect the add-on to Home Assistant, Domoticz or other home automation software through MQTT.
+
+If you use Home Assistant with MQTT, you can set Home Assistant MQTT Auto Discovery to on. The add-on then shows in Home Assistant as a device automatically.
+
+**Step 5: HA**
+
+The wizard skips this step if MQTT is off.
+
+Select the sensors and the status information that the add-on sends to Home Assistant through HA Auto Discovery.
 
 ### After the wizard
 
-Reconnect your phone/computer to your own WiFi network and open the browser at the IP address from the wizard.
+The wizard saves the settings and shows *Setup complete!*
 
-All settings can also be changed afterwards via the web interface. The wizard does not need to be run again.
+1. Connect your phone, tablet or computer to your own wifi network again.
+2. Open a browser.
+3. Go to the IP address that you wrote down in step 1 of the wizard.
+
+You now see the web interface of the add-on. You can change all settings later in the web interface. It is not necessary to do the wizard again.
 
 ---
 
