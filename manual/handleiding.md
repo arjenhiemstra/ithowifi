@@ -662,9 +662,9 @@ Nieuwe Itho CVE units hebben af fabriek een vochtsensor. De add-on leest deze se
 
 ### Units zonder sensor
 
-Oudere Itho modellen hebben geen vochtsensor. Je kunt zelf een temperatuur/vochtsensor van het type SHT30 toevoegen.
+Oudere Itho modellen hebben geen vochtsensor. Je kunt de [temperatuur/vochtsensor uit onze webshop](https://www.nrgwatch.nl/products/hum-temp-sensor-for-itho-cve) zelf inbouwen.
 
-> **Let op:** hiervoor moet je draden aan de add-on solderen. Doe dit alleen als je ervaring hebt met het solderen van elektronica.
+> **Let op:** voor het inbouwen heb je wat technische vaardigheid nodig.
 
 1. Haal de stekker van de ventilatie-unit uit het stopcontact.
 2. Sluit de sensor aan op de add-on. De foto's tonen de aansluitingen van de sensor en de aansluitpunten op de add-on, met rode markeringen en labels.

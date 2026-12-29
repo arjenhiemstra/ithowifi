@@ -662,9 +662,9 @@ New Itho CVE units have a humidity sensor from the factory. The add-on reads thi
 
 ### Units without a sensor
 
-Older Itho models have no humidity sensor. You can add a temperature/humidity sensor of the type SHT30 yourself.
+Older Itho models have no humidity sensor. You can install the [temperature/humidity sensor from our webshop](https://www.nrgwatch.nl/en/products/hum-temp-sensor-for-itho-cve) yourself.
 
-> **Caution:** for this you must solder wires to the add-on. Do this only if you have experience with soldering electronics.
+> **Note:** to install the sensor you need some technical skill.
 
 1. Pull the plug of the ventilation unit from the wall socket.
 2. Connect the sensor to the add-on. The pictures show the connections of the sensor and the connection points on the add-on, with red marks and labels.
