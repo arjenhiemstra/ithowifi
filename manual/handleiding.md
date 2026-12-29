@@ -86,6 +86,8 @@ Is jouw unit anders? Lees dan de installatiehandleiding van de fabrikant.
 
 ### Plaats de add-on
 
+> **Let op:** heb je een CVE-S Optima Inside (met ingebouwde CO2-sensor)? Dan zijn de stappen anders. Zie [Plaats de add-on in een CVE-S Optima Inside](#plaats-de-add-on-in-een-cve-s-optima-inside).
+
 1. Zoek de 2×4 pin interface op de basisprint. De rode cirkel in de foto toont de plaats. De basisprint van jouw unit kan er iets anders uitzien.
 
    ![Itho basisprint met installatie-header in rood omcirkeld](images/13-itho-basisprint-install-header.jpg)
@@ -98,15 +100,17 @@ Is jouw unit anders? Lees dan de installatiehandleiding van de fabrikant.
 
 De afstandshouder houdt de add-on op zijn plaats. Zonder de afstandshouder kunnen soldeerpunten na verloop van tijd lostrillen. Wil je de add-on eerst testen? Dan kun je de afstandshouder na de test plaatsen.
 
-> **CVE-S Optima Inside (met ingebouwde CO2-sensor):** bij deze modellen zit een klein bordje met de CO2-sensor op de 2×4 pin interface. Volg dan deze stappen:
->
-> 1. Haal het CO2-bordje van de basisprint. Bewaar de kleine afstandshouders die vrijkomen.
-> 2. Plaats de meegeleverde PCB-afstandshouder in de basisprint.
-> 3. Duw de add-on op de 2×4 pin interface.
-> 4. Plaats een van de kleine afstandshouders tussen de add-on en het CO2-bordje.
-> 5. Duw het CO2-bordje op de add-on. De add-on heeft hiervoor extra lange pinnen. De CO2-sensor blijft gewoon werken.
->
-> Stel de add-on na de installatie in op aansturing met de virtual remote. PWM2I2C werkt niet op deze modellen. Zie [CVE-familie](#cve-familie-cve-cve-silent-hru-eco-200).
+### Plaats de add-on in een CVE-S Optima Inside
+
+Bij een CVE-S Optima Inside (met ingebouwde CO2-sensor) zit een klein bordje met de CO2-sensor op de 2×4 pin interface. Volg deze stappen:
+
+1. Haal het CO2-bordje van de basisprint. Bewaar de kleine afstandshouders die vrijkomen.
+2. Plaats de meegeleverde PCB-afstandshouder in de basisprint.
+3. Duw de add-on op de 2×4 pin interface.
+4. Plaats een van de kleine afstandshouders tussen de add-on en het CO2-bordje.
+5. Duw het CO2-bordje op de add-on. De add-on heeft hiervoor extra lange pinnen. De CO2-sensor blijft gewoon werken.
+
+Stel de add-on na de installatie in op aansturing met de virtual remote. PWM2I2C werkt niet op deze modellen. Zie [CVE-familie](#cve-familie-cve-cve-silent-hru-eco-200).
 
 ### Sluit de stroom aan en controleer de leds
 

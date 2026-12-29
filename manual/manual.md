@@ -86,6 +86,8 @@ If your unit is different, read the installation manual of the manufacturer.
 
 ### Place the add-on
 
+> **Note:** do you have a CVE-S Optima Inside (with built-in CO2 sensor)? Then the steps are different. See [Place the add-on in a CVE-S Optima Inside](#place-the-add-on-in-a-cve-s-optima-inside).
+
 1. Find the 2×4 pin interface on the main board. The red circle in the picture shows the location. The main board of your unit can look a little different.
 
    ![Itho main board with installation header circled in red](images/13-itho-basisprint-install-header.jpg)
@@ -98,15 +100,17 @@ If your unit is different, read the installation manual of the manufacturer.
 
 The spacer holds the add-on in position. Without the spacer, vibration can break the solder joints after some time. If you want to test the add-on first, you can place the spacer after the test.
 
-> **CVE-S Optima Inside (with built-in CO2 sensor):** on these models a small CO2 sensor board is on the 2×4 pin interface. Do these steps instead:
->
-> 1. Remove the CO2 sensor board from the main board. Keep the small spacers that come free.
-> 2. Put the supplied PCB spacer in the main board.
-> 3. Push the add-on onto the 2×4 pin interface.
-> 4. Put one of the small spacers between the add-on and the CO2 sensor board.
-> 5. Push the CO2 sensor board onto the add-on. The add-on has extra long pins for this. The CO2 sensor continues to operate.
->
-> After the installation, set the add-on to virtual remote control. PWM2I2C does not work on these models. See [CVE family](#cve-family-cve-cve-silent-hru-eco-200).
+### Place the add-on in a CVE-S Optima Inside
+
+On a CVE-S Optima Inside (with built-in CO2 sensor), a small CO2 sensor board is on the 2×4 pin interface. Do these steps:
+
+1. Remove the CO2 sensor board from the main board. Keep the small spacers that come free.
+2. Put the supplied PCB spacer in the main board.
+3. Push the add-on onto the 2×4 pin interface.
+4. Put one of the small spacers between the add-on and the CO2 sensor board.
+5. Push the CO2 sensor board onto the add-on. The add-on has extra long pins for this. The CO2 sensor continues to operate.
+
+After the installation, set the add-on to virtual remote control. PWM2I2C does not work on these models. See [CVE family](#cve-family-cve-cve-silent-hru-eco-200).
 
 ### Connect the power and check the LEDs
 
