@@ -851,7 +851,8 @@ Op de pagina **RF devices** kies je welke remote de add-on nabootst. De add-on s
 
 | Type | Opmerking |
 |---|---|
-| RFT CVE, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT CO2, RFT PIR, RFT Spider | |
+| RFT CVE, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT PIR, RFT Spider | |
+| RFT CO2 | Met dit type regel je de unit traploos, van 0 tot 100 %. Bij een CVE werkt dit mogelijk niet betrouwbaar, omdat de antennes van de add-on en de unit te dicht bij elkaar zitten. Gebruik bij een CVE PWM2I2C voor traploze regeling |
 | RFT AUTO | Kan ook `away` sturen, alleen via de API |
 | Orcon 15RF | Voor Orcon units. Koppelt met een handshake |
 | Orcon CO2 | Voor Orcon units. Koppelt met een handshake. Stuurt away, low, medium, high, auto en timer 1 tot 3 |

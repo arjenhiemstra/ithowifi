@@ -851,7 +851,8 @@ On the **RF devices** page you select which remote the add-on emulates. The add-
 
 | Type | Remark |
 |---|---|
-| RFT CVE, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT CO2, RFT PIR, RFT Spider | |
+| RFT CVE, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT PIR, RFT Spider | |
+| RFT CO2 | With this type you have stepless control of the unit, from 0 to 100 %. On a CVE this possibly does not work reliably, because the antennas of the add-on and the unit are too near to each other. On a CVE, use PWM2I2C for stepless control |
 | RFT AUTO | Can also send `away`, only through the API |
 | Orcon 15RF | For Orcon units. Joins with a handshake |
 | Orcon CO2 | For Orcon units. Joins with a handshake. Sends away, low, medium, high, auto and timer 1 to 3 |
