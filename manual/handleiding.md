@@ -733,8 +733,9 @@ De add-on start tegelijk met de unit en stuurt de join één keer. Daarna gaat d
 
 1. Haal de stekker van de ventilatie-unit uit het stopcontact.
 2. Steek de stekker weer in het stopcontact.
-3. Ga naar de pagina **Virtual remotes**.
-4. Klik binnen 2 minuten op de knop **Join** van de virtual remote.
+3. Laad de web interface opnieuw in je browser en wacht tot de pagina weer zichtbaar is. Als de stroom van de unit af is geweest, start ook de add-on opnieuw op. Een join-commando dat je eerder geeft, komt niet aan.
+4. Ga naar de pagina **Virtual remotes**.
+5. Klik binnen 2 minuten op de knop **Join** van de virtual remote.
 
 Lukt de join niet? Lees dan de handleiding van je unit. Daarin staat hoe jouw unit een nieuwe remote accepteert.
 
@@ -804,7 +805,7 @@ Twijfel je? Lees dan de handleiding van je remote.
 **Deel 2: koppel de remote aan de add-on**
 
 1. Wacht tot de unit langer dan 2 minuten stroom heeft. Wacht je niet, dan koppelt de remote weer aan de unit.
-2. Open de web interface en ga naar de pagina **RF devices**.
+2. Laad de web interface opnieuw in je browser en ga naar de pagina **RF devices**.
 3. Klik op de knop bij *Learn/Leave mode*. De add-on staat nu in de learn/leave mode.
 4. Stuur een join-commando met de remote. Bij de meeste remotes druk je 2 knoppen die schuin tegenover elkaar zitten tegelijk in. Werkt dit niet? Lees dan de handleiding van je remote.
 5. Kijk in de tabel *RF remotes*. Het ID van je remote staat op de eerste vrije positie.
@@ -880,7 +881,8 @@ Gebruik voor deze units een remote van het type **RF (old protocol)**:
 3. Kies het type **RF (old protocol)** en klik op **Update**.
 4. Haal de stekker van de ventilatie-unit uit het stopcontact.
 5. Steek de stekker weer in het stopcontact.
-6. Klik binnen 2 minuten op de blauwe knop **Join** van de remote.
+6. Laad de web interface opnieuw in je browser en wacht tot de pagina weer zichtbaar is. Als de stroom van de unit af is geweest, start ook de add-on opnieuw op. Een join-commando dat je eerder geeft, komt niet aan.
+7. Klik binnen 2 minuten op de blauwe knop **Join** van de remote.
 
 Beperkingen van dit type:
 

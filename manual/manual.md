@@ -733,8 +733,9 @@ The add-on starts together with the unit and sends the join one time. After that
 
 1. Pull the plug of the ventilation unit from the wall socket.
 2. Put the plug into the wall socket again.
-3. Go to the **Virtual remotes** page.
-4. Click the **Join** button of the virtual remote within 2 minutes.
+3. Reload the web interface in your browser and wait until the page shows again. If the power of the unit was off, the add-on also starts again. A join command that you give before that does not arrive.
+4. Go to the **Virtual remotes** page.
+5. Click the **Join** button of the virtual remote within 2 minutes.
 
 If the join does not work, read the manual of your unit. It tells how your unit accepts a new remote.
 
@@ -804,7 +805,7 @@ If you are not sure, read the manual of your remote.
 **Part 2: join the remote to the add-on**
 
 1. Wait until the unit has had power for more than 2 minutes. If you do not wait, the remote joins the unit again.
-2. Open the web interface and go to the **RF devices** page.
+2. Reload the web interface in your browser and go to the **RF devices** page.
 3. Click the *Learn/Leave mode* button. The add-on is now in learn/leave mode.
 4. Send a join command with the remote. On most remotes you push 2 buttons that are diagonal to each other at the same time. If this does not work, read the manual of your remote.
 5. Look at the table *RF remotes*. The ID of your remote shows in the first free position.
@@ -880,7 +881,8 @@ For these units, use a remote of the type **RF (old protocol)**:
 3. Select the type **RF (old protocol)** and click **Update**.
 4. Pull the plug of the ventilation unit from the wall socket.
 5. Put the plug into the wall socket again.
-6. Within 2 minutes, click the blue **Join** button of the remote.
+6. Reload the web interface in your browser and wait until the page shows again. If the power of the unit was off, the add-on also starts again. A join command that you give before that does not arrive.
+7. Within 2 minutes, click the blue **Join** button of the remote.
 
 Limits of this type:
 
