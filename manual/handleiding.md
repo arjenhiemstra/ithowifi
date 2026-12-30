@@ -46,6 +46,8 @@ Een belangrijke waarschuwing vooraf! Verschillende Itho apparaten (in ieder geva
 
 Dit is een beknopte handleiding om je op weg te helpen de add-on fysiek te installeren en te verbinden met je eigen wifi netwerk. Informatie over verdere specifieke installaties is online te vinden.
 
+**Firmwareversies.** Sommige functies zijn er pas vanaf een bepaalde firmwareversie. Bij die functies staat een label, bijvoorbeeld <span class="fw-label">Vanaf firmware 3.4.0</span>. Je hebt dan die versie of een nieuwere nodig. Is die versie nog geen stabiele versie? Dan vind je haar bij de beta-versies, zie [Firmware bijwerken](#firmware-bijwerken).
+
 Deze handleiding, de plug-ins voor oa. Home Assistant en Homey, de wiki en verdere informatie online zijn een community effort, een verzameling van bijdragen van gebruikers voor gebruikers. Zonder deze bijdragen was oa. dit document er niet geweest. Het wordt zeer gewaardeerd als je aanvullingen, aanpassingen en/of suggesties hebt!
 
 **Bronnen waar verdere informatie te vinden is:**
@@ -307,11 +309,13 @@ Meer details over de verschillende mogelijkheden en de eventuele beperkingen zij
 - **Sommige standen werken wel vanaf de fysieke remote, maar niet vanaf de add-on.** Dat gebeurt als de fysieke remote de Itho in een andere stand dan auto of medium heeft gezet. Maak een virtual remote die voor elk commando een auto- of medium-commando stuurt, zie <https://github.com/arjenhiemstra/ithowifi/wiki/Controlling-the-speed-of-a-fan#help-a-speed-command-does-not-work>.
 - **Een snelheidspercentage werkt niet, of het speed-commando geeft een foutmelding.** Het traploze PWM2I2C-protocol bestaat alleen op de CVE's, de HRU ECO 150 en de HRU ECO 200. Gebruik op andere apparaten de remote-commando's (low, medium, high, timers), of een geëmuleerde RFT CO2-remote via RF voor traploze bediening (zie [RF-Module](#rf-module)).
 - **RF-bediening van een CVE werkt niet betrouwbaar.** Bij de CVE's zitten de antennes van de add-on en de unit dicht bij elkaar. Bedien een CVE daarom via I2C: met een virtual remote of PWM2I2C.
-- **De Itho geeft een sensorfout (rode leds) nadat je een RFT CO2-remote hebt geëmuleerd.** De Itho verwacht regelmatig een bericht van zijn CO2-sensor. Zet bij *RF CO2 control* op de **System settings** pagina de keep-alive aan (vanaf firmware 3.3.0, op dit moment beta).
+- **De Itho geeft een sensorfout (rode leds) nadat je een RFT CO2-remote hebt geëmuleerd.** De Itho verwacht regelmatig een bericht van zijn CO2-sensor. Zet bij *RF CO2 control* op de **System settings** pagina de keep-alive aan. <span class="fw-label">Vanaf firmware 3.3.0</span>
 - **Verliest mijn fysieke afstandsbediening zijn koppeling als ik de add-on koppel?** Nee. Een Itho onthoudt meerdere remotes, de fysieke remote blijft gewoon werken naast de add-on.
 - **Een oude Itho (bijvoorbeeld een CVE ECO 2 met 9-polige stekker) reageert nergens op.** Die kent alleen het oude RF-protocol, zie *Oudere Itho units* in het hoofdstuk [RF-Module](#rf-module).
 
 ### Itho-instellingen: back-up en herstellen
+
+<span class="fw-label">Vanaf firmware 3.4.0</span>
 
 Op de pagina *Itho settings* in de web interface lees je alle instellingen van de Itho uit en kun je ze aanpassen. Maak altijd eerst een back-up voordat je een instelling wijzigt: met de knop *Download backup* sla je een JSON-bestand op (naam `itho-settings-<apparaattype>-<datum>.json`) met het apparaattype, de Itho firmware- en hardwareversie en alle instellingen. Een back-up is ook handig als je een vraag stelt voor support. De knoppen voor back-up en herstel verschijnen alleen na een complete, verse uitlezing van de Itho; instellingen uit de browsercache tellen niet mee (klik dan op *Retrieve settings*).
 
@@ -327,6 +331,8 @@ Zo maak je een back-up en zet je die later terug:
 De knop *Update* bij een losse instelling schrijft de waarde ook en leest hem terug; het resultaat staat boven de tabel.
 
 ### CO2-regeling
+
+<span class="fw-label">Vanaf firmware 3.4.0</span>
 
 De add-on kan de ventilatorsnelheid zelf regelen op CO2-metingen, zonder domotica software. Dat doe je op de pagina **CO2 control**. Het menu-item verschijnt als er een RF CO2-sensor (RFT CO2 of Orcon CO2) aan de add-on gekoppeld is, als er een CO2-meting via de API is gepost, of als de regeling aan staat. Standaard staat de regeling uit.
 
@@ -368,6 +374,8 @@ Een virtual remote of RF-remote kent alleen low, medium en high: het onderste de
 De tabel bovenaan de pagina toont de status, de gebruikte CO2-waarde met de sensor, het ventilatieniveau met het doel en de gebruikte uitgang. De instellingen en de status staan ook in de API: met `GET /api/v2/co2control` lees je ze uit, met `PUT /api/v2/co2control` wijzig je instellingen, bijvoorbeeld `{"enabled":1,"ppm_min":750,"ppm_max":1100}`.
 
 ### Vochtregeling
+
+<span class="fw-label">Vanaf firmware 3.4.0</span>
 
 De add-on kan de ventilator zelf tijdelijk hoger zetten (boost) als de luchtvochtigheid snel stijgt, bijvoorbeeld tijdens het douchen, zonder domotica software. Dat doe je op de pagina **Humidity control**. Het menu-item verschijnt als er een vochtmeting beschikbaar is (van de sensor van de add-on of unit, een RF-sensor of de API) of als de regeling aan staat. Standaard staat de regeling uit.
 
@@ -466,11 +474,11 @@ Er zijn twee varianten:
   - `POST /api/v2/command`: een commando sturen (bijvoorbeeld een ventilatiestand)
   - `POST /api/v2/vremote` en `POST /api/v2/rfremote/command`, `/co2`, `/demand`, `/config`: virtual- en RF-remote commando's
   - `POST /api/v2/wpu/outside_temp` en `/api/v2/wpu/manual_control`: WPU-specifiek
-  - `GET /api/v2/wpu/faults`: actieve en gemelde storingen van de WPU met teksten (ook op MQTT `<base>/wpufaults`; de Home Assistant integratie toont ze als "Fault" en "Current fault")
-  - `GET /api/v2/wpu/fault_settings` en `POST /api/v2/wpu/fault_settings/refresh`: storingsinstellingen van de WPU (alleen lezen), zie [WPU (warmtepomp)](#wpu-warmtepomp)
-  - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (kamernamen) en `POST /api/v2/autotemp/rooms/refresh`: kamerconfiguratie van de Autotemp, zie [AutoTemp](#autotemp)
-  - `GET /api/v2/demandflow/zones` en `PUT /api/v2/demandflow/zones` (zonenamen): de twaalf zones van een DemandFlow / QualityFlow met hun waarden, zie [DemandFlow / QualityFlow](#demandflow-qualityflow)
-  - `GET /api/v2/kwhmeters`: de RF kWh-meters met hun tellers, zie *RF kWh-meters* in het hoofdstuk [RF-Module](#rf-module)
+  - <span class="fw-label">Vanaf firmware 3.4.0</span> `GET /api/v2/wpu/faults`: actieve en gemelde storingen van de WPU met teksten (ook op MQTT `<base>/wpufaults`; de Home Assistant integratie toont ze als "Fault" en "Current fault")
+  - <span class="fw-label">Vanaf firmware 3.4.0</span> `GET /api/v2/wpu/fault_settings` en `POST /api/v2/wpu/fault_settings/refresh`: storingsinstellingen van de WPU (alleen lezen), zie [WPU (warmtepomp)](#wpu-warmtepomp)
+  - <span class="fw-label">Vanaf firmware 3.4.0</span> `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (kamernamen) en `POST /api/v2/autotemp/rooms/refresh`: kamerconfiguratie van de Autotemp, zie [AutoTemp](#autotemp)
+  - <span class="fw-label">Vanaf firmware 3.4.0</span> `GET /api/v2/demandflow/zones` en `PUT /api/v2/demandflow/zones` (zonenamen): de twaalf zones van een DemandFlow / QualityFlow met hun waarden, zie [DemandFlow / QualityFlow](#demandflow-qualityflow)
+  - <span class="fw-label">Vanaf firmware 3.4.0</span> `GET /api/v2/kwhmeters`: de RF kWh-meters met hun tellers, zie *RF kWh-meters* in het hoofdstuk [RF-Module](#rf-module)
   - `GET` en `PUT /api/v2/co2control` en `POST /api/v2/co2control/measurement`: instellingen en status van de CO2-regeling, en een CO2-meting posten, zie [CO2-regeling](#co2-regeling)
   - `GET` en `PUT /api/v2/humcontrol` en `POST /api/v2/humcontrol/measurement`: instellingen en status van de vochtregeling, en een vochtmeting posten, zie [Vochtregeling](#vochtregeling)
 - **Legacy API (v1)**: eenvoudige uitlees-API in query-stijl via `/api.html`, bijvoorbeeld:
@@ -479,7 +487,7 @@ Er zijn twee varianten:
 
   Het uitlezen en wijzigen van instellingen is verplaatst naar de REST API (`GET`/`PUT /api/v2/settings`).
 
-**Timer met een vrije duur.** Een timercommando kan zijn eigen duur in minuten meekrijgen met het veld `duration` (1 tot 255), op `POST /api/v2/command`, `/api/v2/vremote` en `/api/v2/rfremote/command`, als `duration=` op `api.html`, en in de JSON van MQTT en de websocket. Het commando `timer` heeft altijd een duur nodig; `timer1`, `timer2` en `timer3` zonder duur gebruiken de waarden timer 1 tot 3 uit de Itho-instellingen.
+<span class="fw-label">Vanaf firmware 3.4.0</span> **Timer met een vrije duur.** Een timercommando kan zijn eigen duur in minuten meekrijgen met het veld `duration` (1 tot 255), op `POST /api/v2/command`, `/api/v2/vremote` en `/api/v2/rfremote/command`, als `duration=` op `api.html`, en in de JSON van MQTT en de websocket. Het commando `timer` heeft altijd een duur nodig; `timer1`, `timer2` en `timer3` zonder duur gebruiken de waarden timer 1 tot 3 uit de Itho-instellingen.
 
 Een RF-commando dat het gekozen remote-type niet kan versturen (bijvoorbeeld `medium` op een RFT AUTO) geeft een foutmelding met de reden terug in plaats van success.
 
@@ -491,8 +499,8 @@ Als MQTT is geconfigureerd, gebruikt de add-on onderstaande topics. Het *base to
 - `itho/cmd/response`: het antwoord van de add-on op een commando.
 - `itho/state`: hier publiceert de add-on een JSON met alle statuswaarden.
 - `itho/lwt`: de online/offline status van de add-on (Last Will & Testament).
-- `itho/wpufaults`: alleen bij een warmtepomp, de actieve en gemelde storingen met teksten (retained, gepubliceerd bij een wijziging).
-- `itho/kwhmeter/<id>`: één retained topic per RF kWh-meter (id als `77_FC_4D`), gepubliceerd na elk antwoord op een uitvraag.
+- <span class="fw-label">Vanaf firmware 3.4.0</span> `itho/wpufaults`: alleen bij een warmtepomp, de actieve en gemelde storingen met teksten (retained, gepubliceerd bij een wijziging).
+- <span class="fw-label">Vanaf firmware 3.4.0</span> `itho/kwhmeter/<id>`: één retained topic per RF kWh-meter (id als `77_FC_4D`), gepubliceerd na elk antwoord op een uitvraag.
 - `itho/debug/rf`: zolang de RF-log aan staat (*RF Debug log level* 1, 2 of 3 op de **Syslog** pagina) publiceert de add-on hier elke regel van de RF-log (niet retained).
 - `itho/debug/i2c`: zolang de I2C sniffer aan staat (op de **Debug** pagina) publiceert de add-on hier elke regel van de sniffer (niet retained).
 
@@ -559,9 +567,9 @@ De **CVE-Silent** meldt aanvullend onder meer de hoogst gemeten CO2 (ppm) en RH 
 
 **Wat de add-on uitleest (o.a.):** gevraagde ventilatiestand (%), balans (%), toevoer- en afvoerventilator (zowel gevraagd als actueel toerental), toevoer-, afvoer-, ruimte- en buitentemperatuur (°C), klep- en bypassstand, vorst- en boilertimers, filterteller, globale foutcode, actuele modus, hoogst gemeten CO2 (ppm) en RH (%), luchtkwaliteit (%) en de resterende override-timer. De HRU ECO BAL rapporteert een vergelijkbare set rond toevoer/afvoer, temperaturen, bypass en filtergebruik.
 
-**Systeemoverzicht (startpagina):** herkent de add-on de unit als *HRU 350*, *HRU ECO-fan*, *HRU 250-300*, *CVE-SilentExt* (de HRU ECO 150) of *CVE-SilentExtPlus* (de HRU ECO 200), dan toont de startpagina van de web interface boven de ventilatorknoppen een tekening van de unit: de warmtewisselaar, de vier luchtstromen met hun temperatuur (buitenlucht in, toevoer naar de woning, afvoer uit de woning, afblaas naar buiten), de toevoer- en afvoerventilator met toerental of debiet, de bypass (open of dicht) en de vorstklep. Is het temperatuurverschil tussen de buitenlucht en de afgezogen lucht minstens 3 °C en is de bypass dicht, dan staat in de warmtewisselaar een berekend terugwinpercentage. Naast de titel staan de gevraagde snelheid en, als ze actief zijn, de timer, bypass open, vorstbeveiliging en een storing. Onder de tekening staan tegels met de waarden die de unit meldt: kamertemperatuur, hoogste CO2, hoogste luchtvochtigheid, luchtkwaliteit, balans en filterteller.
+<span class="fw-label">Vanaf firmware 3.4.0</span> **Systeemoverzicht (startpagina):** herkent de add-on de unit als *HRU 350*, *HRU ECO-fan*, *HRU 250-300*, *CVE-SilentExt* (de HRU ECO 150) of *CVE-SilentExtPlus* (de HRU ECO 200), dan toont de startpagina van de web interface boven de ventilatorknoppen een tekening van de unit: de warmtewisselaar, de vier luchtstromen met hun temperatuur (buitenlucht in, toevoer naar de woning, afvoer uit de woning, afblaas naar buiten), de toevoer- en afvoerventilator met toerental of debiet, de bypass (open of dicht) en de vorstklep. Is het temperatuurverschil tussen de buitenlucht en de afgezogen lucht minstens 3 °C en is de bypass dicht, dan staat in de warmtewisselaar een berekend terugwinpercentage. Naast de titel staan de gevraagde snelheid en, als ze actief zijn, de timer, bypass open, vorstbeveiliging en een storing. Onder de tekening staan tegels met de waarden die de unit meldt: kamertemperatuur, hoogste CO2, hoogste luchtvochtigheid, luchtkwaliteit, balans en filterteller.
 
-> **DuoZone:** HRU-units met twee zones (DuoZone) worden herkend; de zonegegevens verschijnen op de RF Status-pagina van de web interface (en via `GET /api/v2/rfstatus`).
+> <span class="fw-label">Vanaf firmware 3.2.0</span> **DuoZone:** HRU-units met twee zones (DuoZone) worden herkend; de zonegegevens verschijnen op de RF Status-pagina van de web interface (en via `GET /api/v2/rfstatus`).
 
 ### HRU ECO 250 / HRU ECO 300 / HRU ECO 300 DUO Zone
 
@@ -575,18 +583,22 @@ De startpagina toont ook voor deze modellen het systeemoverzicht met de warmtewi
 
 ### Apparaten zonder I2C: RF-standalone (bijv. HRU 400)
 
+<span class="fw-label">Vanaf firmware 3.1.0</span>
+
 Sommige units (bijvoorbeeld de HRU 400) hebben geen voor de add-on bruikbare I2C-verbinding. Hiervoor is de **RF-standalone modus**: de add-on slaat I2C volledig over en werkt alleen via RF (CC1101).
 
 - **Activeren:** de Setup Wizard biedt dit aan bij apparaten zonder I2C; later kan het ook via *System settings*.
 - Vanaf de add-on kan een RFT CO2-remote geëmuleerd worden. Nadat deze aan de HRU is gekoppeld, kan de HRU hiermee traploos aangestuurd worden van 0-100% in stapjes van een half procent.
 - Met een gekoppelde, geëmuleerde RFT CO2-remote kan periodiek de status (zoals ventilatiestand en temperaturen) opgevraagd worden.
-- **Systeemoverzicht:** wordt de unit gevolgd op de pagina **RF status** en stuurt hij zijn luchttemperaturen via RF, dan toont de startpagina dezelfde tekening als bij de I2C-units (warmtewisselaar, luchtstromen met temperaturen, ventilatoren, bypass), zie *Systeemoverzicht* bij [HRU warmteterugwinning via I2C](#hru-warmteterugwinning-via-i2c-hru-eco-350-hru-eco-bal-hru-3). Dit werkt voor de HRU 400 en voor een Orcon WTW; waarden die de unit niet stuurt worden weggelaten.
+- <span class="fw-label">Vanaf firmware 3.4.0</span> **Systeemoverzicht:** wordt de unit gevolgd op de pagina **RF status** en stuurt hij zijn luchttemperaturen via RF, dan toont de startpagina dezelfde tekening als bij de I2C-units (warmtewisselaar, luchtstromen met temperaturen, ventilatoren, bypass), zie *Systeemoverzicht* bij [HRU warmteterugwinning via I2C](#hru-warmteterugwinning-via-i2c-hru-eco-350-hru-eco-bal-hru-3). Dit werkt voor de HRU 400 en voor een Orcon WTW; waarden die de unit niet stuurt worden weggelaten.
 
 Voor deze modus is een CC1101 RF-module vereist.
 
 ### Orcon (Compact-10, MVS-15xxx, HRC)
 
-Vanaf firmware 3.3.0 ondersteunt de add-on ook de Orcon Compact-10, MVS-15xxx en HRC. Bij MVS-15xxx staat xxx voor de ingebouwde vocht- of CO2-optie, bijvoorbeeld MVS-15RH of MVS-15RH CO2B. Deze units hebben geen aansluiting voor de add-on en worden volledig via RF aangestuurd: gebruik de non-CVE add-on met de CC1101 RF-module in RF-standalone modus, gevoed via de USB-aansluiting.
+<span class="fw-label">Vanaf firmware 3.3.0</span>
+
+De add-on ondersteunt ook de Orcon Compact-10, MVS-15xxx en HRC. Bij MVS-15xxx staat xxx voor de ingebouwde vocht- of CO2-optie, bijvoorbeeld MVS-15RH of MVS-15RH CO2B. Deze units hebben geen aansluiting voor de add-on en worden volledig via RF aangestuurd: gebruik de non-CVE add-on met de CC1101 RF-module in RF-standalone modus, gevoed via de USB-aansluiting.
 
 - Voeg op de pagina **RF devices** een remote van het type **Orcon 15RF** toe met de remote-functie *Send* en koppel deze aan de Orcon (join; zie de handleiding van de Orcon voor het in koppelstand zetten van de unit). De add-on gedraagt zich dan als een Orcon 15RF-afstandsbediening: afwezig, laag, midden, hoog, auto en timer 1 t/m 3.
 - Een remote van het type **Orcon CO2** emuleert een Orcon CO2-sensor. Hiermee kan de ventilatievraag traploos gestuurd worden (RF CO2 control), net als met de geëmuleerde RFT CO2-remote bij Itho-units.
@@ -600,7 +612,7 @@ QualityFlow en DemandFlow zijn hetzelfde product: QualityFlow is de combinatie m
 
 **Wat de add-on uitleest (o.a.):** bedrijfsstatus en -modus, relatieve vochtigheid per badkamer (%), afvoerventilator (%), CO2 in het plenum (ppm) plus de berekende CO2 per ruimte (keuken, toilet, woonkamer, slaapkamers, enzovoort), de berekende klep-/flapstanden en het berekende luchtdebiet per ruimte (m³/h), en de foutcode.
 
-**Systeemoverzicht (startpagina):** met een DemandFlow of QualityFlow toont de startpagina van de web interface boven de ventilatorknoppen een tekening van het systeem: bovenaan de ventilatorunit met het percentage van de afvoerventilator (en van de toevoerventilator als de unit dat meldt), daaronder het plenum met zijn CO2-waarde, en links en rechts daarvan de twaalf zones, elk met een klep en een kaartje. Op het kaartje staan de berekende CO2 (groen onder 800 ppm, oranje onder 1200 ppm, daarboven rood), het luchtdebiet (m³/h) en, waar gemeten, de luchtvochtigheid; in de klep staan het zonenummer en de klepstand. Een zone zonder waarden is grijs. Boven de tekening staan de status en de instelling van de unit, en een storing in rood.
+<span class="fw-label">Vanaf firmware 3.4.0</span> **Systeemoverzicht (startpagina):** met een DemandFlow of QualityFlow toont de startpagina van de web interface boven de ventilatorknoppen een tekening van het systeem: bovenaan de ventilatorunit met het percentage van de afvoerventilator (en van de toevoerventilator als de unit dat meldt), daaronder het plenum met zijn CO2-waarde, en links en rechts daarvan de twaalf zones, elk met een klep en een kaartje. Op het kaartje staan de berekende CO2 (groen onder 800 ppm, oranje onder 1200 ppm, daarboven rood), het luchtdebiet (m³/h) en, waar gemeten, de luchtvochtigheid; in de klep staan het zonenummer en de klepstand. Een zone zonder waarden is grijs. Boven de tekening staan de status en de instelling van de unit, en een storing in rood.
 
 Onder de tekening kun je bij **Room names** elke zone een eigen naam geven (maximaal 23 tekens); zonder eigen naam staat de zonenaam van de unit op het kaartje. De namen worden op de add-on bewaard; er wordt niets naar de unit geschreven. De zones met hun waarden en namen zijn beschikbaar via `GET /api/v2/demandflow/zones`; met `PUT /api/v2/demandflow/zones` stel je de namen in.
 
@@ -608,11 +620,11 @@ Onder de tekening kun je bij **Room names** elke zone een eigen naam geven (maxi
 
 **Modellen:** AutoTemp en AutoTemp Basic.
 
-**Aansturing:** via de I2C-verbinding. AutoTemp is een zoneregeling (per kamer), bijvoorbeeld voor vloerverwarming; bediening en uitlezing via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig. Met een RF-module leest en bedient de add-on Itho Spider RF-thermostaten (vanaf firmware 3.3.0), zie het RF-hoofdstuk.
+**Aansturing:** via de I2C-verbinding. AutoTemp is een zoneregeling (per kamer), bijvoorbeeld voor vloerverwarming; bediening en uitlezing via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig. Met een RF-module leest en bedient de add-on Itho Spider RF-thermostaten <span class="fw-label">Vanaf firmware 3.3.0</span>, zie het RF-hoofdstuk.
 
 **Wat de add-on uitleest (o.a.):** modus, conditie en foutcode, en per ruimte (tot 12 kamers) de gemeten temperatuur, het setpoint en het afgegeven vermogen (% en kW), plus de klepstanden per verdeler/zone.
 
-**Systeemoverzicht (startpagina):** met een AutoTemp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met zijn kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen. De master staat onderaan, bij de warmtebron, met de sub-verdelers erboven. Een verdeler heeft 12 klepposities; de posities na de laatste klep die in gebruik is, worden weggelaten.
+<span class="fw-label">Vanaf firmware 3.4.0</span> **Systeemoverzicht (startpagina):** met een AutoTemp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de warmtebron met aanvoer en retour, per verdeler (master, sub 1, sub 2) een verdeelbalk met zijn kleppen, en per kamer (thermostaat A tot L) een kaartje met de actuele temperatuur, het setpoint en het vermogen. De master staat onderaan, bij de warmtebron, met de sub-verdelers erboven. Een verdeler heeft 12 klepposities; de posities na de laatste klep die in gebruik is, worden weggelaten.
 
 - een klep is grijs als hij niet aanwezig is, gestreept met een **X** als hij aanwezig is maar niet aan een thermostaat gekoppeld (de AutoTemp regelt deze klep zelf, bijvoorbeeld een badkamer), of gekleurd met de letter van de kamer; het getal in de klep is de actuele klepwaarde;
 - afwijkingen worden in de tekening gemarkeerd en erboven vermeld: een klep in twee kamers, een kamer met een klep die niet aanwezig is, of een kamer zonder kleppen tussen kamers die ze wel hebben;
@@ -627,13 +639,13 @@ De configuratie wordt alleen van de AutoTemp gelezen bij het eerste openen van d
 
 De WPU is een warmtepomp (in de firmware aangeduid als *Heatpump*), geen ventilatie-apparaat. Het heeft veruit de uitgebreidste set uitleesbare waarden.
 
-**Aansturing:** via de I2C-verbinding; uitlezing en instellingen via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig. Met een RF-module leest en bedient de add-on Itho Spider RF-thermostaten (vanaf firmware 3.3.0), zie het RF-hoofdstuk.
+**Aansturing:** via de I2C-verbinding; uitlezing en instellingen via de web interface, MQTT en de WebAPI. Een CC1101 RF-module is niet nodig. Met een RF-module leest en bedient de add-on Itho Spider RF-thermostaten <span class="fw-label">Vanaf firmware 3.3.0</span>, zie het RF-hoofdstuk.
 
 **Wat de add-on uitleest (o.a.):** een groot aantal temperaturen (buiten, boiler boven/onder, verdamper, zuig- en persgas, vloeistof, bron aan/af, CV-aanvoer en -retour, °C), CV-druk (bar), het stroomverbruik van compressor en elektrisch element (A), pompsnelheden voor CV, bron en boiler (%), klepstanden, de status van compressor/element/steunverwarming, diverse timers en een foutcode met gedetailleerde foutbytes.
 
 > De foutcode en foutbytes in de statuslijst zijn ruwe waarden. De teksten van de storingen staan op de startpagina, op de pagina **Heat pump** en in de API (zie hieronder).
 
-**Systeemoverzicht (startpagina):** met een WPU of een lucht-water warmtepomp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de bron (bodembron met pomp en flow, of de buitenunit met ventilator en luchttemperatuur bij een lucht-water warmtepomp), de warmtepomp met de compressor, het huis met kamertemperatuur, setpoint en warmtevraag, het tapwatervat met zijn temperaturen, en de aanvoer- en retourtemperatuur. Onder de tekening staan de waarden van het koudemiddelcircuit en de energietellers. Naast de titel toont een badge de actuele modus (bijvoorbeeld verwarmen, tapwater, koelen); bij een actieve storing toont een rode badge de tekst ervan.
+<span class="fw-label">Vanaf firmware 3.4.0</span> **Systeemoverzicht (startpagina):** met een WPU of een lucht-water warmtepomp toont de startpagina van de web interface een tekening van de installatie in plaats van de ventilatorknoppen: de bron (bodembron met pomp en flow, of de buitenunit met ventilator en luchttemperatuur bij een lucht-water warmtepomp), de warmtepomp met de compressor, het huis met kamertemperatuur, setpoint en warmtevraag, het tapwatervat met zijn temperaturen, en de aanvoer- en retourtemperatuur. Onder de tekening staan de waarden van het koudemiddelcircuit en de energietellers. Naast de titel toont een badge de actuele modus (bijvoorbeeld verwarmen, tapwater, koelen); bij een actieve storing toont een rode badge de tekst ervan.
 
 **Pagina Heat pump:** als een WPU is aangesloten, staat in het menu een extra item **Heat pump** (verborgen bij alle andere apparaten). Daarop staan:
 
@@ -722,7 +734,7 @@ Er zijn twee methodes.
 
 1. Ga naar de pagina **System settings**.
 2. Zet *Send join command* op **next power on**.
-3. Kies bij *Join from virtual remote* de virtual remote die de join moet sturen.
+3. Kies bij *Join from virtual remote* de virtual remote die de join moet sturen. <span class="fw-label">Vanaf firmware 3.3.0</span>
 4. Klik op **Save**.
 5. Haal de stekker van de ventilatie-unit uit het stopcontact.
 6. Steek de stekker weer in het stopcontact.
@@ -853,10 +865,10 @@ Op de pagina **RF devices** kies je welke remote de add-on nabootst. De add-on s
 |---|---|
 | RFT CVE, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT PIR, RFT Spider | |
 | RFT CO2 | Met dit type regel je de unit traploos, van 0 tot 100 %. Bij een CVE werkt dit mogelijk niet betrouwbaar, omdat de antennes van de add-on en de unit te dicht bij elkaar zitten. Gebruik bij een CVE PWM2I2C voor traploze regeling |
-| RFT AUTO | Kan ook `away` sturen, alleen via de API |
-| Orcon 15RF | Voor Orcon units. Koppelt met een handshake |
-| Orcon CO2 | Voor Orcon units. Koppelt met een handshake. Stuurt away, low, medium, high, auto en timer 1 tot 3 |
-| RF (old protocol), RF (old protocol, variant 2) | Voor oudere Itho units, zie [Oudere Itho units](#oudere-itho-units-oud-rf-protocol) |
+| RFT AUTO | Kan ook `away` sturen, alleen via de API <span class="fw-label">Vanaf firmware 3.3.1</span> |
+| Orcon 15RF | Voor Orcon units. Koppelt met een handshake <span class="fw-label">Vanaf firmware 3.3.0</span> |
+| Orcon CO2 | Voor Orcon units. Koppelt met een handshake. Stuurt away, low, medium, high, auto en timer 1 tot 3 <span class="fw-label">Vanaf firmware 3.3.0</span> |
+| RF (old protocol), RF (old protocol, variant 2) | Voor oudere Itho units, zie [Oudere Itho units](#oudere-itho-units-oud-rf-protocol) <span class="fw-label">Vanaf firmware 3.3.0</span> |
 
 ### Wijzig het type van een remote
 
@@ -872,6 +884,8 @@ Doe het zo:
 4. Koppel de remote opnieuw aan de unit.
 
 ### Oudere Itho units (oud RF-protocol)
+
+<span class="fw-label">Vanaf firmware 3.3.0</span>
 
 Oudere Itho units kennen alleen het oude Itho RF-protocol. Ze reageren niet op de gewone geëmuleerde RF-remotes. Deze functie is getest op een oude CVE ECO 2.
 
@@ -924,6 +938,8 @@ De instelling *RF status in syslog (flash)* schrijft de regel `RFS:` ook naar he
 
 ### Neem het oude RF-protocol op
 
+<span class="fw-label">Vanaf firmware 3.3.0</span>
+
 Gebruik dit als een oudere Itho unit niet reageert op een remote van het type RF (old protocol). Op de pagina **Syslog** zie je bij *Old Itho RF protocol capture* wat de add-on ontvangt.
 
 | Optie | Wat de optie doet |
@@ -938,6 +954,8 @@ Elk frame dat de add-on ontvangt, verschijnt als een regel `RF1 rx`, met de gede
 Deze regels gaan naar het RF-log en naar het systeemlog. Heeft MQTT verbinding? Dan gaan ze ook naar `<base topic>/debug/rf`.
 
 ### RF kWh-meters
+
+<span class="fw-label">Vanaf firmware 3.4.0</span>
 
 De add-on kan kWh-meters uitlezen die via RF antwoorden. Voorbeelden zijn de meters in Klimaatgarant-installaties.
 

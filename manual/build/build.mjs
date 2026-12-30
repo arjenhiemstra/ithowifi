@@ -79,6 +79,7 @@ a:hover { text-decoration: underline; }
 code { background: #f3f4f6; padding: .15em .35em; border-radius: 4px; font-size: .9em; }
 pre { background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; }
 pre code { background: none; padding: 0; white-space: pre-wrap; word-break: break-word; }
+.fw-label{display:inline-block;font-size:.8em;font-weight:600;line-height:1.5;padding:0 .6em;border-radius:1em;background:#ddf4ff;color:#0969da;border:1px solid #9cd3ff;white-space:nowrap;}
 blockquote { margin: 1em 0; padding: .5em 1em; border-left: 4px solid #d0d7de;
   background: #f6f8fa; color: #57606a; border-radius: 0 4px 4px 0; }
 table { border-collapse: collapse; margin: 1em 0; }
@@ -241,6 +242,7 @@ function buildWordpress() {
 .itho-manual code{background:#f3f4f6;padding:.15em .35em;border-radius:4px;font-size:.9em;}
 .itho-manual pre{background:var(--im-soft);padding:1rem;border-radius:6px;overflow-x:auto;}
 .itho-manual pre code{background:none;padding:0;white-space:pre-wrap;word-break:break-word;}
+.itho-manual .fw-label{display:inline-block;font-size:.8em;font-weight:600;line-height:1.5;padding:0 .6em;border-radius:1em;background:#ddf4ff;color:#0969da;border:1px solid #9cd3ff;white-space:nowrap;}
 .itho-manual blockquote{display:block!important;margin:1em 0;padding:.5em 1em;border-left:4px solid #d0d7de;background:var(--im-soft);color:#57606a;border-radius:0 4px 4px 0;}
 .itho-manual blockquote>*{margin:.5em 0!important;}
 .itho-manual table{border-collapse:collapse;margin:1em 0;}

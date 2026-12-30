@@ -49,6 +49,16 @@ Put a warning before the step that it applies to. Use these four labels and no o
 
 Start the warning with the instruction. Then give the reason if it is not obvious.
 
+### Version labels
+
+A function that needs a certain firmware version gets a version label. Write it as `<span class="fw-label">From firmware 3.4.0</span>` in English and `<span class="fw-label">Vanaf firmware 3.4.0</span>` in Dutch.
+
+- A whole section: put the label on its own line directly below the heading.
+- One paragraph or list item: put the label at the start.
+- A table row or a step: put the label at the end.
+
+Use the version of the first stable release that has the function, also while that version is still in beta. Take the version from the release notes, not from memory. Do not write the version in the sentence itself.
+
 ## Structure
 
 - A heading for a task starts with a verb: "Choose the sensors". A heading for a subject is a noun: "Settings".

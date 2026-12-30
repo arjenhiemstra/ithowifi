@@ -46,6 +46,8 @@ An important warning first! Several Itho devices (at least the CVE's and the HRU
 
 This is a concise manual to help you physically install the add-on and connect it to your own WiFi network. Information about further specific installations can be found online.
 
+**Firmware versions.** Some functions are only available from a certain firmware version. Those functions have a label, for example <span class="fw-label">From firmware 3.4.0</span>. You then need that version or a newer one. Is that version not a stable version yet? Then you find it with the beta versions, see [Updating firmware](#updating-firmware).
+
 This manual, the plug-ins for e.g. Home Assistant and Homey, the wiki and further information online are a community effort: a collection of contributions from users for users. Without these contributions this document, among other things, would not exist. Additions, changes and/or suggestions are highly appreciated!
 
 **Sources where further information can be found:**
@@ -307,11 +309,13 @@ More details about the various options and any limitations can be found on the w
 - **Some modes work from the physical remote, but not from the add-on.** This happens when the physical remote has put the Itho in a mode other than auto or medium. Create a virtual remote that sends an auto or medium command for every command, see <https://github.com/arjenhiemstra/ithowifi/wiki/Controlling-the-speed-of-a-fan#help-a-speed-command-does-not-work>.
 - **A speed percentage does not work, or the speed command returns an error.** The stepless PWM2I2C protocol only exists on the CVE's, the HRU ECO 150 and the HRU ECO 200. On other devices use the remote commands (low, medium, high, timers), or an emulated RFT CO2 remote via RF for stepless control (see [RF Module](#rf-module)).
 - **RF control of a CVE is unreliable.** On the CVE's the antennas of the add-on and the unit are close together. Control a CVE via I2C instead: with a virtual remote or PWM2I2C.
-- **The Itho shows a sensor error (red LEDs) after you emulated an RFT CO2 remote.** The Itho expects a message from its CO2 sensor regularly. Switch on the keep-alive under *RF CO2 control* on the **System settings** page (from firmware 3.3.0, currently beta).
+- **The Itho shows a sensor error (red LEDs) after you emulated an RFT CO2 remote.** The Itho expects a message from its CO2 sensor regularly. Switch on the keep-alive under *RF CO2 control* on the **System settings** page. <span class="fw-label">From firmware 3.3.0</span>
 - **Does my physical remote lose its pairing when I pair the add-on?** No. An Itho remembers multiple remotes, the physical remote keeps working next to the add-on.
 - **An old Itho (for example a CVE ECO 2 with a 9-pin connector) does not react to anything.** It only knows the old RF protocol, see *Older Itho units* in the [RF Module](#rf-module) chapter.
 
 ### Itho settings: backup and restore
+
+<span class="fw-label">From firmware 3.4.0</span>
 
 On the *Itho settings* page of the web interface you read all settings of the Itho and can change them. Always make a backup before you change any setting: the *Download backup* button saves a JSON file (name `itho-settings-<device type>-<date>.json`) with the device type, the Itho firmware and hardware version and all settings. A backup is also useful when you ask for support. The backup and restore buttons only appear after a complete, fresh read from the Itho; settings shown from the browser cache do not count (click *Retrieve settings* in that case).
 
@@ -327,6 +331,8 @@ How to make a backup and restore it later:
 The *Update* button of a single setting also writes the value and reads it back; the result is shown above the table.
 
 ### CO2 control
+
+<span class="fw-label">From firmware 3.4.0</span>
 
 The add-on can set the fan speed from CO2 readings itself, without home automation software. This is on the **CO2 control** page. The menu item appears when an RF CO2 sensor (RFT CO2 or Orcon CO2) is joined to the add-on, when a CO2 reading has been posted on the API, or when the control is on. It is off by default.
 
@@ -368,6 +374,8 @@ A virtual remote or RF remote only knows low, medium and high: the lower third o
 The table at the top of the page shows the state, the CO2 value used with its sensor, the ventilation level with its target and the output in use. The settings and the state are also on the API: `GET /api/v2/co2control` reads them, `PUT /api/v2/co2control` changes settings, for example `{"enabled":1,"ppm_min":750,"ppm_max":1100}`.
 
 ### Humidity control
+
+<span class="fw-label">From firmware 3.4.0</span>
 
 The add-on can boost the fan itself when the humidity rises fast, for example during a shower, without home automation software. This is on the **Humidity control** page. The menu item appears when a humidity reading is available (from the sensor of the add-on or unit, an RF sensor or the API) or when the control is on. It is off by default.
 
@@ -466,11 +474,11 @@ There are two variants:
   - `POST /api/v2/command`: send a command (for example a ventilation level)
   - `POST /api/v2/vremote` and `POST /api/v2/rfremote/command`, `/co2`, `/demand`, `/config`: virtual and RF remote commands
   - `POST /api/v2/wpu/outside_temp` and `/api/v2/wpu/manual_control`: WPU-specific
-  - `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults`; the Home Assistant integration shows them as "Fault" and "Current fault")
-  - `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
-  - `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (room names) and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration, see [AutoTemp](#autotemp)
-  - `GET /api/v2/demandflow/zones` and `PUT /api/v2/demandflow/zones` (zone names): the twelve zones of a DemandFlow / QualityFlow with their values, see [DemandFlow / QualityFlow](#demandflow-qualityflow)
-  - `GET /api/v2/kwhmeters`: the RF kWh meters with their counters, see *RF kWh meters* in the [RF Module](#rf-module) chapter
+  - <span class="fw-label">From firmware 3.4.0</span> `GET /api/v2/wpu/faults`: WPU active and reported faults with texts (also on MQTT `<base>/wpufaults`; the Home Assistant integration shows them as "Fault" and "Current fault")
+  - <span class="fw-label">From firmware 3.4.0</span> `GET /api/v2/wpu/fault_settings` and `POST /api/v2/wpu/fault_settings/refresh`: WPU fault settings (read-only), see [WPU (heat pump)](#wpu-heat-pump)
+  - <span class="fw-label">From firmware 3.4.0</span> `GET /api/v2/autotemp/rooms`, `PUT /api/v2/autotemp/rooms` (room names) and `POST /api/v2/autotemp/rooms/refresh`: Autotemp room configuration, see [AutoTemp](#autotemp)
+  - <span class="fw-label">From firmware 3.4.0</span> `GET /api/v2/demandflow/zones` and `PUT /api/v2/demandflow/zones` (zone names): the twelve zones of a DemandFlow / QualityFlow with their values, see [DemandFlow / QualityFlow](#demandflow-qualityflow)
+  - <span class="fw-label">From firmware 3.4.0</span> `GET /api/v2/kwhmeters`: the RF kWh meters with their counters, see *RF kWh meters* in the [RF Module](#rf-module) chapter
   - `GET` and `PUT /api/v2/co2control` and `POST /api/v2/co2control/measurement`: settings and state of the CO2 control, and posting a CO2 reading, see [CO2 control](#co2-control)
   - `GET` and `PUT /api/v2/humcontrol` and `POST /api/v2/humcontrol/measurement`: settings and state of the humidity control, and posting a humidity reading, see [Humidity control](#humidity-control)
 - **Legacy API (v1)**: a simple read-only API in query style via `/api.html`, for example:
@@ -479,7 +487,7 @@ There are two variants:
 
   Reading and changing settings has moved to the REST API (`GET`/`PUT /api/v2/settings`).
 
-**Timer with a free duration.** A timer command can carry its own duration in minutes with the field `duration` (1 to 255), on `POST /api/v2/command`, `/api/v2/vremote` and `/api/v2/rfremote/command`, as `duration=` on `api.html`, and in the JSON of MQTT and the websocket. The command `timer` always needs a duration; `timer1`, `timer2` and `timer3` without a duration use the timer 1 to 3 values from the Itho settings.
+<span class="fw-label">From firmware 3.4.0</span> **Timer with a free duration.** A timer command can carry its own duration in minutes with the field `duration` (1 to 255), on `POST /api/v2/command`, `/api/v2/vremote` and `/api/v2/rfremote/command`, as `duration=` on `api.html`, and in the JSON of MQTT and the websocket. The command `timer` always needs a duration; `timer1`, `timer2` and `timer3` without a duration use the timer 1 to 3 values from the Itho settings.
 
 An RF command that the chosen remote type cannot send (for example `medium` on an RFT AUTO) returns an error with the reason instead of success.
 
@@ -491,8 +499,8 @@ If MQTT is configured, the add-on uses the topics below. The *base topic* is con
 - `itho/cmd/response`: the add-on's response to a command.
 - `itho/state`: the add-on publishes a JSON with all status values here.
 - `itho/lwt`: the online/offline status of the add-on (Last Will & Testament).
-- `itho/wpufaults`: heat pump only, the active and reported faults with texts (retained, published on change).
-- `itho/kwhmeter/<id>`: one retained topic per RF kWh meter (id as `77_FC_4D`), published after every poll reply.
+- <span class="fw-label">From firmware 3.4.0</span> `itho/wpufaults`: heat pump only, the active and reported faults with texts (retained, published on change).
+- <span class="fw-label">From firmware 3.4.0</span> `itho/kwhmeter/<id>`: one retained topic per RF kWh meter (id as `77_FC_4D`), published after every poll reply.
 - `itho/debug/rf`: while the RF log is on (*RF Debug log level* 1, 2 or 3 on the **Syslog** page) the add-on publishes every RF log line here (not retained).
 - `itho/debug/i2c`: while the I2C sniffer is on (on the **Debug** page) the add-on publishes every sniffer line here (not retained).
 
@@ -559,9 +567,9 @@ The **CVE-Silent** additionally reports, among other things, the highest measure
 
 **What the add-on reads out (among others):** requested ventilation level (%), balance (%), supply and exhaust fan (both requested and actual speed), supply, exhaust, room and outside temperature (°C), valve and bypass position, frost and boiler timers, filter counter, global fault code, current mode, highest measured CO2 (ppm) and RH (%), air quality (%) and the remaining override timer. The HRU ECO BAL reports a comparable set around supply/exhaust, temperatures, bypass and filter usage.
 
-**System overview (landing page):** when the add-on recognizes the unit as *HRU 350*, *HRU ECO-fan*, *HRU 250-300*, *CVE-SilentExt* (the HRU ECO 150) or *CVE-SilentExtPlus* (the HRU ECO 200), the landing page of the web interface shows a drawing of the unit above the fan controls: the heat exchanger, the four air flows with their temperatures (outdoor air in, supply to the house, extract from the house, exhaust air out), the supply and exhaust fan with speed or airflow, the bypass (open or closed) and the frost valve. When the temperature difference between the outdoor air and the extracted air is at least 3 °C and the bypass is closed, the heat exchanger shows a calculated heat recovery percentage. Next to the title are the requested speed and, while active, the timer, bypass open, frost protection and a fault. Below the drawing are tiles with the values the unit reports: room temperature, highest CO2, highest humidity, air quality, balance and filter counter.
+<span class="fw-label">From firmware 3.4.0</span> **System overview (landing page):** when the add-on recognizes the unit as *HRU 350*, *HRU ECO-fan*, *HRU 250-300*, *CVE-SilentExt* (the HRU ECO 150) or *CVE-SilentExtPlus* (the HRU ECO 200), the landing page of the web interface shows a drawing of the unit above the fan controls: the heat exchanger, the four air flows with their temperatures (outdoor air in, supply to the house, extract from the house, exhaust air out), the supply and exhaust fan with speed or airflow, the bypass (open or closed) and the frost valve. When the temperature difference between the outdoor air and the extracted air is at least 3 °C and the bypass is closed, the heat exchanger shows a calculated heat recovery percentage. Next to the title are the requested speed and, while active, the timer, bypass open, frost protection and a fault. Below the drawing are tiles with the values the unit reports: room temperature, highest CO2, highest humidity, air quality, balance and filter counter.
 
-> **DuoZone:** HRU units with two zones (DuoZone) are recognized; the zone data appears on the RF Status page of the web interface (and via `GET /api/v2/rfstatus`).
+> <span class="fw-label">From firmware 3.2.0</span> **DuoZone:** HRU units with two zones (DuoZone) are recognized; the zone data appears on the RF Status page of the web interface (and via `GET /api/v2/rfstatus`).
 
 ### HRU ECO 250 / HRU ECO 300 / HRU ECO 300 DUO Zone
 
@@ -575,18 +583,22 @@ The landing page shows the system overview with the heat exchanger and the air f
 
 ### Devices without I2C: RF standalone (e.g. HRU 400)
 
+<span class="fw-label">From firmware 3.1.0</span>
+
 Some units (for example the HRU 400) have no I2C connection usable by the add-on. For these there is **RF standalone mode**: the add-on skips I2C entirely and works only via RF (CC1101).
 
 - **Activating:** the Setup Wizard offers this for devices without I2C; later it can also be done via *System settings*.
 - The add-on can emulate an RFT CO2 remote. After it is paired with the HRU, the HRU can be controlled steplessly from 0-100% in steps of half a percent.
 - With a paired, emulated RFT CO2 remote, the status (such as ventilation level and temperatures) can be requested periodically.
-- **System overview:** when the unit is tracked on the **RF status** page and reports its air temperatures over RF, the landing page shows the same drawing as for the I2C units (heat exchanger, air flows with temperatures, fans, bypass), see *System overview* under [HRU heat recovery via I2C](#hru-heat-recovery-via-i2c-hru-eco-350-hru-eco-bal-hru-3). This works for the HRU 400 and for an Orcon heat recovery unit; values the unit does not send are left out.
+- <span class="fw-label">From firmware 3.4.0</span> **System overview:** when the unit is tracked on the **RF status** page and reports its air temperatures over RF, the landing page shows the same drawing as for the I2C units (heat exchanger, air flows with temperatures, fans, bypass), see *System overview* under [HRU heat recovery via I2C](#hru-heat-recovery-via-i2c-hru-eco-350-hru-eco-bal-hru-3). This works for the HRU 400 and for an Orcon heat recovery unit; values the unit does not send are left out.
 
 This mode requires a CC1101 RF module.
 
 ### Orcon (Compact-10, MVS-15xxx, HRC)
 
-From firmware 3.3.0 the add-on also supports the Orcon Compact-10, MVS-15xxx and HRC. In MVS-15xxx the xxx names the fitted humidity or CO2 option, for example MVS-15RH or MVS-15RH CO2B. These units have no connection for the add-on, so they are controlled entirely over RF: use the non-CVE add-on with the CC1101 RF module in RF standalone mode, powered through its USB connector.
+<span class="fw-label">From firmware 3.3.0</span>
+
+The add-on also supports the Orcon Compact-10, MVS-15xxx and HRC. In MVS-15xxx the xxx names the fitted humidity or CO2 option, for example MVS-15RH or MVS-15RH CO2B. These units have no connection for the add-on, so they are controlled entirely over RF: use the non-CVE add-on with the CC1101 RF module in RF standalone mode, powered through its USB connector.
 
 - On the **RF devices** page add a remote of type **Orcon 15RF** with the remote function *Send* and pair it with the Orcon (join; see the Orcon manual for putting the unit in pairing mode). The add-on then behaves like an Orcon 15RF remote: away, low, medium, high, auto and timer 1 to 3.
 - A remote of type **Orcon CO2** emulates an Orcon CO2 sensor. With it the ventilation demand can be set steplessly (RF CO2 control), like the emulated RFT CO2 remote on Itho units.
@@ -600,7 +612,7 @@ QualityFlow and DemandFlow are the same product: QualityFlow is the combination 
 
 **What the add-on reads out (among others):** operating status and mode, relative humidity per bathroom (%), exhaust fan (%), CO2 in the plenum (ppm) plus the calculated CO2 per room (kitchen, toilet, living room, bedrooms, etc.), the calculated valve/flap positions and the calculated airflow per room (m³/h), and the error code.
 
-**System overview (landing page):** with a DemandFlow or QualityFlow the landing page of the web interface shows a drawing of the system above the fan controls: the fan unit on top with the percentage of the exhaust fan (and of the supply fan when the unit reports it), below it the plenum with its CO2 value, and on its left and right the twelve zones, each with a valve and a card. The card shows the calculated CO2 (green below 800 ppm, orange below 1200 ppm, red above that), the airflow (m³/h) and, where measured, the humidity; the valve shows the zone number and the valve position. A zone without values is grey. Above the drawing are the status and the setting of the unit, and a fault in red.
+<span class="fw-label">From firmware 3.4.0</span> **System overview (landing page):** with a DemandFlow or QualityFlow the landing page of the web interface shows a drawing of the system above the fan controls: the fan unit on top with the percentage of the exhaust fan (and of the supply fan when the unit reports it), below it the plenum with its CO2 value, and on its left and right the twelve zones, each with a valve and a card. The card shows the calculated CO2 (green below 800 ppm, orange below 1200 ppm, red above that), the airflow (m³/h) and, where measured, the humidity; the valve shows the zone number and the valve position. A zone without values is grey. Above the drawing are the status and the setting of the unit, and a fault in red.
 
 Under the drawing, **Room names** lets you give every zone a name of your own (up to 23 characters); without one the card shows the zone name of the unit. The names are stored on the add-on; nothing is written to the unit. The zones with their values and names are available via `GET /api/v2/demandflow/zones`; `PUT /api/v2/demandflow/zones` sets the names.
 
@@ -608,11 +620,11 @@ Under the drawing, **Room names** lets you give every zone a name of your own (u
 
 **Models:** AutoTemp and AutoTemp Basic.
 
-**Control:** via the I2C connection. AutoTemp is a zone control system (per room), for example for underfloor heating; control and read-out via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed. With an RF module the add-on reads and sets Itho Spider RF thermostats (from firmware 3.3.0), see the RF chapter.
+**Control:** via the I2C connection. AutoTemp is a zone control system (per room), for example for underfloor heating; control and read-out via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed. With an RF module the add-on reads and sets Itho Spider RF thermostats <span class="fw-label">From firmware 3.3.0</span>, see the RF chapter.
 
 **What the add-on reads out (among others):** mode, condition and error code, and per room (up to 12 rooms) the measured temperature, the setpoint and the delivered power (% and kW), plus the valve positions per manifold/zone.
 
-**System overview (landing page):** when an AutoTemp is connected, the landing page of the web interface shows a drawing of the installation instead of the fan controls: the heat source with flow and return, one manifold per distributor (master, sub 1, sub 2) with its valves, and a card per room (thermostat A to L) with the live temperature, setpoint and power. The master is at the bottom, next to the heat source, with the sub distributors above it. A distributor has 12 valve positions; the positions after the last valve in use are left out.
+<span class="fw-label">From firmware 3.4.0</span> **System overview (landing page):** when an AutoTemp is connected, the landing page of the web interface shows a drawing of the installation instead of the fan controls: the heat source with flow and return, one manifold per distributor (master, sub 1, sub 2) with its valves, and a card per room (thermostat A to L) with the live temperature, setpoint and power. The master is at the bottom, next to the heat source, with the sub distributors above it. A distributor has 12 valve positions; the positions after the last valve in use are left out.
 
 - a valve is grey when not fitted, dashed with an **X** when fitted but not linked to a thermostat (the AutoTemp controls this valve itself, for example a bathroom), or coloured with the letter of its room; the number in the valve is the live valve value;
 - warnings are marked in the drawing and listed above it: a valve in two rooms, a room that uses a valve that is not fitted, or a room without valves between rooms that have them;
@@ -627,13 +639,13 @@ The configuration is read from the AutoTemp only when the page is opened for the
 
 The WPU is a heat pump (referred to in the firmware as *Heatpump*), not a ventilation device. It has by far the most extensive set of readable values.
 
-**Control:** via the I2C connection; read-out and settings via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed. With an RF module the add-on reads and sets Itho Spider RF thermostats (from firmware 3.3.0), see the RF chapter.
+**Control:** via the I2C connection; read-out and settings via the web interface, MQTT and the WebAPI. A CC1101 RF module is not needed. With an RF module the add-on reads and sets Itho Spider RF thermostats <span class="fw-label">From firmware 3.3.0</span>, see the RF chapter.
 
 **What the add-on reads out (among others):** a large number of temperatures (outside, boiler top/bottom, evaporator, suction and compressed gas, liquid, source in/out, CV supply and return, °C), CV pressure (bar), the current consumption of the compressor and the electric element (A), pump speeds for CV, source and boiler (%), valve positions, the status of compressor/element/trickle heating, various timers and an error code with detailed error bytes.
 
 > The error code and error bytes in the status list are raw values. The texts of the faults are on the landing page, on the **Heat pump** page and in the API (see below).
 
-**System overview (landing page):** with a WPU or an air to water heat pump the landing page of the web interface shows a drawing of the installation instead of the fan controls: the source (ground source with pump and flow, or the outdoor unit with fan and air temperature for an air to water heat pump), the heat pump with the compressor, the house with room temperature, setpoint and heat demand, the hot water tank with its temperatures, and the supply and return temperatures. Below the drawing are the refrigerant circuit values and the energy counters. Next to the title a badge shows the current mode (for example heating, hot water, cooling); when a fault is active a red badge shows its text.
+<span class="fw-label">From firmware 3.4.0</span> **System overview (landing page):** with a WPU or an air to water heat pump the landing page of the web interface shows a drawing of the installation instead of the fan controls: the source (ground source with pump and flow, or the outdoor unit with fan and air temperature for an air to water heat pump), the heat pump with the compressor, the house with room temperature, setpoint and heat demand, the hot water tank with its temperatures, and the supply and return temperatures. Below the drawing are the refrigerant circuit values and the energy counters. Next to the title a badge shows the current mode (for example heating, hot water, cooling); when a fault is active a red badge shows its text.
 
 **Heat pump page:** when a WPU is connected, the menu shows an extra item **Heat pump** (hidden for all other devices). It shows:
 
@@ -722,7 +734,7 @@ There are two methods.
 
 1. Go to the **System settings** page.
 2. Set *Send join command* to **next power on**.
-3. At *Join from virtual remote*, select the virtual remote that must send the join.
+3. At *Join from virtual remote*, select the virtual remote that must send the join. <span class="fw-label">From firmware 3.3.0</span>
 4. Click **Save**.
 5. Pull the plug of the ventilation unit from the wall socket.
 6. Put the plug into the wall socket again.
@@ -853,10 +865,10 @@ On the **RF devices** page you select which remote the add-on emulates. The add-
 |---|---|
 | RFT CVE, RFT-N, RFT AUTO-N, RFT DF/QF, RFT RV, RFT PIR, RFT Spider | |
 | RFT CO2 | With this type you have stepless control of the unit, from 0 to 100 %. On a CVE this possibly does not work reliably, because the antennas of the add-on and the unit are too near to each other. On a CVE, use PWM2I2C for stepless control |
-| RFT AUTO | Can also send `away`, only through the API |
-| Orcon 15RF | For Orcon units. Joins with a handshake |
-| Orcon CO2 | For Orcon units. Joins with a handshake. Sends away, low, medium, high, auto and timer 1 to 3 |
-| RF (old protocol), RF (old protocol, variant 2) | For older Itho units, see [Older Itho units](#older-itho-units-old-rf-protocol) |
+| RFT AUTO | Can also send `away`, only through the API <span class="fw-label">From firmware 3.3.1</span> |
+| Orcon 15RF | For Orcon units. Joins with a handshake <span class="fw-label">From firmware 3.3.0</span> |
+| Orcon CO2 | For Orcon units. Joins with a handshake. Sends away, low, medium, high, auto and timer 1 to 3 <span class="fw-label">From firmware 3.3.0</span> |
+| RF (old protocol), RF (old protocol, variant 2) | For older Itho units, see [Older Itho units](#older-itho-units-old-rf-protocol) <span class="fw-label">From firmware 3.3.0</span> |
 
 ### Change the type of a remote
 
@@ -872,6 +884,8 @@ Do this instead:
 4. Join the remote to the unit again.
 
 ### Older Itho units (old RF protocol)
+
+<span class="fw-label">From firmware 3.3.0</span>
 
 Older Itho units know only the old Itho RF protocol. They do not respond to the normal emulated RF remotes. This function is tested on an old CVE ECO 2.
 
@@ -924,6 +938,8 @@ The setting *RF status in syslog (flash)* writes the `RFS:` line to the system l
 
 ### Capture the old RF protocol
 
+<span class="fw-label">From firmware 3.3.0</span>
+
 Use this if an older Itho unit does not respond to a remote of the type RF (old protocol). On the **Syslog** page, at *Old Itho RF protocol capture*, you can see what the add-on receives.
 
 | Option | What it does |
@@ -938,6 +954,8 @@ Each frame that the add-on receives shows as a line `RF1 rx`, with the decoded c
 These lines go to the RF log and to the system log. If MQTT has a connection, they also go to `<base topic>/debug/rf`.
 
 ### RF kWh meters
+
+<span class="fw-label">From firmware 3.4.0</span>
 
 The add-on can read kWh meters that answer through RF. Examples are the meters in Klimaatgarant installations.
 
