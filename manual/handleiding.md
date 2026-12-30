@@ -827,8 +827,19 @@ Voordat je een geëmuleerde RF-remote kunt gebruiken, moet je de remote één ke
 1. Ga naar de pagina **RF devices**.
 2. Zet de *Remote function* van een remote op **Send** en kies het type remote.
 3. Klik op **Update**.
-4. Zet de ventilatie-unit in de join-modus. Bij de meeste units: haal de stekker uit het stopcontact en steek de stekker er weer in. De handleiding van je unit geeft de juiste procedure. De HRU 400 komt alleen via de Itho service-app in de join-modus, niet met de stekker.
-5. Klik op de blauwe knop **Join** van de remote op de pagina **RF devices**, binnen de tijd dat de unit een join accepteert.
+4. Zet de ventilatie-unit in de join-modus. De tabel hieronder geeft de manier voor jouw unit.
+5. Klik binnen 2 minuten op de blauwe knop **Join** van de remote op de pagina **RF devices**.
+
+| Unit | Zo zet je de unit in de join-modus |
+|---|---|
+| CVE-S ECO, CVE ECO 2, HRU ECO 150, HRU ECO 200, HRU ECO 350 | Haal de stekker uit het stopcontact, wacht 15 seconden en steek de stekker er weer in. |
+| HRU ECO 250, HRU ECO 300 | Kies op het display van de unit de optie **LEARN** in het menu *Communicatie*. |
+| HRU 300V, HRU 375V | Gebruik de Itho service-app (scherm *Koppelen van sensoren*). Of houd knop B op de unit ingedrukt tot de led langzaam blauw knippert. |
+| HRU 400 | Gebruik de Itho service-app (scherm *Binding modus*). Of houd knop B op de unit 5 seconden ingedrukt tot de led langzaam blauw knippert. |
+
+De unit accepteert daarna 2 minuten lang een join. De handleiding van je unit beschrijft de procedure in detail.
+
+> **Let op:** de HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V en HRU 400 komen niet in de join-modus door de stekker eruit te halen.
 
 Na de join kun je de add-on gebruiken als een fysieke remote.
 

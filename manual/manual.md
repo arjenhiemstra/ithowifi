@@ -827,8 +827,19 @@ Before you can use an emulated RF remote, you must join it to the unit one time.
 1. Go to the **RF devices** page.
 2. Set the *Remote function* of a remote to **Send** and select the remote type.
 3. Click **Update**.
-4. Put the ventilation unit in its join mode. For most units: pull the plug from the wall socket and put it in again. The manual of your unit gives the correct procedure. The HRU 400 only goes into join mode through the Itho service app, not with the plug.
-5. Click the blue **Join** button of the remote on the **RF devices** page, within the time that the unit accepts a join.
+4. Put the ventilation unit in its join mode. The table below gives the method for your unit.
+5. Within 2 minutes, click the blue **Join** button of the remote on the **RF devices** page.
+
+| Unit | How to put the unit in its join mode |
+|---|---|
+| CVE-S ECO, CVE ECO 2, HRU ECO 150, HRU ECO 200, HRU ECO 350 | Pull the plug from the wall socket, wait 15 seconds and put the plug in again. |
+| HRU ECO 250, HRU ECO 300 | On the display of the unit, select the option **LEARN** in the menu *Communicatie*. |
+| HRU 300V, HRU 375V | Use the Itho service app (screen *Koppelen van sensoren*). Or hold button B on the unit until the LED slowly flashes blue. |
+| HRU 400 | Use the Itho service app (screen *Binding modus*). Or hold button B on the unit for 5 seconds until the LED slowly flashes blue. |
+
+After that, the unit accepts a join for 2 minutes. The manual of your unit gives the procedure in detail.
+
+> **Caution:** the HRU ECO 250, HRU ECO 300, HRU 300V, HRU 375V and HRU 400 do not go into join mode when you pull the plug.
 
 After the join, you can use the add-on as a physical remote.
 
