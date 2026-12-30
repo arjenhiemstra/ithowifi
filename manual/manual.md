@@ -827,7 +827,7 @@ Before you can use an emulated RF remote, you must join it to the unit one time.
 1. Go to the **RF devices** page.
 2. Set the *Remote function* of a remote to **Send** and select the remote type.
 3. Click **Update**.
-4. Put the ventilation unit in its join mode. For most units: pull the plug from the wall socket and put it in again. The manual of your unit gives the correct procedure.
+4. Put the ventilation unit in its join mode. For most units: pull the plug from the wall socket and put it in again. The manual of your unit gives the correct procedure. The HRU 400 only goes into join mode through the Itho service app, not with the plug.
 5. Click the blue **Join** button of the remote on the **RF devices** page, within the time that the unit accepts a join.
 
 After the join, you can use the add-on as a physical remote.

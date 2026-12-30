@@ -827,7 +827,7 @@ Voordat je een geëmuleerde RF-remote kunt gebruiken, moet je de remote één ke
 1. Ga naar de pagina **RF devices**.
 2. Zet de *Remote function* van een remote op **Send** en kies het type remote.
 3. Klik op **Update**.
-4. Zet de ventilatie-unit in de join-modus. Bij de meeste units: haal de stekker uit het stopcontact en steek de stekker er weer in. De handleiding van je unit geeft de juiste procedure.
+4. Zet de ventilatie-unit in de join-modus. Bij de meeste units: haal de stekker uit het stopcontact en steek de stekker er weer in. De handleiding van je unit geeft de juiste procedure. De HRU 400 komt alleen via de Itho service-app in de join-modus, niet met de stekker.
 5. Klik op de blauwe knop **Join** van de remote op de pagina **RF devices**, binnen de tijd dat de unit een join accepteert.
 
 Na de join kun je de add-on gebruiken als een fysieke remote.
