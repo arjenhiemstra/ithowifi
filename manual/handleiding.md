@@ -828,7 +828,8 @@ Voordat je een geëmuleerde RF-remote kunt gebruiken, moet je de remote één ke
 2. Zet de *Remote function* van een remote op **Send** en kies het type remote.
 3. Klik op **Update**.
 4. Zet de ventilatie-unit in de join-modus. De tabel hieronder geeft de manier voor jouw unit.
-5. Klik binnen 2 minuten op de blauwe knop **Join** van de remote op de pagina **RF devices**.
+5. Laad de pagina **RF devices** opnieuw in je browser en wacht tot de pagina weer zichtbaar is. Als de stroom van de unit af is geweest, start ook de add-on opnieuw op. Een join-commando dat je eerder geeft, komt niet aan.
+6. Klik binnen 2 minuten op de blauwe knop **Join** van de remote.
 
 | Unit | Zo zet je de unit in de join-modus |
 |---|---|

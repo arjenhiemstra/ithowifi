@@ -828,7 +828,8 @@ Before you can use an emulated RF remote, you must join it to the unit one time.
 2. Set the *Remote function* of a remote to **Send** and select the remote type.
 3. Click **Update**.
 4. Put the ventilation unit in its join mode. The table below gives the method for your unit.
-5. Within 2 minutes, click the blue **Join** button of the remote on the **RF devices** page.
+5. Reload the **RF devices** page in your browser and wait until the page shows again. If the power of the unit was off, the add-on also starts again. A join command that you give before that does not arrive.
+6. Within 2 minutes, click the blue **Join** button of the remote.
 
 | Unit | How to put the unit in its join mode |
 |---|---|
