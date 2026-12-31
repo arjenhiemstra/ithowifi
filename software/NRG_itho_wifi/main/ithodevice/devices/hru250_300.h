@@ -162,5 +162,14 @@ inline const struct ithoLabels ithoHRU250_300StatusLabels[]{
     {"Current consumption of fan (mA)", "current-consumption-of-fan_ma"},
     {"Desired current consumption of fan (mA)", "desired-current-consumption-of-fan_ma"}};
 
+// 4210 counters, in the order of the reply
+inline const struct ithoLabels ithoHRU250_300CounterLabels[]{
+    {"Operating days", "operating-days"},
+    {"Operating hours", "operating-hours"}, // hours of the current operating day, 0-23
+    {"Filter timer (days)", "filter-timer_days"},
+    {"Filter cleaned (count)", "filter-cleaned_count"},
+    {"Lifespan counter (h)", "lifespan-counter_h"}};
+inline const uint8_t ithoHRU250_300CounterLabelLength = 5;
+
 inline const uint8_t *const ithoHRU250_300SettingsMap[] = {nullptr, itho_HRU250_300setting1, itho_HRU250_300setting2, itho_HRU250_300setting3, itho_HRU250_300setting4, nullptr, itho_HRU250_300setting6, itho_HRU250_300setting7, itho_HRU250_300setting8, itho_HRU250_300setting9, itho_HRU250_300setting10};
 inline const uint8_t *const ithoHRU250_300StatusMap[] = {nullptr, itho_HRU250_300status1, itho_HRU250_300status2_10, itho_HRU250_300status2_10, itho_HRU250_300status2_10, nullptr, itho_HRU250_300status2_10, itho_HRU250_300status2_10, itho_HRU250_300status2_10, itho_HRU250_300status2_10, itho_HRU250_300status2_10};

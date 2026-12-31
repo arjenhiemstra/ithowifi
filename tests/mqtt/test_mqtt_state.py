@@ -139,6 +139,29 @@ class TestMqttStatePublishing:
         finally:
             collector.close()
 
+    def test_hru_counters_published(self):
+        """With the counters (4210) set to hru, an HRU 250/300 publishes them under their own names."""
+        config = requests.get(f"http://{DEVICE_IP}/config.json", timeout=5)
+        if config.status_code != 200 or config.json().get("itho_4210") != 2:
+            pytest.skip("counters not set to hru")
+        if config.json().get("api_normalize"):
+            names = ["operating-days", "operating-hours", "filter-timer_days",
+                     "filter-cleaned_count", "lifespan-counter_h"]
+        else:
+            names = ["Operating days", "Operating hours", "Filter timer (days)",
+                     "Filter cleaned (count)", "Lifespan counter (h)"]
+        status_topic = f"{BASE_TOPIC}/ithostatus"
+        collector = MqttCollector(MQTT_BROKER, MQTT_PORT, [status_topic])
+        try:
+            msgs = collector.wait_for_message(status_topic, timeout=15)
+            assert msgs, "No message on the ithostatus topic"
+            data = json.loads(msgs[-1])
+            for name in names:
+                assert isinstance(data.get(name), int), f"'{name}' missing in {data}"
+            assert 0 <= data[names[1]] <= 23
+        finally:
+            collector.close()
+
     def test_command_via_mqtt_updates_state(self):
         """Send command via MQTT, verify state reflects it."""
         state_topic = f"{BASE_TOPIC}/state"

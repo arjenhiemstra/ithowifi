@@ -127,7 +127,7 @@ void initI2cFunctions()
         sendQuery31D9(false);
         N_LOG("I2C: initial Query31D9");
       }
-      if (systemConfig.itho_4210 == 1)
+      if (systemConfig.itho_4210 > 0)
       {
         sendQueryCounters(false);
         N_LOG("I2C: initial QueryCounters");

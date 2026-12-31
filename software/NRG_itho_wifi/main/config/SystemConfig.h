@@ -53,7 +53,7 @@ public:
   uint8_t itho_31da;
   uint8_t itho_31d9;
   uint8_t itho_2401;
-  uint8_t itho_4210;
+  uint8_t itho_4210; // counters: 0 = off, 1 = WPU labels, 2 = HRU 250/300 labels
   uint8_t itho_forcemedium;
   uint8_t itho_vremoteapi;
   uint8_t itho_rf_support;

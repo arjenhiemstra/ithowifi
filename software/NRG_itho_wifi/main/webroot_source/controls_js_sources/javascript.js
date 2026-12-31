@@ -4788,7 +4788,7 @@ function applyDeviceDefaults() {
   checkRadio('option-itho_31da', enable31 ? '1' : '0');
   checkRadio('option-itho_31d9', enable31 ? '1' : '0');
 
-  // WPU counters (4210): on for WPU, off for others (always visible in wizard); the labels are WPU only, so not for awhp
+  // Counters (4210): wpu for WPU, off for others (always visible in wizard); there are no labels for awhp
   checkRadio('option-itho_4210', cat === 'wpu' ? '1' : '0');
 
   // Virtual remote and related settings
@@ -4864,7 +4864,7 @@ function wizardLockDefaults() {
     'option-pwm2i2c-1', 'option-pwm2i2c-0',
     'option-31da-1', 'option-31da-0',
     'option-31d9-1', 'option-31d9-0',
-    'option-4210-1', 'option-4210-0',
+    'option-4210-1', 'option-4210-2', 'option-4210-0',
     'itho_numvrem',
     'option-vremotejoin-1', 'option-vremotejoin-0',
     'option-vremotemedium-1', 'option-vremotemedium-0',
@@ -4891,7 +4891,7 @@ function wizardOverrideDefaults() {
     'option-pwm2i2c-1', 'option-pwm2i2c-0',
     'option-31da-1', 'option-31da-0',
     'option-31d9-1', 'option-31d9-0',
-    'option-4210-1', 'option-4210-0',
+    'option-4210-1', 'option-4210-2', 'option-4210-0',
     'itho_numvrem',
     'option-vremotejoin-1', 'option-vremotejoin-0',
     'option-vremotemedium-1', 'option-vremotemedium-0',

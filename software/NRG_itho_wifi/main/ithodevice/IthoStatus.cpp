@@ -1,6 +1,7 @@
 #include "IthoDevice.h"
 #include "devices/error_info_labels.h"
 #include "cc1101/rf_filter_status.h"
+#include "devices/hru250_300.h"
 #include "devices/wpu.h"
 #include "i2c_service.h"
 
@@ -869,9 +870,11 @@ void sendQueryCounters(bool updateweb)
 
   int valPos = 7; // position of first 2byte value
   int Nvalues = i2cbuf[6];
-  if (Nvalues > ithoWPUCounterLabelLength)
+  const bool hru = systemConfig.itho_4210 == 2;
+  const struct ithoLabels *counterLabels = hru ? ithoHRU250_300CounterLabels : ithoWPUCounterLabels;
+  if (Nvalues > (hru ? ithoHRU250_300CounterLabelLength : ithoWPUCounterLabelLength))
   {
-    E_LOG("SYS: error - WPU Counter array too long. Counters not read.");
+    E_LOG("SYS: error - %s Counter array too long. Counters not read.", hru ? "HRU" : "WPU");
     return;
   }
 
@@ -896,11 +899,11 @@ void sendQueryCounters(bool updateweb)
     // label
     if (systemConfig.api_normalize == 0)
     {
-      ithoCounters.back().name = ithoWPUCounterLabels[i].labelFull;
+      ithoCounters.back().name = counterLabels[i].labelFull;
     }
     else
     {
-      ithoCounters.back().name = ithoWPUCounterLabels[i].labelNormalized;
+      ithoCounters.back().name = counterLabels[i].labelNormalized;
     }
 
     // The energy counters are not stored in their label unit:

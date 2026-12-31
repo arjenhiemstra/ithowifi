@@ -265,7 +265,7 @@ void execSystemControlTasks()
     else if (millis() - query4210tim >= systemConfig.itho_counter_updatefreq * 1000UL)
     {
       query4210tim = millis();
-      if (systemConfig.itho_4210 == 1)
+      if (systemConfig.itho_4210 > 0)
       {
         i2cQueueAddCmd([]()
                           { sendQueryCounters(false); });
